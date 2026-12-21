@@ -47,9 +47,9 @@ try {
   page.on("requestfailed", (r) => console.log("  [request failed]", r.method(), r.url().slice(0, 90), r.failure()?.errorText));
   page.on("response", (r) => r.status() >= 400 && console.log("  [http]", r.status(), r.request().method(), r.url().slice(0, 90)));
   await page.goto(`${BASE}/c/${project.slug}`);
-  check("starts on the rating step", await page.$eval(".step.current", (el) => el.dataset.step === "1"));
+  check("starts on the rating step", await page.$eval(".step.current", (el) => el.dataset.step === "rating"));
   await page.click('label[for="r5"]');
-  await page.waitForSelector('.step.current[data-step="2"]');
+  await page.waitForSelector('.step.current[data-step="story"]');
   check("rating moves on to the story step", true);
   await page.click('[data-mode="video"]');
   check("recorder shown", await page.$eval("#recorder", (el) => !el.hidden));
@@ -63,7 +63,7 @@ try {
 
   await page.type("#text", "Recorded right in the browser. So easy!");
   await page.click(".step.current [data-next]");
-  await page.waitForSelector('.step.current[data-step="3"]');
+  await page.waitForSelector('.step.current[data-step="about"]');
   const [fileInput] = await Promise.all([page.$("#photo")]);
   await fileInput.uploadFile(PHOTO);
   await page.waitForFunction(() => document.querySelector("#photo-status")?.textContent?.includes("Photo ready"), { timeout: 10000 });
