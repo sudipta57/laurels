@@ -9,6 +9,7 @@ import { publicRoutes, type PublicDeps } from "./routes/public.tsx";
 import { salesApiRoutes, salesPublicRoutes } from "./routes/sales.tsx";
 import { emailDepsFromConfig, processDueEmails, type EmailDeps } from "./sales.ts";
 import { memberApiRoutes } from "./routes/members.ts";
+import { mcpRoutes } from "./mcp.ts";
 import { webhookApiRoutes } from "./routes/webhooks.ts";
 import { createSecretBox } from "./secrets.ts";
 import { createWebhooks } from "./webhooks.ts";
@@ -59,7 +60,10 @@ export function createApp(db: Database, config: Config, deps: PublicDeps & { ema
   );
   app.route("/", publicRoutes(db, config, deps, emit));
   app.route("/", salesPublicRoutes(db, box));
-  app.route("/api", apiRoutes(db, auth, config, [salesApiRoutes(db, config, box, email), webhookApiRoutes(db, config, box, hooks), memberApiRoutes(db, config)], emit));
+  const api = apiRoutes(db, auth, config, [salesApiRoutes(db, config, box, email), webhookApiRoutes(db, config, box, hooks), memberApiRoutes(db, config)], emit);
+  app.route("/api", api);
+  // Your own AI app (Claude, ChatGPT, Cursor…) reads and manages testimonials through the same API.
+  app.route("/", mcpRoutes(api, db, config));
 
   /** Sends due sale emails. Node runs it on a timer; Workers from a cron trigger. */
   const runEmailJob = (now?: Date) => processDueEmails(db, config, box, email, now);
