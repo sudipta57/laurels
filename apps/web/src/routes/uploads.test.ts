@@ -139,3 +139,25 @@ describe("project settings updates", () => {
     expect(res.status).toBe(400);
   });
 });
+
+describe("private feedback and anonymous testimonials", () => {
+  it("never shows feedback on the wall and hides names on anonymous ones", async () => {
+    const t = makeTestApp();
+    const cookie = await t.signUp();
+    const p = await t.createProject(cookie);
+    const { testimonial } = await import("@laurels/db");
+    await t.db.insert(testimonial).values([
+      { id: crypto.randomUUID(), projectId: p.id, status: "approved", kind: "feedback", authorName: "Grumpy", text: "Private complaint" },
+      { id: crypto.randomUUID(), projectId: p.id, status: "approved", anonymous: true, authorName: "Secret Sam", authorCompany: "Hidden Co", authorRole: "CTO", text: "Love it, quietly" },
+    ]).run();
+    const html = await (await t.req(`/w/${p.slug}`)).text();
+    expect(html).not.toContain("Private complaint");
+    expect(html).toContain("Love it, quietly");
+    expect(html).toContain("Verified customer");
+    expect(html).not.toContain("Secret Sam");
+    expect(html).not.toContain("Hidden Co");
+    const inbox = (await (await t.req(`/api/projects/${p.id}/testimonials`, { cookie })).json()) as { authorName: string; kind: string }[];
+    expect(inbox.map((i) => i.authorName).sort()).toEqual(["Grumpy", "Secret Sam"]);
+    expect(inbox.find((i) => i.authorName === "Grumpy")?.kind).toBe("feedback");
+  });
+});

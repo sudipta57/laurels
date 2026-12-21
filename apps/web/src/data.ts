@@ -13,12 +13,13 @@ export function projectSettings(p: Pick<Project, "settings">): ProjectSettings {
 }
 
 export function toPublic(t: Testimonial): PublicTestimonial {
+  // Anonymous testimonials keep the words and role but drop anything that identifies the person.
   return {
     id: t.id,
-    authorName: t.authorName,
+    authorName: t.anonymous ? "Verified customer" : t.authorName,
     authorRole: t.authorRole,
-    authorCompany: t.authorCompany,
-    authorAvatarUrl: t.authorAvatarUrl,
+    authorCompany: t.anonymous ? null : t.authorCompany,
+    authorAvatarUrl: t.anonymous ? null : t.authorAvatarUrl,
     text: t.text,
     rating: t.rating,
     videoUrl: t.videoUrl,
@@ -37,7 +38,7 @@ export async function loadWall(db: Database, p: Project, badge: boolean) {
   const rows = await db
     .select()
     .from(testimonial)
-    .where(and(eq(testimonial.projectId, p.id), eq(testimonial.status, "approved")))
+    .where(and(eq(testimonial.projectId, p.id), eq(testimonial.status, "approved"), eq(testimonial.kind, "testimonial")))
     .orderBy(desc(testimonial.createdAt))
     .all();
   const testimonials = rows.map(toPublic);
@@ -55,5 +56,20 @@ export async function findOwnedProject(db: Database, id: string, userId: string)
 
 /** The owner's view of a testimonial (includes private fields). */
 export function toInboxItem(t: Testimonial) {
-  return { ...toPublic(t), status: t.status, tags: t.tags, authorEmail: t.authorEmail, source: t.source };
+  return {
+    ...toPublic(t),
+    authorName: t.authorName,
+    authorCompany: t.authorCompany,
+    authorAvatarUrl: t.authorAvatarUrl,
+    status: t.status,
+    tags: t.tags,
+    authorEmail: t.authorEmail,
+    source: t.source,
+    kind: t.kind,
+    answers: t.answers,
+    anonymous: t.anonymous,
+    authorWebsite: t.authorWebsite,
+    authorX: t.authorX,
+    authorLinkedin: t.authorLinkedin,
+  };
 }

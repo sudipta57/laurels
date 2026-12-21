@@ -45,6 +45,12 @@ export interface InboxItem extends PublicTestimonial {
   tags: string[];
   authorEmail: string | null;
   source: string;
+  kind: "testimonial" | "feedback";
+  answers: { question: string; answer: string }[];
+  anonymous: boolean;
+  authorWebsite: string | null;
+  authorX: string | null;
+  authorLinkedin: string | null;
 }
 
 /* ---------- Tiny router ---------- */
