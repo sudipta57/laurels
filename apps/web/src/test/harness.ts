@@ -1,15 +1,20 @@
 import { createNodeDatabase } from "@laurels/db/node";
 import { createApp } from "../app.ts";
 import { loadConfig } from "../config.ts";
+import type { Storage } from "../storage.ts";
 
 export const ORIGIN = "http://localhost:3000";
 
 /** A fresh app with an in-memory database, plus helpers for signed-in requests. */
-export function makeTestApp(env: Record<string, string> = {}) {
+export function makeTestApp(env: Record<string, string> = {}, opts: { storage?: Storage } = {}) {
   const db = createNodeDatabase(":memory:");
   const config = loadConfig({ PUBLIC_URL: ORIGIN, BETTER_AUTH_SECRET: "test-secret-test-secret-test-secret-1234", ...env });
   const pending: Promise<unknown>[] = [];
-  const { app } = createApp(db, config, { clientIp: () => "127.0.0.1", waitUntil: (_c, work) => void pending.push(work) });
+  const { app } = createApp(db, config, {
+    clientIp: () => "127.0.0.1",
+    waitUntil: (_c, work) => void pending.push(work),
+    storage: opts.storage,
+  });
   /** Waits for background work (alerts, emails) started by earlier requests. */
   const flush = () => Promise.allSettled(pending.splice(0));
 
@@ -41,4 +46,15 @@ export function makeTestApp(env: Record<string, string> = {}) {
   }
 
   return { app, db, req, signUp, createProject, flush };
+}
+
+/** In-memory stand-in for S3: "uploads" are recorded with put(). */
+export function fakeStorage() {
+  const objects = new Map<string, { size: number; contentType: string }>();
+  const storage: Storage = {
+    presignPut: async (key, contentType, size) => `https://storage.test/${key}?type=${encodeURIComponent(contentType)}&size=${size}`,
+    head: async (key) => objects.get(key) ?? null,
+    publicUrl: (key) => `https://media.test/${key}`,
+  };
+  return { storage, put: (key: string, size: number, contentType: string) => objects.set(key, { size, contentType }) };
 }
