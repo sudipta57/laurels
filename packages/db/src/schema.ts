@@ -123,6 +123,17 @@ export const testimonial = sqliteTable(
       .notNull()
       .default("form"),
     sourceUrl: text("source_url"),
+    /** feedback: private notes (for example from a low rating). Never shown on walls. */
+    kind: text("kind", { enum: ["testimonial", "feedback"] })
+      .notNull()
+      .default("testimonial"),
+    /** Answers to the form's extra questions. JSON: { question, answer }[] */
+    answers: text("answers", { mode: "json" }).$type<{ question: string; answer: string }[]>().notNull().default(sql`'[]'`),
+    /** Shown on walls without the author's name. */
+    anonymous: integer("anonymous", { mode: "boolean" }).notNull().default(false),
+    authorWebsite: text("author_website"),
+    authorX: text("author_x"),
+    authorLinkedin: text("author_linkedin"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
