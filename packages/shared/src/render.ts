@@ -176,10 +176,73 @@ ${renderAuthor(t)}
     )
     .join("\n")}</div>`;
 
+/** Stars filled to the exact average, for example 4.6. */
+function starMeter(average: number): string {
+  const pct = Math.round((Math.max(0, Math.min(5, average)) / 5) * 1000) / 10;
+  return `<span class="lw-meter" role="img" aria-label="${average.toFixed(1)} out of 5 stars"><span aria-hidden="true">★★★★★</span><span class="lw-meter-on" style="width:${pct}%" aria-hidden="true">★★★★★</span></span>`;
+}
+
+function captionText(s: WallSettings, fallback: string, count: number): string {
+  return escapeHtml((s.caption || fallback).replaceAll("{count}", count.toLocaleString("en-US")));
+}
+
+/** A link to the wall page when there is one, else a plain box. */
+function linkOrBox(cls: string, inner: string, ctx: LayoutContext): string {
+  const url = ctx.opts.wallUrl ? safeHttpsUrl(ctx.opts.wallUrl) ?? (isSafeMediaUrl(ctx.opts.wallUrl) ? ctx.opts.wallUrl : null) : null;
+  return url
+    ? `<a class="${cls}" href="${escapeHtml(url)}" target="_blank" rel="noopener">${inner}</a>`
+    : `<div class="${cls}">${inner}</div>`;
+}
+
+/** "4.9 ★★★★★ from 120 testimonials". */
+const badge: LayoutRenderer = (items, s, ctx) => {
+  const { count, average } = ratingSummary(items);
+  const many = count === 1 ? "testimonial" : "testimonials";
+  const inner =
+    average !== null
+      ? `<b class="lw-rating-num">${average.toFixed(1)}</b><span class="lw-rating-side">${starMeter(average)}<span class="lw-rating-n">${captionText(s, `from {count} ${many}`, count)}</span></span>`
+      : `<b class="lw-rating-num">${count.toLocaleString("en-US")}</b><span class="lw-rating-n">${captionText(s, many, count)}</span>`;
+  return linkOrBox("lw-rating", inner, ctx);
+};
+
+/** Overlapping photos, "+N", and a line of praise with the average rating. */
+const avatars: LayoutRenderer = (items, s, ctx) => {
+  const { count, average } = ratingSummary(items);
+  const rank = (t: PublicTestimonial) => (isSafeMediaUrl(t.authorAvatarUrl) ? 0 : isSafeMediaUrl(t.gravatarUrl) ? 1 : 2);
+  const faces = [...items].sort((a, b) => rank(a) - rank(b)).slice(0, count > 5 ? 4 : 5);
+  const more = count - faces.length;
+  const moreText = more > 999 ? `${Math.floor(more / 1000)}k` : String(more);
+  const stars = average !== null && s.showRating ? ` <span class="lw-dot">·</span> ${starMeter(average)}` : "";
+  const inner = `<span class="lw-faces">${faces.map(renderAvatar).join("")}${more > 0 ? `<span class="lw-avatar lw-more" aria-hidden="true">+${moreText}</span>` : ""}</span>
+<span class="lw-strip-caption"><b>${captionText(s, "Loved by our customers", count)}</b>${stars}</span>
+<span class="lw-sr">${count} testimonials</span>`;
+  return linkOrBox("lw-strip", inner, ctx);
+};
+
+/** The companies people work at, as wordmarks. */
+const logos: LayoutRenderer = (items, s, ctx) => {
+  const seen = new Set<string>();
+  const names: string[] = [];
+  for (const t of items) {
+    const name = t.authorCompany?.trim();
+    if (!name || seen.has(name.toLowerCase())) continue;
+    seen.add(name.toLowerCase());
+    names.push(name);
+    if (names.length === 12) break;
+  }
+  if (!names.length) return `<p class="lw-empty">${escapeHtml(ctx.opts.emptyText ?? "No company names yet.")}</p>`;
+  return `<div class="lw-logos">
+<p class="lw-logos-label">${captionText(s, "Trusted by people at", items.length)}</p>
+<ul class="lw-logo-row">${names.map((n) => `<li class="lw-logo">${escapeHtml(n)}</li>`).join("")}</ul>
+</div>`;
+};
+
 export interface RenderWallOptions {
   badge: boolean;
   /** Shown when there is nothing to display. */
   emptyText?: string;
+  /** The public wall page. The rating badge and avatar strip link to it. */
+  wallUrl?: string;
 }
 
 interface LayoutContext {
@@ -196,6 +259,9 @@ const LAYOUTS: Partial<Record<WallLayout, LayoutRenderer>> = {
   marquee,
   hero,
   quotes,
+  badge,
+  avatars,
+  logos,
 };
 
 /**
@@ -261,7 +327,7 @@ const BASE_CSS = `
 .lw-source:hover,.lw-source:focus-visible{color:var(--lw-text);border-color:var(--lw-muted)}
 .lw-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
 .lw-empty{color:var(--lw-muted);text-align:center;padding:32px;border:1.5px dashed var(--lw-border);border-radius:20px}
-.lw-badge{display:inline-flex;align-items:center;gap:6px;margin-top:14px;font-size:12px;color:var(--lw-muted);text-decoration:none}
+.lw-badge{display:flex;width:fit-content;align-items:center;gap:6px;margin-top:14px;font-size:12px;color:var(--lw-muted);text-decoration:none}
 .lw-badge:hover{color:var(--lw-accent)}
 `;
 
@@ -315,7 +381,30 @@ const QUOTES_CSS = `
 .lw-pq-text{margin:0;font-family:${QUOTE_FONT};font-style:italic;font-size:1.55rem;line-height:1.2;overflow-wrap:anywhere}
 `;
 
-export const WALL_CSS = BASE_CSS + CARD_LAYOUTS_CSS + MARQUEE_CSS + HERO_CSS + QUOTES_CSS;
+const SUMMARY_CSS = `
+.lw-meter{position:relative;display:inline-block;color:var(--lw-star-off);letter-spacing:2px;line-height:1;white-space:nowrap;font-size:15px}
+.lw-meter-on{position:absolute;left:0;top:0;bottom:0;overflow:hidden;color:var(--lw-star)}
+a.lw-rating,a.lw-strip{text-decoration:none;color:inherit}
+.lw-rating{display:inline-flex;align-items:center;gap:14px;padding:14px 18px;border-radius:16px;background:var(--lw-soft);color:var(--lw-text)}
+a.lw-rating:hover,a.lw-rating:focus-visible{box-shadow:inset 0 0 0 1.5px var(--lw-chip)}
+.lw-rating-num{font-family:${DISPLAY_FONT};font-weight:800;font-size:2.25rem;line-height:1;letter-spacing:-.02em}
+.lw-rating-side{display:flex;flex-direction:column;gap:5px}
+.lw-rating-n{font-size:.8125rem;color:var(--lw-body)}
+.lw-strip{display:inline-flex;flex-direction:column;align-items:center;gap:10px}
+.lw-faces{display:flex}
+.lw-faces .lw-avatar{width:44px;height:44px;box-shadow:0 0 0 3px var(--lw-ring)}
+.lw-faces .lw-avatar+.lw-avatar{margin-left:-9px}
+.lw-more{display:inline-flex;align-items:center;justify-content:center;background:#101614;color:#fff;font-size:12px;font-weight:600}
+.lw-wall[data-theme="dark"] .lw-more{background:#F3EEE8;color:#101614}
+.lw-strip-caption{font-size:.875rem;color:var(--lw-body);display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center}
+.lw-strip-caption b{color:var(--lw-text)}
+.lw-logos{text-align:center}
+.lw-logos-label{margin:0 0 14px;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--lw-muted)}
+.lw-logo-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:14px 40px;margin:0;padding:0;list-style:none}
+.lw-logo{font-family:${DISPLAY_FONT};font-weight:700;font-size:1.3rem;letter-spacing:-.02em;color:var(--lw-muted);white-space:nowrap}
+`;
+
+export const WALL_CSS = BASE_CSS + CARD_LAYOUTS_CSS + MARQUEE_CSS + HERO_CSS + QUOTES_CSS + SUMMARY_CSS;
 
 export interface RatingSummary {
   /** Testimonials on the wall. */

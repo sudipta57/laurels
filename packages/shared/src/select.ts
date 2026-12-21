@@ -1,4 +1,4 @@
-import type { WallSettings } from "./schemas.ts";
+import type { WallLayout, WallSettings } from "./schemas.ts";
 
 /** What choosing testimonials for a wall needs to know. Inbox items and database rows both fit. */
 export interface SelectableTestimonial {
@@ -21,7 +21,10 @@ const time = (d: string | Date) => (typeof d === "string" ? Date.parse(d) : d.ge
  *   New testimonials appear on their own.
  * - manual: only the picked ones, in the order they were picked.
  */
-export function selectForWall<T extends SelectableTestimonial>(items: T[], s: Pick<WallSettings, "pick" | "ids" | "onlyFavourites" | "tags" | "forms" | "minRating" | "media" | "limit">): T[] {
+export function selectForWall<T extends SelectableTestimonial>(
+  items: T[],
+  s: Pick<WallSettings, "pick" | "ids" | "onlyFavourites" | "tags" | "forms" | "minRating" | "media" | "limit"> & { layout?: WallLayout },
+): T[] {
   let chosen: T[];
   if (s.pick === "manual") {
     const byId = new Map(items.map((t) => [t.id, t]));
@@ -37,5 +40,7 @@ export function selectForWall<T extends SelectableTestimonial>(items: T[], s: Pi
       .filter((t) => s.media === "all" || (s.media === "video") === !!t.videoUrl)
       .sort((a, b) => (a.favourite !== b.favourite ? (a.favourite ? -1 : 1) : time(b.createdAt) - time(a.createdAt)));
   }
-  return s.limit > 0 ? chosen.slice(0, s.limit) : chosen;
+  // The rating badge and avatar strip count every testimonial, so a limit would only make the numbers wrong.
+  const limit = s.layout === "badge" || s.layout === "avatars" ? 0 : s.limit;
+  return limit > 0 ? chosen.slice(0, limit) : chosen;
 }

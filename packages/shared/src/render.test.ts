@@ -144,6 +144,45 @@ describe("templates", () => {
     expect(WALL_CSS).toContain('.lw-wall[data-layout="list"] .lw-items{display:flex;flex-direction:column');
   });
 
+  it("rating badge: exact average, stars filled to match, count, and a link to the wall", () => {
+    const items = [{ ...base, rating: 5 }, { ...base, id: "2", rating: 4 }, { ...base, id: "3", rating: 5 }];
+    const html = renderWall(items, wallSettingsSchema.parse({ layout: "badge" }), { badge: false, wallUrl: "https://laurels.dev/w/acme" }).html;
+    expect(html).toContain('<a class="lw-rating" href="https://laurels.dev/w/acme"');
+    expect(html).toContain('<b class="lw-rating-num">4.7</b>');
+    expect(html).toContain('aria-label="4.7 out of 5 stars"');
+    expect(html).toContain('style="width:94%"');
+    expect(html).toContain("from 3 testimonials");
+    expect(render("badge", items, { caption: "from {count} happy teams" })).toContain("from 3 happy teams");
+    // Without ratings it still counts, and without a wall link it's a plain box.
+    const unrated = render("badge", [{ ...base, rating: null }]);
+    expect(unrated).toContain('<div class="lw-rating"><b class="lw-rating-num">1</b><span class="lw-rating-n">testimonial</span>');
+  });
+
+  it("avatar strip: photos first, four faces and +N past five, caption and stars", () => {
+    const people = many(9).map((t, i) => (i === 7 ? { ...t, authorAvatarUrl: "https://cdn.example.com/7.jpg" } : t));
+    const html = render("avatars", people, { caption: "Loved by makers" });
+    expect(html.match(/<span class="lw-avatar lw-t\d"/g)).toHaveLength(4);
+    expect(html).toMatch(/<span class="lw-faces"><span class="lw-avatar lw-t\d" aria-hidden="true"><span class="lw-initials">P7<\/span><img src="https:\/\/cdn.example.com\/7.jpg"/);
+    expect(html).toContain('<span class="lw-avatar lw-more" aria-hidden="true">+5</span>');
+    expect(html).toContain("<b>Loved by makers</b>");
+    expect(html).toContain('aria-label="5.0 out of 5 stars"');
+    // Five or fewer: everyone, no bubble.
+    expect(render("avatars", many(5))).not.toContain("lw-more");
+  });
+
+  it("company logos: each company once, as wordmarks, never for anonymous testimonials", () => {
+    const html = render("logos", [
+      { ...base, authorCompany: "Brightly" },
+      { ...base, id: "2", authorCompany: "brightly" },
+      { ...base, id: "3", authorCompany: "Kumo & Co" },
+      { ...base, id: "4", authorCompany: null },
+    ]);
+    expect(html.match(/<li class="lw-logo">/g)).toHaveLength(2);
+    expect(html).toContain('<li class="lw-logo">Kumo &amp; Co</li>');
+    expect(html).toContain("Trusted by people at");
+    expect(render("logos", [base])).toContain('<p class="lw-empty">');
+  });
+
   it("stops every animation for people who prefer less motion", () => {
     expect(WALL_CSS).toMatch(/@media \(prefers-reduced-motion:reduce\)\{[^@]*\.lw-track\{animation:none\}/);
   });

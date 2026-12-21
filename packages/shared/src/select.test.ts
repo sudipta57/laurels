@@ -44,6 +44,9 @@ describe("selectForWall", () => {
   it("limits how many are shown", () => {
     expect(ids(selectForWall(all, s({ limit: 2 })))).toEqual(["c", "b"]);
     expect(ids(selectForWall(all, s({ pick: "manual", ids: ["a", "b", "c"], limit: 1 })))).toEqual(["a"]);
+    // Summaries count everything.
+    expect(selectForWall(all, s({ layout: "badge", limit: 1 }))).toHaveLength(3);
+    expect(selectForWall(all, s({ layout: "avatars", limit: 1 }))).toHaveLength(3);
   });
 
   it("accepts dates as well as strings", () => {

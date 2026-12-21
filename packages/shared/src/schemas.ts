@@ -30,6 +30,8 @@ export const wallSettingsSchema = z.object({
     .default(DEFAULT_ACCENT),
   showRating: z.boolean().default(true),
   onlyFavourites: z.boolean().default(false),
+  /** Words for the rating badge, avatar strip and company logos. "{count}" becomes the number of testimonials. Empty uses the default. */
+  caption: z.string().trim().max(80).default(""),
   /** A small X, LinkedIn, G2… icon that links to where the testimonial was first posted. */
   showSource: z.boolean().default(true),
   /** Phrases marked in the inbox stand out in the accent colour. */
