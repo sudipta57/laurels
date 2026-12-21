@@ -1,0 +1,102 @@
+import { useEffect, useState, type FormEvent } from "react";
+import { api, navigate, slugify, type Project } from "./lib.ts";
+
+export function ProjectsPage() {
+  const [projects, setProjects] = useState<Project[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    api<Project[]>("/projects").then(setProjects).catch((e: Error) => setError(e.message));
+  }, []);
+
+  return (
+    <>
+      <div className="page-head">
+        <div>
+          <h1>Your projects</h1>
+          <p className="muted">Each project has one collection link and one wall.</p>
+        </div>
+      </div>
+      {error && <div className="alert">{error}</div>}
+      <NewProject onCreated={(p) => navigate(`/app/p/${p.id}/share`)} />
+      {projects === null ? (
+        <p className="muted">Loading…</p>
+      ) : projects.length === 0 ? (
+        <p className="muted">No projects yet. Create your first one above.</p>
+      ) : (
+        <div className="grid">
+          {projects.map((p) => (
+            <a
+              key={p.id}
+              className="card project-card"
+              href={`/app/p/${p.id}`}
+              onClick={(e) => (e.preventDefault(), navigate(`/app/p/${p.id}`))}
+            >
+              <strong>{p.name}</strong>
+              <span className="muted small">/{p.slug}</span>
+              <span className="small">
+                {p.counts?.total ?? 0} testimonials
+                {p.counts?.pending ? <span className="pill">{p.counts.pending} new</span> : null}
+              </span>
+            </a>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
+function NewProject({ onCreated }: { onCreated: (p: Project) => void }) {
+  const [name, setName] = useState("");
+  const [slug, setSlug] = useState("");
+  const [slugTouched, setSlugTouched] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      onCreated(await api<Project>("/projects", { method: "POST", body: { name, slug } }));
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form className="card new-project" onSubmit={submit}>
+      <label className="field">
+        <span>Product name</span>
+        <input
+          value={name}
+          placeholder="Acme Notes"
+          required
+          maxLength={80}
+          onChange={(e) => {
+            setName(e.target.value);
+            if (!slugTouched) setSlug(slugify(e.target.value));
+          }}
+        />
+      </label>
+      <label className="field">
+        <span>Link name</span>
+        <input
+          value={slug}
+          placeholder="acme-notes"
+          required
+          pattern="[a-z0-9][a-z0-9\-]{1,38}[a-z0-9]"
+          title="3–40 lowercase letters, numbers or dashes"
+          onChange={(e) => {
+            setSlugTouched(true);
+            setSlug(e.target.value.toLowerCase());
+          }}
+        />
+      </label>
+      <button className="btn" disabled={busy}>{busy ? "Creating…" : "Create project"}</button>
+      {error && <div className="alert full">{error}</div>}
+    </form>
+  );
+}

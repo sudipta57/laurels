@@ -1,0 +1,83 @@
+import { useState, type FormEvent } from "react";
+import { authClient, type AppConfig } from "./lib.ts";
+
+export function AuthPage({ config }: { config: AppConfig }) {
+  const [mode, setMode] = useState<"signin" | "signup">("signin");
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    const res =
+      mode === "signup"
+        ? await authClient.signUp.email({ name, email, password })
+        : await authClient.signIn.email({ email, password });
+    setBusy(false);
+    if (res.error) setError(res.error.message ?? "Something went wrong");
+  }
+
+  const social = (provider: "github" | "google") =>
+    authClient.signIn.social({ provider, callbackURL: `${window.location.origin}/app/` });
+
+  return (
+    <div className="auth">
+      <div className="auth-card card">
+        <div className="auth-logo" aria-hidden="true">🌿</div>
+        <h1>{mode === "signin" ? "Welcome back" : "Create your account"}</h1>
+        <p className="muted">Collect testimonials and show them anywhere.</p>
+
+        {config.providers.length > 0 && (
+          <div className="stack">
+            {config.providers.includes("github") && (
+              <button className="btn secondary wide" onClick={() => social("github")}>Continue with GitHub</button>
+            )}
+            {config.providers.includes("google") && (
+              <button className="btn secondary wide" onClick={() => social("google")}>Continue with Google</button>
+            )}
+            <div className="divider"><span>or</span></div>
+          </div>
+        )}
+
+        <form onSubmit={submit} className="stack">
+          {mode === "signup" && (
+            <label className="field">
+              <span>Name</span>
+              <input value={name} onChange={(e) => setName(e.target.value)} required autoComplete="name" />
+            </label>
+          )}
+          <label className="field">
+            <span>Email</span>
+            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" />
+          </label>
+          <label className="field">
+            <span>Password</span>
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+              minLength={8}
+              autoComplete={mode === "signup" ? "new-password" : "current-password"}
+            />
+          </label>
+          {error && <div className="alert" role="alert">{error}</div>}
+          <button className="btn wide" disabled={busy}>
+            {busy ? "Please wait…" : mode === "signin" ? "Sign in" : "Create account"}
+          </button>
+        </form>
+
+        <p className="muted small center-text">
+          {mode === "signin" ? "New here? " : "Already have an account? "}
+          <button className="link" onClick={() => (setMode(mode === "signin" ? "signup" : "signin"), setError(null))}>
+            {mode === "signin" ? "Create an account" : "Sign in"}
+          </button>
+        </p>
+      </div>
+    </div>
+  );
+}
