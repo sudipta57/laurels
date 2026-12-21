@@ -39,6 +39,16 @@ describe("renderWall", () => {
     expect(html).not.toContain("insecure.example");
   });
 
+  it("plays uploaded video files and shows storage photos", () => {
+    const { html } = renderWall(
+      [{ ...base, videoUrl: "https://media.example.com/p/video/a.webm", authorAvatarUrl: "https://media.example.com/p/photo/a.jpg" }],
+      settings,
+      { badge: false },
+    );
+    expect(html).toContain('<video src="https://media.example.com/p/video/a.webm"');
+    expect(html).toContain('<img class="lw-avatar" src="https://media.example.com/p/photo/a.jpg"');
+  });
+
   it("shows the badge only when asked", () => {
     expect(renderWall([base], settings, { badge: true }).html).toContain("Made with");
     expect(renderWall([base], settings, { badge: false }).html).not.toContain("Made with");

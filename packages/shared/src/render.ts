@@ -1,4 +1,5 @@
 import type { PublicTestimonial, WallSettings } from "./schemas.ts";
+import { isSafeMediaUrl, isVideoFileUrl } from "./uploads.ts";
 import { parseVideoUrl, videoEmbedUrl } from "./video.ts";
 
 export const LAURELS_HOME = "https://laurels.dev";
@@ -42,13 +43,15 @@ function renderStars(rating: number): string {
 
 function renderCard(t: PublicTestimonial, s: WallSettings): string {
   const video = parseVideoUrl(t.videoUrl);
-  const avatar = safeHttpsUrl(t.authorAvatarUrl);
+  const videoFile = !video && isVideoFileUrl(t.videoUrl) ? t.videoUrl : null;
+  const avatar = isSafeMediaUrl(t.authorAvatarUrl) ? t.authorAvatarUrl : null;
   const source = safeHttpsUrl(t.sourceUrl);
   const meta = [t.authorRole, t.authorCompany].filter(Boolean).map(escapeHtml).join(" · ");
 
   return `<figure class="lw-card">
 ${s.showRating && t.rating ? renderStars(t.rating) : ""}
 ${video ? `<div class="lw-video"><iframe src="${escapeHtml(videoEmbedUrl(video))}" title="Video testimonial from ${escapeHtml(t.authorName)}" loading="lazy" allow="fullscreen; picture-in-picture" allowfullscreen></iframe></div>` : ""}
+${videoFile ? `<div class="lw-video"><video src="${escapeHtml(videoFile)}" controls playsinline preload="metadata" aria-label="Video testimonial from ${escapeHtml(t.authorName)}"></video></div>` : ""}
 <blockquote class="lw-text">${escapeHtml(t.text)}</blockquote>
 <figcaption class="lw-author">
 ${avatar ? `<img class="lw-avatar" src="${escapeHtml(avatar)}" alt="" loading="lazy" width="40" height="40">` : `<span class="lw-avatar lw-initials" aria-hidden="true">${escapeHtml(initials(t.authorName))}</span>`}
@@ -113,7 +116,7 @@ export const WALL_CSS = `
 .lw-stars-off{color:var(--lw-border)}
 .lw-text{margin:0;white-space:pre-line;overflow-wrap:anywhere}
 .lw-video{position:relative;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#000}
-.lw-video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.lw-video iframe,.lw-video video{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:contain;background:#000}
 .lw-author{display:flex;align-items:center;gap:10px;margin:0}
 .lw-avatar{width:40px;height:40px;border-radius:50%;object-fit:cover;flex:none}
 .lw-initials{display:inline-flex;align-items:center;justify-content:center;font-weight:600;font-size:14px;
