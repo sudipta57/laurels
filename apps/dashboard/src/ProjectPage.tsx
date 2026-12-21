@@ -8,6 +8,7 @@ import { ImportPanel } from "./ImportPanel.tsx";
 import { SalesTab } from "./SalesTab.tsx";
 import { downloadBlob, renderShareCard } from "./shareCard.ts";
 import { slugify } from "./lib.ts";
+import { RichResultsCard } from "./RichResultsCard.tsx";
 import { WallEditor } from "./WallEditor.tsx";
 
 type Tab = "inbox" | "wall" | "share" | "sales";
@@ -357,6 +358,7 @@ function WallTab({ project, config, onSaved }: { project: Project; config: AppCo
         onSaved={onSaved}
         onDeleted={() => setWidgetId(null)}
       />
+      {widgetId === null && <RichResultsCard project={project} config={config} onSaved={onSaved} />}
     </div>
   );
 }
