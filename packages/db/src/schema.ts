@@ -87,6 +87,10 @@ export const project = sqliteTable(
     slug: text("slug").notNull(),
     /** JSON: ProjectSettings from @laurels/shared */
     settings: text("settings", { mode: "json" }).notNull().default(sql`'{}'`),
+    /** Encrypted (see apps/web/src/secrets.ts). Never sent to the browser. */
+    stripeWebhookSecret: text("stripe_webhook_secret"),
+    resendApiKey: text("resend_api_key"),
+    emailFrom: text("email_from"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -143,7 +147,52 @@ export const apiKey = sqliteTable(
   (t) => [uniqueIndex("api_key_hash_uq").on(t.hash), index("api_key_user_idx").on(t.userId)],
 );
 
+/** "Ask for a testimonial" emails, scheduled from sales and sent by a background job. */
+export const scheduledEmail = sqliteTable(
+  "scheduled_email",
+  {
+    id: text("id").primaryKey(),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => project.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: ["request", "reminder"] }).notNull(),
+    toEmail: text("to_email").notNull(),
+    toName: text("to_name"),
+    sendAt: integer("send_at", { mode: "timestamp_ms" }).notNull(),
+    status: text("status", { enum: ["pending", "sent", "skipped", "failed"] })
+      .notNull()
+      .default("pending"),
+    /** Why it was skipped or failed, shown to the owner. */
+    note: text("note"),
+    sentAt: integer("sent_at", { mode: "timestamp_ms" }),
+    /** True when sent through the server's own sender (counts toward the monthly cap). */
+    viaInstance: integer("via_instance", { mode: "boolean" }).notNull().default(false),
+    /** The Stripe event that created it, so retried webhooks don't send twice. */
+    sourceEventId: text("source_event_id"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("scheduled_email_due_idx").on(t.status, t.sendAt),
+    index("scheduled_email_project_idx").on(t.projectId, t.toEmail),
+    uniqueIndex("scheduled_email_event_uq").on(t.projectId, t.sourceEventId, t.kind),
+  ],
+);
+
+/** People who asked not to get these emails from a project. */
+export const emailOptout = sqliteTable(
+  "email_optout",
+  {
+    projectId: text("project_id")
+      .notNull()
+      .references(() => project.id, { onDelete: "cascade" }),
+    email: text("email").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("email_optout_uq").on(t.projectId, t.email)],
+);
+
 export type User = typeof user.$inferSelect;
+export type ScheduledEmail = typeof scheduledEmail.$inferSelect;
 export type ApiKey = typeof apiKey.$inferSelect;
 export type Project = typeof project.$inferSelect;
 export type Testimonial = typeof testimonial.$inferSelect;
