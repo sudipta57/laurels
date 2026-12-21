@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { authClient, type AppConfig } from "./lib.ts";
+import { LogoMark } from "./Logo.tsx";
 
 export function AuthPage({ config }: { config: AppConfig }) {
   const [mode, setMode] = useState<"signin" | "signup">("signin");
@@ -27,7 +28,7 @@ export function AuthPage({ config }: { config: AppConfig }) {
   return (
     <div className="auth">
       <div className="auth-card card">
-        <div className="auth-logo" aria-hidden="true">🌿</div>
+        <div className="auth-logo"><LogoMark size={48} /></div>
         <h1>{mode === "signin" ? "Welcome back" : "Create your account"}</h1>
         <p className="muted">Collect testimonials and show them anywhere.</p>
 

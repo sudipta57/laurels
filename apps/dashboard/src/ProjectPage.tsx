@@ -21,26 +21,17 @@ export function ProjectPage({ id, tab, config }: { id: string; tab: Tab; config:
   if (error) return <div className="alert">{error}</div>;
   if (!project) return <p className="muted">Loading…</p>;
 
-  const go = (t: Tab) => navigate(`/app/p/${id}/${t}`);
-
   return (
     <>
       <div className="page-head">
         <div>
-          <button className="link small" onClick={() => navigate("/app/")}>← All projects</button>
+          <p className="muted small">{{ inbox: "Inbox", wall: "Wall & widget", share: "Collect & share", sales: "Sale emails" }[tab]}</p>
           <h1>{project.name}</h1>
           <a className="muted small" href={`${config.publicUrl}/w/${project.slug}`} target="_blank" rel="noreferrer">
             {config.publicUrl.replace(/^https?:\/\//, "")}/w/{project.slug} ↗
           </a>
         </div>
       </div>
-      <nav className="tabs" role="tablist">
-        {(["inbox", "wall", "share", "sales"] as const).map((t) => (
-          <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? "active" : ""} onClick={() => go(t)}>
-            {{ inbox: "Inbox", wall: "Wall", share: "Collect & share", sales: "Sale emails" }[t]}
-          </button>
-        ))}
-      </nav>
       {tab === "inbox" && <InboxTab project={project} />}
       {tab === "wall" && <WallTab project={project} config={config} onSaved={setProject} />}
       {tab === "share" && <ShareTab project={project} config={config} onSaved={setProject} />}

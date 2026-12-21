@@ -1,8 +1,41 @@
+import type { ReactNode } from "react";
 import { AuthPage } from "./AuthPage.tsx";
 import { authClient, navigate, useConfig, usePath } from "./lib.ts";
+import { Logo } from "./Logo.tsx";
 import { ProjectPage } from "./ProjectPage.tsx";
 import { ProjectsPage } from "./ProjectsPage.tsx";
 import { SettingsPage } from "./SettingsPage.tsx";
+
+type Tab = "inbox" | "wall" | "share" | "sales";
+
+const TABS: { key: Tab; label: string; icon: ReactNode }[] = [
+  { key: "inbox", label: "Inbox", icon: <path d="M3 13h4l2 3h6l2-3h4M5 5h14l2 8v6H3v-6z" /> },
+  { key: "wall", label: "Wall & widget", icon: <path d="M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z" /> },
+  { key: "share", label: "Collect & share", icon: <path d="M15 8a3 3 0 1 0-3-3M9 15a3 3 0 1 0 3 3M18 16a3 3 0 1 0 0-6M6 12a3 3 0 1 0 0 6M8.6 13.5l6.8 3M15.4 7.5l-6.8 3" /> },
+  { key: "sales", label: "Sale emails", icon: <path d="M3 6h18v12H3zM3 7l9 6 9-6" /> },
+];
+
+function Icon({ children }: { children: ReactNode }) {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {children}
+    </svg>
+  );
+}
+
+function SideLink({ href, active, icon, children }: { href: string; active: boolean; icon: ReactNode; children: ReactNode }) {
+  return (
+    <a
+      className={`side-link${active ? " active" : ""}`}
+      href={href}
+      aria-current={active ? "page" : undefined}
+      onClick={(e) => (e.preventDefault(), navigate(href))}
+    >
+      <Icon>{icon}</Icon>
+      {children}
+    </a>
+  );
+}
 
 export function App() {
   const { data: session, isPending } = authClient.useSession();
@@ -12,32 +45,42 @@ export function App() {
   if (isPending || !config) return <div className="center muted">Loading…</div>;
   if (!session) return <AuthPage config={config} />;
 
+  const clean = path.replace(/\/$/, "");
   const match = path.match(/^\/app\/p\/([^/]+)(?:\/(inbox|wall|share|sales))?\/?$/);
+  const tab = ((match?.[2] as Tab | undefined) ?? "inbox") satisfies Tab;
+  const onSettings = clean === "/app/settings";
 
   return (
     <div className="shell">
-      <header className="topbar">
-        <a className="brand" href="/app/" onClick={(e) => (e.preventDefault(), navigate("/app/"))}>
-          <span aria-hidden="true">🌿</span> Laurels
-        </a>
-        <div className="topbar-right">
-          <a className="small" href="/app/settings" onClick={(e) => (e.preventDefault(), navigate("/app/settings"))}>
+      <aside className="side">
+        <Logo onClick={(e) => (e.preventDefault(), navigate("/app/"))} />
+        <nav aria-label="Main">
+          <SideLink href="/app/" active={!match && !onSettings} icon={<path d="M3 7h7l2 2h9v10H3z" />}>
+            Projects
+          </SideLink>
+          {match && (
+            <>
+              <div className="side-label">This project</div>
+              {TABS.map((t) => (
+                <SideLink key={t.key} href={`/app/p/${match[1]}/${t.key}`} active={tab === t.key} icon={t.icon}>
+                  {t.label}
+                </SideLink>
+              ))}
+            </>
+          )}
+        </nav>
+        <div className="side-foot">
+          <SideLink href="/app/settings" active={onSettings} icon={<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0" />}>
             Account
-          </a>
-          <span className="muted small">{session.user.email}</span>
+          </SideLink>
+          <span className="who" title={session.user.email}>{session.user.email}</span>
           <button className="btn ghost small" onClick={() => authClient.signOut()}>
             Sign out
           </button>
         </div>
-      </header>
+      </aside>
       <main className="content">
-        {path.replace(/\/$/, "") === "/app/settings" ? (
-          <SettingsPage />
-        ) : match ? (
-          <ProjectPage key={match[1]} id={match[1]!} tab={(match[2] as "inbox" | "wall" | "share" | "sales") ?? "inbox"} config={config} />
-        ) : (
-          <ProjectsPage />
-        )}
+        {onSettings ? <SettingsPage /> : match ? <ProjectPage key={match[1]} id={match[1]!} tab={tab} config={config} /> : <ProjectsPage />}
       </main>
     </div>
   );
