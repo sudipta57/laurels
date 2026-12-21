@@ -6,6 +6,7 @@ import { ProjectPage } from "./ProjectPage.tsx";
 import { InvitePage } from "./InvitePage.tsx";
 import { ProjectsPage } from "./ProjectsPage.tsx";
 import { SettingsPage } from "./SettingsPage.tsx";
+import { ConsentPage, continueAuthorization, isOAuthSignIn } from "./ConsentPage.tsx";
 
 type Tab = "inbox" | "numbers" | "wall" | "share" | "sales" | "team";
 
@@ -48,8 +49,17 @@ export function App() {
   const clean = path.replace(/\/$/, "");
   const inviteToken = clean.match(/^\/app\/invite\/([A-Za-z0-9_-]+)$/)?.[1];
 
+  const oauthSignIn = clean === "/app" && isOAuthSignIn();
+  const onConsent = clean === "/app/oauth/consent";
+
   if (isPending || !config) return <div className="center muted">Loading…</div>;
-  if (!session) return <AuthPage config={config} invited={Boolean(inviteToken)} />;
+  if (!session) return <AuthPage config={config} invited={Boolean(inviteToken)} aiApp={oauthSignIn || onConsent} />;
+  // An AI app sent them to sign in, and now they are: carry on to its consent page.
+  if (oauthSignIn) {
+    continueAuthorization();
+    return <div className="center muted">Loading…</div>;
+  }
+  if (onConsent) return <ConsentPage myEmail={session.user.email} />;
 
   const match = path.match(/^\/app\/p\/([^/]+)(?:\/(inbox|numbers|wall|share|sales|team))?\/?$/);
   const tab = ((match?.[2] as Tab | undefined) ?? "inbox") satisfies Tab;

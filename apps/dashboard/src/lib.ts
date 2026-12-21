@@ -1,8 +1,10 @@
 import { createAuthClient } from "better-auth/react";
+import { oauthProviderClient } from "@better-auth/oauth-provider/client";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import type { ProjectSettings, PublicTestimonial, TestimonialStatus } from "@laurels/shared";
 
-export const authClient = createAuthClient({ basePath: "/api/auth" });
+// The OAuth plugin carries an AI app's sign-in request through our sign-in page.
+export const authClient = createAuthClient({ basePath: "/api/auth", plugins: [oauthProviderClient()] });
 
 /* ---------- API ---------- */
 

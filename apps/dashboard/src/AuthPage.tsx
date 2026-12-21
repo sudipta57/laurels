@@ -3,7 +3,7 @@ import { authClient, type AppConfig } from "./lib.ts";
 import { LogoMark } from "./Logo.tsx";
 
 /** Sign in or sign up. `invited` when the visitor opened an invitation link, so they know why. */
-export function AuthPage({ config, invited = false }: { config: AppConfig; invited?: boolean }) {
+export function AuthPage({ config, invited = false, aiApp = false }: { config: AppConfig; invited?: boolean; aiApp?: boolean }) {
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -31,8 +31,10 @@ export function AuthPage({ config, invited = false }: { config: AppConfig; invit
     <div className="auth">
       <div className="auth-card card">
         <div className="auth-logo"><LogoMark size={48} /></div>
-        <h1>{invited ? "You're invited" : mode === "signin" ? "Welcome back" : "Create your account"}</h1>
-        {invited ? (
+        <h1>{aiApp ? "Connect your AI app" : invited ? "You're invited" : mode === "signin" ? "Welcome back" : "Create your account"}</h1>
+        {aiApp ? (
+          <p className="muted">An AI app wants to use your Laurels account. Sign in first; next you'll see what it can do and choose whether to allow it.</p>
+        ) : invited ? (
           <p className="muted">You've been invited to help with a project. Sign in, or create an account, with the email address the invitation went to.</p>
         ) : (
           <p className="muted">Collect testimonials and show them anywhere.</p>

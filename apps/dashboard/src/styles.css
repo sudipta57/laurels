@@ -107,6 +107,10 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
 .auth-card h1 { margin: 0; }
 .auth-card p { margin: 0; }
 .auth-logo { display: flex; }
+.consent-list { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; color: var(--body); }
+.consent-actions { display: flex; flex-direction: column; gap: 10px; }
+/* Text an outside app chose (its name, its address): plain, and broken anywhere so it can't stretch the card. */
+.untrusted { overflow-wrap: anywhere; }
 .divider { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 0.85rem; }
 .divider::before, .divider::after { content: ""; flex: 1; border-top: 1px solid var(--border); }
 

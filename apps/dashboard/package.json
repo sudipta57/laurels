@@ -10,6 +10,7 @@
     "typecheck": "tsc -p ."
   },
   "dependencies": {
+    "@better-auth/oauth-provider": "1.7.31",
     "@laurels/shared": "workspace:*",
     "better-auth": "^1.7.31",
     "react": "^19.3.1",
