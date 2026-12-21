@@ -103,3 +103,19 @@ describe("collection form steps", () => {
     expect(html).toContain(encodeURIComponent(`/w/${p.slug}`));
   });
 });
+
+describe("wall page", () => {
+  it("shows the average rating and count of approved testimonials", async () => {
+    const t = makeTestApp();
+    const cookie = await t.signUp();
+    const p = await t.createProject(cookie);
+    for (const rating of ["5", "4"]) {
+      await t.req(`/c/${p.slug}`, { form: { text: `Rated ${rating}`, authorName: "A", consent: "true", rating } });
+    }
+    const items = (await (await t.req(`/api/projects/${p.id}/testimonials`, { cookie })).json()) as { id: string }[];
+    for (const i of items) await t.req(`/api/testimonials/${i.id}`, { method: "PATCH", json: { status: "approved" }, cookie });
+    const html = await (await t.req(`/w/${p.slug}`)).text();
+    expect(html).toContain("<b>4.5</b>");
+    expect(html).toContain("from 2 testimonials");
+  });
+});

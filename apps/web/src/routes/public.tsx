@@ -2,7 +2,7 @@ import { Hono, type Context } from "hono";
 import { cors } from "hono/cors";
 import { scheduledEmail, testimonial, type Database } from "@laurels/db";
 import { and, eq } from "drizzle-orm";
-import { parseVideoUrl, renderReadmeSvg, submissionSchema, UPLOAD_LIMITS, uploadKeyPattern, type UploadKind } from "@laurels/shared";
+import { parseVideoUrl, ratingSummary, renderReadmeSvg, submissionSchema, UPLOAD_LIMITS, uploadKeyPattern, type UploadKind } from "@laurels/shared";
 import { z } from "zod";
 import { sendAlerts } from "../alerts.ts";
 import type { Config } from "../config.ts";
@@ -195,6 +195,7 @@ export function publicRoutes(db: Database, config: Config, deps: PublicDeps) {
         html={wall.html}
         css={wall.css}
         accent={wall.settings.wall.accent}
+        summary={ratingSummary(wall.testimonials)}
       />,
     );
   });

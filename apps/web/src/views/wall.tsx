@@ -1,5 +1,37 @@
+import type { RatingSummary } from "@laurels/shared";
 import { raw } from "hono/html";
 import { Layout } from "./layout.tsx";
+
+const WALL_PAGE_CSS = `
+.lw-wall{--lw-font:var(--sans);--lw-quote-font:var(--quote)}
+.wall-head{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-end;justify-content:space-between;margin-bottom:40px}
+.wall-head h1{font-size:clamp(2.2rem,5vw,3.6rem);margin:0 0 12px;max-width:760px}
+.wall-head h1 .quote{color:var(--accent)}
+.summary{display:inline-flex;align-items:center;gap:12px;padding:10px 16px 10px 12px;border-radius:16px;background:var(--paper);border:1px solid var(--line)}
+.summary b{font-family:var(--display);font-size:1.8rem;line-height:1}
+.summary .s{color:var(--star);letter-spacing:2px;line-height:1}
+.summary .n{font-size:.85rem;color:var(--muted)}
+`;
+
+function Summary(props: { summary: RatingSummary }) {
+  const { average, count } = props.summary;
+  if (!count) return null;
+  return (
+    <div class="summary">
+      {average !== null && <b>{average.toFixed(1)}</b>}
+      <span>
+        {average !== null && (
+          <span class="s" role="img" aria-label={`${average.toFixed(1)} out of 5 stars`}>
+            {"★".repeat(Math.round(average))}
+          </span>
+        )}
+        <span class="n" style="display:block">
+          from {count} testimonial{count === 1 ? "" : "s"}
+        </span>
+      </span>
+    </div>
+  );
+}
 
 export function WallPage(props: {
   name: string;
@@ -9,16 +41,19 @@ export function WallPage(props: {
   html: string;
   css: string;
   accent: string;
+  summary: RatingSummary;
 }) {
   return (
-    <Layout title={`What people say about ${props.name}`} description={props.description} url={props.url} accent={props.accent} extraCss={props.css}>
+    <Layout title={`What people say about ${props.name}`} description={props.description} url={props.url} accent={props.accent} extraCss={props.css + WALL_PAGE_CSS}>
       <main class="page">
-        <div class="top">
+        <div class="wall-head">
           <div>
-            <h1>What people say about {props.name}</h1>
-            <p class="lead" style="margin:0">Real words from real customers.</p>
+            <h1>
+              What people say about <span class="quote">{props.name}</span>
+            </h1>
+            <Summary summary={props.summary} />
           </div>
-          <a class="btn" href={`/c/${props.slug}`}>Leave a testimonial</a>
+          <a class="btn big" href={`/c/${props.slug}`}>Leave a testimonial</a>
         </div>
         {raw(props.html)}
       </main>
@@ -29,7 +64,7 @@ export function WallPage(props: {
 /** Bare wall for iframes (Notion and other tools that can't run scripts). */
 export function EmbedPage(props: { name: string; html: string; css: string }) {
   return (
-    <Layout title={`Testimonials · ${props.name}`} extraCss={props.css} bodyStyle="background:transparent;padding:8px" noindex>
+    <Layout title={`Testimonials · ${props.name}`} extraCss={props.css + WALL_PAGE_CSS} bodyStyle="background:transparent;padding:8px" noindex>
       {raw(props.html)}
     </Layout>
   );
