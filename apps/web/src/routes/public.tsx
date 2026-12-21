@@ -9,7 +9,7 @@ import type { Config } from "../config.ts";
 import { findProjectBySlug, loadWall, projectSettings } from "../data.ts";
 import { createRateLimiter } from "../ratelimit.ts";
 import type { Storage } from "../storage.ts";
-import { CollectPage, NotFoundPage, ThanksPage, type FormErrors, type FormValues } from "../views/collect.tsx";
+import { CollectPage, NotFoundPage, PausedPage, ThanksPage, type FormErrors, type FormValues } from "../views/collect.tsx";
 import { HomePage } from "../views/home.tsx";
 import { EmbedPage, WallPage } from "../views/wall.tsx";
 
@@ -21,7 +21,23 @@ export interface PublicDeps {
   waitUntil: (c: Context, work: Promise<unknown>) => void;
 }
 
-const FIELDS = ["authorName", "authorEmail", "authorRole", "authorCompany", "text", "rating", "videoUrl", "consent", "videoKey", "photoKey"] as const;
+const FIELDS = new Set([
+  "authorName", "authorEmail", "authorRole", "authorCompany", "authorWebsite", "authorX", "authorLinkedin",
+  "text", "rating", "videoUrl", "consent", "share", "videoKey", "photoKey", "mode", "feedback", "fbName", "fbEmail",
+]);
+
+/** Private feedback: only the words are needed. */
+const feedbackSchema = z.object({
+  feedback: z.string({ error: "Please write a few words" }).trim().min(3, "Please write a few words").max(2000),
+  fbName: z.string().trim().max(80).optional().transform((v) => v || undefined),
+  fbEmail: z
+    .string()
+    .trim()
+    .max(200)
+    .optional()
+    .transform((v) => v || undefined)
+    .pipe(z.email("That email doesn't look right").optional()),
+});
 
 const uploadRequestSchema = z.object({
   kind: z.enum(["photo", "video"]),
@@ -54,6 +70,7 @@ export function publicRoutes(db: Database, config: Config, deps: PublicDeps) {
     const p = await findProjectBySlug(db, c.req.param("slug"));
     if (!p) return c.html(<NotFoundPage />, 404);
     const s = projectSettings(p);
+    if (s.form.paused) return c.html(<PausedPage name={p.name} accent={s.wall.accent} />);
     // Links in sale emails carry an opaque id (?r=…) so we can fill in the buyer's name and email.
     const values: FormValues = {};
     const r = c.req.query("r");
@@ -75,10 +92,12 @@ export function publicRoutes(db: Database, config: Config, deps: PublicDeps) {
     const p = await findProjectBySlug(db, c.req.param("slug"));
     if (!p) return c.html(<NotFoundPage />, 404);
     const s = projectSettings(p);
+    const f = s.form;
+    if (f.paused) return c.html(<PausedPage name={p.name} accent={s.wall.accent} />, 403);
 
     const body = await c.req.parseBody();
     const values: FormValues = {};
-    for (const k of FIELDS) if (typeof body[k] === "string") values[k] = body[k];
+    for (const [k, val] of Object.entries(body)) if (typeof val === "string" && (FIELDS.has(k) || k.startsWith("q_"))) values[k] = val;
 
     // Bots fill hidden fields. Pretend it worked.
     if (typeof body.website === "string" && body.website.trim() !== "") {
@@ -86,32 +105,77 @@ export function publicRoutes(db: Database, config: Config, deps: PublicDeps) {
     }
 
     const page = (errors: FormErrors, status: 400 | 429) =>
-      c.html(
-        <CollectPage name={p.name} slug={p.slug} form={s.form} accent={s.wall.accent} values={values} errors={errors} uploads={uploadsFor(s.form.askVideo)} />,
-        status,
-      );
+      c.html(<CollectPage name={p.name} slug={p.slug} form={f} accent={s.wall.accent} values={values} errors={errors} uploads={uploadsFor(f.askVideo)} />, status);
 
     if (!allowSubmit(`${deps.clientIp(c)}:${p.id}`)) {
       return page({ text: "Too many submissions from your network. Please try again in a few minutes." }, 429);
     }
 
+    const rating = f.askRating && values.rating && /^[1-5]$/.test(values.rating) ? Number(values.rating) : undefined;
+    const alert = (a: { authorName: string; text: string; private?: boolean; authorRole?: string; authorCompany?: string }) => {
+      if (!s.alerts.slackWebhookUrl && !s.alerts.discordWebhookUrl) return;
+      deps.waitUntil(
+        c,
+        sendAlerts(s.alerts, {
+          projectName: p.name,
+          authorName: a.private ? `${a.authorName} (private feedback)` : a.authorName,
+          authorRole: a.authorRole,
+          authorCompany: a.authorCompany,
+          text: a.text,
+          rating,
+          inboxUrl: `${config.publicUrl}/app/p/${p.id}/inbox`,
+        }),
+      );
+    };
+
+    /* ----- Private feedback (usually after a low rating) ----- */
+    if (values.mode === "feedback" && f.askRating && f.privateFeedback.enabled) {
+      const fb = feedbackSchema.safeParse({ feedback: values.feedback, fbName: values.fbName, fbEmail: values.fbEmail });
+      if (!fb.success) {
+        const errors: FormErrors = {};
+        for (const issue of fb.error.issues) errors[String(issue.path[0])] ??= issue.message;
+        return page(errors, 400);
+      }
+      const authorName = fb.data.fbName ?? "Anonymous";
+      await db
+        .insert(testimonial)
+        .values({ id: crypto.randomUUID(), projectId: p.id, source: "form", kind: "feedback", status: "pending", authorName, authorEmail: fb.data.fbEmail, text: fb.data.feedback, rating })
+        .run();
+      alert({ authorName, text: fb.data.feedback, private: true });
+      return c.redirect(`/c/${p.slug}/thanks?private=1`, 303);
+    }
+
+    /* ----- A testimonial ----- */
+    const share = f.consent === "choice" ? values.share : "public";
     const parsed = submissionSchema.safeParse({
       ...values,
-      rating: s.form.askRating && values.rating ? values.rating : undefined,
-      videoUrl: s.form.askVideo ? values.videoUrl : undefined,
-      consent: values.consent === "true",
+      authorRole: f.fields.role ? values.authorRole : undefined,
+      authorCompany: f.fields.company ? values.authorCompany : undefined,
+      authorWebsite: f.fields.website ? values.authorWebsite : undefined,
+      authorX: f.fields.x ? values.authorX : undefined,
+      authorLinkedin: f.fields.linkedin ? values.authorLinkedin : undefined,
+      rating,
+      videoUrl: f.askVideo ? values.videoUrl : undefined,
+      consent: f.consent === "choice" ? share === "public" || share === "anonymous" || share === "private" : values.consent === "true",
+      share: share || undefined,
     });
     const errors: FormErrors = {};
     if (!parsed.success) {
       for (const issue of parsed.error.issues) {
         const key = String(issue.path[0] ?? "text");
-        errors[key] ??= issue.message;
+        errors[key === "consent" && f.consent === "choice" ? "share" : key] ??= key === "consent" && f.consent === "choice" ? "Please choose one" : issue.message;
       }
     } else if (parsed.data.videoUrl && !parseVideoUrl(parsed.data.videoUrl)) {
       errors.videoUrl = "Please use a YouTube or Loom link";
     }
-    const recorded = await verifiedUpload(p.id, "video", s.form.askVideo ? values.videoKey : undefined);
-    const photo = await verifiedUpload(p.id, "photo", values.photoKey);
+    const answers: { question: string; answer: string }[] = [];
+    for (const q of f.questions) {
+      const answer = (values[`q_${q.id}`] ?? "").trim().slice(0, 1000);
+      if (q.required && !answer) errors[`q_${q.id}`] = "Please answer this one";
+      if (answer) answers.push({ question: q.prompt, answer });
+    }
+    const recorded = await verifiedUpload(p.id, "video", f.askVideo ? values.videoKey : undefined);
+    const photo = await verifiedUpload(p.id, "photo", f.fields.photo ? values.photoKey : undefined);
     if (recorded === "invalid") {
       errors.videoUrl = "Your video didn't finish uploading. Please record it again.";
       delete values.videoKey;
@@ -122,7 +186,8 @@ export function publicRoutes(db: Database, config: Config, deps: PublicDeps) {
     }
     if (!parsed.success || Object.keys(errors).length) return page(errors, 400);
 
-    const { consent: _consent, ...fields } = parsed.data;
+    const { consent: _consent, share: shareChoice, ...fields } = parsed.data;
+    const isPrivate = shareChoice === "private";
     const data = {
       ...fields,
       // A recorded video wins over a pasted link.
@@ -131,24 +196,21 @@ export function publicRoutes(db: Database, config: Config, deps: PublicDeps) {
     };
     await db
       .insert(testimonial)
-      .values({ id: crypto.randomUUID(), projectId: p.id, source: "form", ...data })
+      .values({
+        id: crypto.randomUUID(),
+        projectId: p.id,
+        source: "form",
+        ...data,
+        answers,
+        kind: isPrivate ? "feedback" : "testimonial",
+        anonymous: shareChoice === "anonymous",
+        status: f.autoApprove && !isPrivate ? "approved" : "pending",
+        tags: f.autoTags,
+      })
       .run();
 
-    if (s.alerts.slackWebhookUrl || s.alerts.discordWebhookUrl) {
-      deps.waitUntil(
-        c,
-        sendAlerts(s.alerts, {
-          projectName: p.name,
-          authorName: data.authorName,
-          authorRole: data.authorRole,
-          authorCompany: data.authorCompany,
-          text: data.text,
-          rating: data.rating,
-          inboxUrl: `${config.publicUrl}/app/p/${p.id}/inbox`,
-        }),
-      );
-    }
-    return c.redirect(`/c/${p.slug}/thanks`, 303);
+    alert({ authorName: data.authorName, text: data.text, private: isPrivate, authorRole: data.authorRole, authorCompany: data.authorCompany });
+    return c.redirect(`/c/${p.slug}/thanks${isPrivate ? "?private=1" : ""}`, 303);
   });
 
   /** A one-time signed link the browser uploads a photo or recorded video to. */
@@ -174,7 +236,16 @@ export function publicRoutes(db: Database, config: Config, deps: PublicDeps) {
     const p = await findProjectBySlug(db, c.req.param("slug"));
     if (!p) return c.html(<NotFoundPage />, 404);
     const s = projectSettings(p);
-    return c.html(<ThanksPage name={p.name} slug={p.slug} message={s.form.thankYou} accent={s.wall.accent} wallUrl={`${config.publicUrl}/w/${p.slug}`} />);
+    return c.html(
+      <ThanksPage
+        name={p.name}
+        slug={p.slug}
+        message={s.form.thankYou}
+        accent={s.wall.accent}
+        wallUrl={`${config.publicUrl}/w/${p.slug}`}
+        isPrivate={c.req.query("private") === "1"}
+      />,
+    );
   });
 
   /* ---------- Walls ---------- */

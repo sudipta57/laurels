@@ -76,7 +76,8 @@ describe("collection form steps", () => {
     const t = makeTestApp();
     const p = await t.createProject(await t.signUp());
     const html = await (await t.req(`/c/${p.slug}`)).text();
-    expect(html.match(/class="step"/g)).toHaveLength(3);
+    expect(html.match(/class="step"/g)).toHaveLength(4);
+    expect(html).toContain('data-step="feedback"');
     expect(html).toContain("How was your experience with");
     expect(html).toContain('id="send"');
     expect(html).toContain("/assets/collect.js");
@@ -92,6 +93,7 @@ describe("collection form steps", () => {
     expect(res.status).toBe(200);
     const html = await (await t.req(`/c/${p.slug}`)).text();
     expect(html.match(/class="step"/g)).toHaveLength(2);
+    expect(html).not.toContain('data-step="feedback"');
     expect(html).not.toContain('name="rating"');
   });
 
@@ -159,5 +161,86 @@ describe("private feedback and anonymous testimonials", () => {
     const inbox = (await (await t.req(`/api/projects/${p.id}/testimonials`, { cookie })).json()) as { authorName: string; kind: string }[];
     expect(inbox.map((i) => i.authorName).sort()).toEqual(["Grumpy", "Secret Sam"]);
     expect(inbox.find((i) => i.authorName === "Grumpy")?.kind).toBe("feedback");
+  });
+});
+
+describe("form options", () => {
+  async function setup(form: Record<string, unknown>) {
+    const t = makeTestApp();
+    const cookie = await t.signUp();
+    const p = await t.createProject(cookie);
+    const res = await t.req(`/api/projects/${p.id}`, { method: "PATCH", json: { settings: { form } }, cookie });
+    expect(res.status).toBe(200);
+    const inbox = async () => (await (await t.req(`/api/projects/${p.id}/testimonials`, { cookie })).json()) as Record<string, unknown>[];
+    return { t, p, inbox };
+  }
+  const good = { text: "Really helpful tool", authorName: "Ann", consent: "true" };
+
+  it("stores private feedback without needing a name or consent", async () => {
+    const { t, p, inbox } = await setup({});
+    const res = await t.req(`/c/${p.slug}`, { form: { mode: "feedback", rating: "2", feedback: "The export was confusing" } });
+    expect(res.headers.get("location")).toBe(`/c/${p.slug}/thanks?private=1`);
+    const [item] = await inbox();
+    expect(item).toMatchObject({ kind: "feedback", authorName: "Anonymous", rating: 2, text: "The export was confusing" });
+    expect(await (await t.req(`/c/${p.slug}/thanks?private=1`)).text()).toContain("Only the Acme team will see this");
+  });
+
+  it("asks for words in private feedback", async () => {
+    const { t, p } = await setup({});
+    const res = await t.req(`/c/${p.slug}`, { form: { mode: "feedback", rating: "1", feedback: "" } });
+    expect(res.status).toBe(400);
+    expect(await res.text()).toContain("Please write a few words");
+  });
+
+  it("saves answers to extra questions and checks required ones", async () => {
+    const { t, p, inbox } = await setup({ questions: [{ id: "before", prompt: "What did you use before?", required: true }, { id: "tip", prompt: "Any advice?" }] });
+    const html = await (await t.req(`/c/${p.slug}`)).text();
+    expect(html).toContain('name="q_before"');
+    const missing = await t.req(`/c/${p.slug}`, { form: good });
+    expect(missing.status).toBe(400);
+    expect(await missing.text()).toContain("Please answer this one");
+    await t.req(`/c/${p.slug}`, { form: { ...good, q_before: "Spreadsheets", q_tip: "" } });
+    const [item] = await inbox();
+    expect(item!.answers).toEqual([{ question: "What did you use before?", answer: "Spreadsheets" }]);
+  });
+
+  it("keeps website and social fields only when they're turned on", async () => {
+    const { t, p, inbox } = await setup({ fields: { role: true, company: true, photo: true, website: true, x: true, linkedin: false } });
+    await t.req(`/c/${p.slug}`, { form: { ...good, authorWebsite: "https://ann.test", authorX: "@ann", authorLinkedin: "https://www.linkedin.com/in/ann" } });
+    const [item] = await inbox();
+    expect(item).toMatchObject({ authorWebsite: "https://ann.test", authorX: "ann", authorLinkedin: null });
+  });
+
+  it("lets people choose to share without their name, or not at all", async () => {
+    const { t, p, inbox } = await setup({ consent: "choice" });
+    const none = await t.req(`/c/${p.slug}`, { form: { text: "Nice", authorName: "Ann" } });
+    expect(none.status).toBe(400);
+    expect(await none.text()).toContain("Please choose one");
+    await t.req(`/c/${p.slug}`, { form: { text: "Quietly great", authorName: "Bob", share: "anonymous" } });
+    await t.req(`/c/${p.slug}`, { form: { text: "Just for you", authorName: "Cat", share: "private" } });
+    const items = await inbox();
+    expect(items.find((i) => i.authorName === "Bob")).toMatchObject({ anonymous: true, kind: "testimonial" });
+    expect(items.find((i) => i.authorName === "Cat")).toMatchObject({ kind: "feedback" });
+  });
+
+  it("auto-approves and tags when set", async () => {
+    const { t, p, inbox } = await setup({ autoApprove: true, autoTags: ["launch"] });
+    await t.req(`/c/${p.slug}`, { form: good });
+    const [item] = await inbox();
+    expect(item).toMatchObject({ status: "approved", tags: ["launch"] });
+  });
+
+  it("stops taking submissions while paused", async () => {
+    const { t, p, inbox } = await setup({ paused: true });
+    expect(await (await t.req(`/c/${p.slug}`)).text()).toContain("taking a break");
+    expect((await t.req(`/c/${p.slug}`, { form: good })).status).toBe(403);
+    expect(await inbox()).toHaveLength(0);
+  });
+
+  it("shows the welcome page first when it's on", async () => {
+    const { t, p } = await setup({ welcome: { enabled: true, title: "Hi there", message: "Two minutes?" } });
+    const html = await (await t.req(`/c/${p.slug}`)).text();
+    expect(html.indexOf('data-step="welcome"')).toBeLessThan(html.indexOf('data-step="rating"'));
+    expect(html).toContain("<h1 id=\"sw-title\"");
   });
 });
