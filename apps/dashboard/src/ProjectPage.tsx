@@ -39,7 +39,7 @@ export function ProjectPage({ id, tab, config }: { id: string; tab: Tab; config:
           </a>
         </div>
       </div>
-      {tab === "inbox" && <InboxTab project={project} publicUrl={config.publicUrl} />}
+      {tab === "inbox" && <InboxTab project={project} publicUrl={config.publicUrl} badge={config.badge} />}
       {tab === "numbers" && <NumbersTab project={project} />}
       {tab === "wall" && <WallTab project={project} config={config} onSaved={setProject} />}
       {tab === "share" && <ShareTab project={project} config={config} onSaved={setProject} />}
@@ -68,7 +68,7 @@ const FILTERS: { key: InboxFilter; label: string }[] = [
   { key: "all", label: "All" },
 ];
 
-function InboxTab({ project, publicUrl }: { project: Project; publicUrl: string }) {
+function InboxTab({ project, publicUrl, badge }: { project: Project; publicUrl: string; badge: boolean }) {
   const [items, setItems] = useState<InboxItem[] | null>(null);
   const [filter, setFilter] = useState<InboxFilter>("pending");
   const [error, setError] = useState<string | null>(null);
@@ -143,7 +143,7 @@ function InboxTab({ project, publicUrl }: { project: Project; publicUrl: string 
       ) : (
         <div className="inbox">
           {visible.map((t) => (
-            <InboxCard key={t.id} item={t} project={project} publicUrl={publicUrl} onUpdate={(p) => update(t, p)} onDelete={() => remove(t)} />
+            <InboxCard key={t.id} item={t} project={project} publicUrl={publicUrl} badge={badge} onUpdate={(p) => update(t, p)} onDelete={() => remove(t)} />
           ))}
         </div>
       )}
@@ -155,12 +155,14 @@ function InboxCard({
   item,
   project,
   publicUrl,
+  badge,
   onUpdate,
   onDelete,
 }: {
   item: InboxItem;
   project: Project;
   publicUrl: string;
+  badge: boolean;
   onUpdate: (p: Partial<Pick<InboxItem, "status" | "favourite" | "tags" | "highlights" | "rewarded">>) => void;
   onDelete: () => void;
 }) {
@@ -308,7 +310,7 @@ function InboxCard({
         <button className="btn ghost small danger" onClick={onDelete}>Delete</button>
       </div>}
       {!can(project, "editor") && shareButton && <div className="inbox-actions">{shareButton}</div>}
-      {sharing && shareButton && <SharePanel item={item} project={project} publicUrl={publicUrl} />}
+      {sharing && shareButton && <SharePanel item={item} project={project} publicUrl={publicUrl} badge={badge} />}
     </article>
   );
 }
