@@ -144,6 +144,27 @@ const marquee: LayoutRenderer = (items, s) => {
   return `<div class="lw-marquee">${strips.join("")}</div>`;
 };
 
+/** The words for a big quote: all of them when short, else the sentence with the highlight, else the start. */
+function heroText(t: PublicTestimonial, s: WallSettings, max = 260): string {
+  const phrases = s.showHighlights ? t.highlights : undefined;
+  if (t.text.length <= max) return highlightText(t.text, phrases);
+  const phrase = phrases?.find((p) => p.trim() && t.text.includes(p));
+  const sentence = phrase && t.text.split(/(?<=[.!?])\s+/).find((x) => x.includes(phrase) && x.length <= max);
+  return highlightText(sentence || shortQuote({ text: t.text }, max), phrases);
+}
+
+/** One big quote, for the top of a page. Shows the first testimonial. */
+const hero: LayoutRenderer = (items, s) => {
+  const t = items[0]!;
+  const quote = heroText(t, s);
+  const meta = metaText(t, ", ");
+  const long = quote.length > 150 ? " lw-long" : "";
+  return `<figure class="lw-hero${long}">
+<blockquote class="lw-hero-text">“${quote}”</blockquote>
+<figcaption class="lw-hero-by"><b>${escapeHtml(t.authorName)}</b>${meta ? ` · ${meta}` : ""}</figcaption>
+</figure>`;
+};
+
 export interface RenderWallOptions {
   badge: boolean;
   /** Shown when there is nothing to display. */
@@ -162,6 +183,7 @@ const cards: LayoutRenderer = (items, s) => `<div class="lw-items">\n${items.map
 const LAYOUTS: Partial<Record<WallLayout, LayoutRenderer>> = {
   single: (items, s, ctx) => cards(items.slice(0, 1), s, ctx),
   marquee,
+  hero,
 };
 
 /**
@@ -262,7 +284,19 @@ const MARQUEE_CSS = `
 }
 `;
 
-export const WALL_CSS = BASE_CSS + CARD_LAYOUTS_CSS + MARQUEE_CSS;
+const HERO_CSS = `
+.lw-hero{margin:0;border-radius:24px;padding:clamp(28px,5vw,44px) clamp(24px,6vw,56px);background:var(--lw-soft);color:var(--lw-text);
+  display:flex;flex-direction:column;gap:18px}
+.lw-wall[data-theme="dark"] .lw-hero{background:#121C36}
+.lw-hero-text{margin:0;max-width:960px;font-family:${QUOTE_FONT};font-style:italic;font-weight:400;font-size:clamp(1.75rem,4vw,2.5rem);line-height:1.15;overflow-wrap:anywhere}
+.lw-hero.lw-long .lw-hero-text{font-size:clamp(1.4rem,3vw,1.9rem);line-height:1.22}
+.lw-hero .lw-hl{background:#FF6845;color:#101614;font-family:var(--lw-font,inherit);font-style:normal;font-weight:600;font-size:.8em;
+  padding:0 .22em;border-radius:8px}
+.lw-hero-by{font-size:.95rem;color:var(--lw-muted)}
+.lw-hero-by b{color:var(--lw-text)}
+`;
+
+export const WALL_CSS = BASE_CSS + CARD_LAYOUTS_CSS + MARQUEE_CSS + HERO_CSS;
 
 export interface RatingSummary {
   /** Testimonials on the wall. */

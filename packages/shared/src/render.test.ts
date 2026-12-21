@@ -114,6 +114,23 @@ describe("templates", () => {
     expect(two).toContain("lw-track lw-reverse");
   });
 
+  it("hero: one big quote with the highlight, the name and 'role, company'", () => {
+    const html = render("hero", [
+      { ...base, text: "We moved in an afternoon and our signups went up.", highlights: ["signups went up"], authorRole: "CTO", authorCompany: "Brightly" },
+      { ...base, id: "2", text: "Second" },
+    ]);
+    expect(html).toContain('<blockquote class="lw-hero-text">“We moved in an afternoon and our <mark class="lw-hl">signups went up</mark>.”</blockquote>');
+    expect(html).toContain("<b>Priya</b> · CTO, Brightly");
+    expect(html).not.toContain("Second");
+  });
+
+  it("hero: a long testimonial shows the sentence with the highlight", () => {
+    const text = `${"Lots of setup detail here. ".repeat(12)}It paid for itself in a week. ${"More words. ".repeat(10)}`;
+    const html = render("hero", [{ ...base, text, highlights: ["paid for itself"] }]);
+    expect(html).toContain("“It <mark class=\"lw-hl\">paid for itself</mark> in a week.”");
+    expect(render("hero", [{ ...base, text }])).toMatch(/“Lots of setup[^”]*…”/);
+  });
+
   it("stops every animation for people who prefer less motion", () => {
     expect(WALL_CSS).toMatch(/@media \(prefers-reduced-motion:reduce\)\{[^@]*\.lw-track\{animation:none\}/);
   });
