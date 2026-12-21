@@ -1,4 +1,4 @@
-import type { RatingSummary } from "@laurels/shared";
+import { REWARD_NOTE, type RatingSummary } from "@laurels/shared";
 import { raw } from "hono/html";
 import { Layout } from "./layout.tsx";
 
@@ -11,6 +11,7 @@ const WALL_PAGE_CSS = `
 .summary b{font-family:var(--display);font-size:1.8rem;line-height:1}
 .summary .s{color:var(--star);letter-spacing:2px;line-height:1}
 .summary .n{font-size:.85rem;color:var(--muted)}
+.reward-note{margin:8px 0 0;font-size:.85rem;color:var(--muted)}
 `;
 
 /** The rating shown under the title. With star ratings for Google on, it's the same rating Google gets. */
@@ -47,6 +48,8 @@ export function WallPage(props: {
   summary: RatingSummary;
   /** Star ratings for Google: the JSON-LD, and the rating it describes (shown instead of the wall's own). */
   richResults?: { jsonLd: string; summary: RatingSummary } | null;
+  /** The rating shown counts testimonials given for a reward. */
+  rewardNote?: boolean;
 }) {
   const rich = props.richResults;
   return (
@@ -65,6 +68,7 @@ export function WallPage(props: {
               What people say about <span class="quote">{props.name}</span>
             </h1>
             {rich ? <Summary summary={rich.summary} ratings /> : <Summary summary={props.summary} />}
+            {props.rewardNote && <p class="reward-note">{REWARD_NOTE}</p>}
           </div>
           <a class="btn big" href={`/c/${props.slug}`}>Leave a testimonial</a>
         </div>

@@ -6,6 +6,12 @@ import { parseVideoUrl, videoEmbedUrl } from "./video.ts";
 
 export const LAURELS_HOME = "https://laurels.dev";
 
+/** Shown with every testimonial given for a reward (Google and the FTC require it), and a shorter form for small spaces. */
+export const REWARD_LABEL = "Got a thank-you reward";
+export const REWARD_LABEL_SHORT = "Got a reward";
+/** Under summaries (rating badge, avatar strip, wall page rating) that include rewarded testimonials. */
+export const REWARD_NOTE = "Some reviewers got a thank-you reward.";
+
 /** Shown instead of the name on anonymous testimonials. */
 export const ANONYMOUS_NAME = "Verified customer";
 
@@ -105,6 +111,16 @@ ${renderAvatar(t)}
 </figcaption>`;
 }
 
+/** The disclosure for a rewarded testimonial. */
+function rewardLine(t: PublicTestimonial, short = false): string {
+  return t.rewarded ? `<p class="lw-reward">${short ? REWARD_LABEL_SHORT : REWARD_LABEL}</p>` : "";
+}
+
+/** The note under a summary that counts rewarded testimonials. */
+function rewardNote(items: PublicTestimonial[]): string {
+  return items.some((t) => t.rewarded) ? `<p class="lw-reward-note">${REWARD_NOTE}</p>` : "";
+}
+
 function renderCard(t: PublicTestimonial, s: WallSettings): string {
   const video = parseVideoUrl(t.videoUrl);
   const videoFile = !video && isVideoFileUrl(t.videoUrl) ? t.videoUrl : null;
@@ -117,6 +133,7 @@ ${video ? `<div class="lw-video"><iframe src="${escapeHtml(videoEmbedUrl(video))
 ${videoFile ? `<div class="lw-video"><video src="${escapeHtml(videoFile)}" controls playsinline preload="metadata" aria-label="Video testimonial from ${escapeHtml(t.authorName)}"></video></div>` : ""}
 <blockquote class="lw-text">${quoteHtml(t, s)}</blockquote>
 ${renderAuthor(t)}
+${rewardLine(t)}
 </figure>`;
 }
 
@@ -131,7 +148,9 @@ export function shortQuote(t: Pick<PublicTestimonial, "text" | "highlights">, ma
 }
 
 function pill(t: PublicTestimonial, s: WallSettings, repeat: boolean): string {
-  return `<li class="lw-pill"${repeat ? ' aria-hidden="true"' : ""}>${renderAvatar(t)}<span class="lw-pill-text">“${escapeHtml(shortQuote(t, 90, s.showHighlights))}”</span><span class="lw-sr"> (${escapeHtml(t.authorName)})</span></li>`;
+  // The reward tag sits outside the text, so cutting a long quote short never hides it.
+  const reward = t.rewarded ? `<span class="lw-pill-tag">${REWARD_LABEL_SHORT}</span>` : "";
+  return `<li class="lw-pill"${repeat ? ' aria-hidden="true"' : ""}>${renderAvatar(t)}<span class="lw-pill-text">“${escapeHtml(shortQuote(t, 90, s.showHighlights))}”</span>${reward}<span class="lw-sr"> (${escapeHtml(t.authorName)})</span></li>`;
 }
 
 /** One or two strips of short quotes that scroll sideways. Without motion they become a strip you can scroll. */
@@ -164,7 +183,7 @@ const hero: LayoutRenderer = (items, s) => {
   const long = quote.length > 150 ? " lw-long" : "";
   return `<figure class="lw-hero${long}">
 <blockquote class="lw-hero-text">“${quote}”</blockquote>
-<figcaption class="lw-hero-by"><b>${escapeHtml(t.authorName)}</b>${meta ? ` · ${meta}` : ""}</figcaption>
+<figcaption class="lw-hero-by"><b>${escapeHtml(t.authorName)}</b>${meta ? ` · ${meta}` : ""}${t.rewarded ? ` · ${REWARD_LABEL}` : ""}</figcaption>
 </figure>`;
 };
 
@@ -175,6 +194,7 @@ const quotes: LayoutRenderer = (items, s) =>
       (t) => `<figure class="lw-pq">
 <blockquote class="lw-pq-text">“${escapeHtml(shortQuote(t, 160, s.showHighlights))}”</blockquote>
 ${renderAuthor(t)}
+${rewardLine(t)}
 </figure>`,
     )
     .join("\n")}</div>`;
@@ -205,7 +225,7 @@ const badge: LayoutRenderer = (items, s, ctx) => {
     average !== null
       ? `<b class="lw-rating-num">${average.toFixed(1)}</b><span class="lw-rating-side">${starMeter(average)}<span class="lw-rating-n">${captionText(s, `from {count} ${many}`, count)}</span></span>`
       : `<b class="lw-rating-num">${count.toLocaleString("en-US")}</b><span class="lw-rating-n">${captionText(s, many, count)}</span>`;
-  return linkOrBox("lw-rating", inner, ctx);
+  return linkOrBox("lw-rating", inner, ctx) + rewardNote(items);
 };
 
 /** Overlapping photos, "+N", and a line of praise with the average rating. */
@@ -219,7 +239,7 @@ const avatars: LayoutRenderer = (items, s, ctx) => {
   const inner = `<span class="lw-faces">${faces.map(renderAvatar).join("")}${more > 0 ? `<span class="lw-avatar lw-more" aria-hidden="true">+${moreText}</span>` : ""}</span>
 <span class="lw-strip-caption"><b>${captionText(s, "Loved by our customers", count)}</b>${stars}</span>
 <span class="lw-sr">${count} testimonials</span>`;
-  return linkOrBox("lw-strip", inner, ctx);
+  return linkOrBox("lw-strip", inner, ctx) + rewardNote(items);
 };
 
 /** The companies people work at, as wordmarks. */
@@ -269,7 +289,7 @@ const toast: LayoutRenderer = (items, s, ctx) => {
     .map(
       (t, i) => `<figure class="lw-toast" style="--lw-i:${i}">
 ${renderAvatar(t)}
-<div class="lw-toast-body"><div class="lw-toast-head"><b>${escapeHtml(shortName(t.authorName))}</b>${s.showRating && t.rating ? renderStars(t.rating) : ""}</div><blockquote class="lw-toast-text">“${escapeHtml(shortQuote(t, 110, s.showHighlights))}”</blockquote></div>
+<div class="lw-toast-body"><div class="lw-toast-head"><b>${escapeHtml(shortName(t.authorName))}</b>${s.showRating && t.rating ? renderStars(t.rating) : ""}</div><blockquote class="lw-toast-text">“${escapeHtml(shortQuote(t, 110, s.showHighlights))}”</blockquote>${rewardLine(t, true)}</div>
 ${close}</figure>`,
     )
     .join("\n");
@@ -378,6 +398,9 @@ const BASE_CSS = `
 .lw-source{display:inline-flex;align-items:center;gap:5px;flex:none;color:var(--lw-muted);text-decoration:none;font-size:11px;font-weight:700;line-height:1;
   border:1px solid var(--lw-chip);border-radius:6px;padding:3px 6px}
 .lw-source:hover,.lw-source:focus-visible{color:var(--lw-text);border-color:var(--lw-muted)}
+.lw-reward{margin:0;font-size:.75rem;color:var(--lw-muted)}
+.lw-reward::before{content:"";display:inline-block;width:.5em;height:.5em;margin-right:.45em;border-radius:50%;background:var(--lw-star);vertical-align:.08em}
+.lw-reward-note{margin:8px 0 0;font-size:.75rem;color:var(--lw-muted)}
 .lw-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
 .lw-empty{color:var(--lw-muted);text-align:center;padding:32px;border:1.5px dashed var(--lw-border);border-radius:20px}
 .lw-badge{display:flex;width:fit-content;align-items:center;gap:6px;margin-top:14px;font-size:12px;color:var(--lw-muted);text-decoration:none}
@@ -408,6 +431,7 @@ const MARQUEE_CSS = `
 .lw-pill .lw-avatar{width:32px;height:32px}
 .lw-pill .lw-initials{font-size:12px}
 .lw-pill-text{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lw-pill-tag{flex:none;font-size:.7rem;font-weight:600;color:var(--lw-muted);border:1px solid var(--lw-chip);border-radius:999px;padding:2px 7px}
 @keyframes lw-scroll{to{transform:translateX(-50%)}}
 @media (prefers-reduced-motion:reduce){
   .lw-track{animation:none}

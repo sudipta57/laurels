@@ -1,4 +1,4 @@
-import type { PublicTestimonial } from "@laurels/shared";
+import { REWARD_LABEL, type PublicTestimonial } from "@laurels/shared";
 
 /** Wraps text to fit `maxWidth` using the canvas's real font measurements. */
 function wrap(ctx: CanvasRenderingContext2D, text: string, maxWidth: number, maxLines: number): string[] {
@@ -69,7 +69,8 @@ export async function renderShareCard(t: PublicTestimonial, opts: { accent: stri
   ctx.font = `600 30px ${font}`;
   ctx.fillStyle = "#1f2328";
   ctx.fillText(t.authorName, 100, H - 110);
-  const meta = [t.authorRole, t.authorCompany].filter(Boolean).join(" · ");
+  // Testimonials given for a reward say so here too.
+  const meta = [t.authorRole, t.authorCompany, t.rewarded ? REWARD_LABEL : null].filter(Boolean).join(" · ");
   if (meta) {
     ctx.font = `26px ${font}`;
     ctx.fillStyle = "#656d76";

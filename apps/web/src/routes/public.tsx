@@ -355,6 +355,7 @@ export function publicRoutes(db: Database, config: Config, deps: PublicDeps) {
         accent={wall.settings.wall.accent}
         summary={ratingSummary(wall.testimonials)}
         richResults={richData && formSummary ? { jsonLd: jsonForScript(richData), summary: formSummary } : null}
+        rewardNote={richData && formSummary ? formSummary.rewarded > 0 : wall.testimonials.some((t) => t.rewarded)}
       />,
     );
   });

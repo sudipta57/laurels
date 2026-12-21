@@ -204,6 +204,21 @@ describe("templates", () => {
     expect(renderWall(many(2), wallSettingsSchema.parse({ layout: "grid" }), { badge: false, float: true }).html).not.toContain("data-float");
   });
 
+  it("label every testimonial given for a reward, in every template that shows one", () => {
+    const rewarded = [{ ...base, rewarded: true, authorCompany: "Brightly" }, { ...base, id: "2", authorName: "Kim" }];
+    for (const layout of ["grid", "carousel", "list", "single", "quotes", "hero"]) {
+      expect(render(layout, rewarded), layout).toContain("Got a thank-you reward");
+      expect(render(layout, [rewarded[1]!]), layout).not.toContain("reward");
+    }
+    // Small spaces use the short label, outside the quote so it's never cut off.
+    expect(render("marquee", rewarded)).toContain('</span><span class="lw-pill-tag">Got a reward</span>');
+    expect(render("toast", rewarded)).toContain('<p class="lw-reward">Got a reward</p>');
+    // Summaries say their numbers include rewarded testimonials.
+    expect(render("badge", rewarded)).toContain("Some reviewers got a thank-you reward.");
+    expect(render("avatars", rewarded)).toContain("Some reviewers got a thank-you reward.");
+    expect(render("badge", [rewarded[1]!])).not.toContain("reward");
+  });
+
   it("never puts 'inherit' inside a list of fonts (browsers drop the whole rule)", () => {
     expect(WALL_CSS).not.toMatch(/font-family:[^;}]*"[^;}]*inherit/);
   });

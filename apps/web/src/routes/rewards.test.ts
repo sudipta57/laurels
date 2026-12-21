@@ -82,6 +82,27 @@ describe("rewards", () => {
     expect(kim.text).not.toContain("/w/");
   });
 
+  it("are labelled on the wall, with a note under its rating", async () => {
+    const { t, p, cookie, submit, page, inbox } = await setup();
+    await submit(testimonialForm);
+    const [item] = await inbox();
+    await t.req(`/api/testimonials/${item!.id}`, { method: "PATCH", json: { status: "approved" }, cookie });
+    const html = await page(`/w/${p.slug}`);
+    expect(html).toContain('<p class="lw-reward">Got a thank-you reward</p>');
+    expect(html).toContain('<p class="reward-note">Some reviewers got a thank-you reward.</p>');
+    const api = (await (await t.req(`/api/public/walls/${p.slug}`)).json()) as { testimonials: { rewarded: boolean }[] };
+    expect(api.testimonials[0]!.rewarded).toBe(true);
+  });
+
+  it("can be marked by hand for testimonials collected elsewhere", async () => {
+    const { t, p, cookie, inbox } = await setup({ enabled: false });
+    await t.req(`/api/projects/${p.id}/import/rows`, { json: { rows: [{ authorName: "Lee", text: "Got a free month for this" }] }, cookie });
+    const [item] = await inbox();
+    expect(item!.rewarded).toBe(false);
+    await t.req(`/api/testimonials/${item!.id}`, { method: "PATCH", json: { rewarded: true }, cookie });
+    expect((await inbox())[0]!.rewarded).toBe(true);
+  });
+
   it("are left alone when turned off, and confirmation emails still follow their own form", async () => {
     const { t, p, cookie, submit, page, sent } = await setup({ enabled: false });
     // An extra form with confirmation emails on, while the main form has them off.

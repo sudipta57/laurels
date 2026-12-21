@@ -92,13 +92,14 @@ export async function loadWall(db: Database, p: Project, opts: LoadWallOptions) 
  * private feedback too, so hiding low ratings can't raise the average shown to Google.
  * Imports don't count (Google doesn't allow ratings gathered from other sites).
  */
-export async function formRatings(db: Database, projectId: string): Promise<RatingSummary> {
+export async function formRatings(db: Database, projectId: string): Promise<RatingSummary & { rewarded: number }> {
   const rows = await db
-    .select({ rating: testimonial.rating })
+    .select({ rating: testimonial.rating, rewarded: testimonial.rewarded })
     .from(testimonial)
     .where(and(eq(testimonial.projectId, projectId), eq(testimonial.source, "form"), isNotNull(testimonial.rating)))
     .all();
-  return ratingSummary(rows.filter((r) => r.rating !== null && r.rating >= 1 && r.rating <= 5));
+  const valid = rows.filter((r) => r.rating !== null && r.rating >= 1 && r.rating <= 5);
+  return { ...ratingSummary(valid), rewarded: valid.filter((r) => r.rewarded).length };
 }
 
 export async function findOwnedProject(db: Database, id: string, userId: string): Promise<Project | undefined> {

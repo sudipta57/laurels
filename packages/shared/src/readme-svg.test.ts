@@ -27,3 +27,9 @@ describe("renderReadmeSvg", () => {
     expect(svg).toMatch(/^<svg xmlns/);
   });
 });
+
+describe("rewarded testimonials in the README image", () => {
+  it("say so next to the name", () => {
+    expect(renderReadmeSvg([t({ rewarded: true })], { count: 1, accent: "#1D2B4F", badge: false, name: "Acme" })).toContain("Ana · CTO · Got a thank-you reward");
+  });
+});

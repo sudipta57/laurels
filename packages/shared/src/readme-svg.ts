@@ -1,6 +1,5 @@
 import { DEFAULT_ACCENT } from "./brand.ts";
-import { escapeHtml } from "./render.ts";
-import { sortForWall } from "./render.ts";
+import { escapeHtml, REWARD_LABEL, sortForWall } from "./render.ts";
 import type { PublicTestimonial } from "./schemas.ts";
 
 /** Wraps text to lines of about `width` characters, at most `maxLines` (last one gets "…"). */
@@ -43,7 +42,7 @@ export function renderReadmeSvg(items: PublicTestimonial[], opts: { count: numbe
     const stars = t.rating ? 1 : 0;
     const h = 24 + stars * 22 + lines.length * 22 + 34;
     y += h + 12;
-    const who = [t.authorName, t.authorRole, t.authorCompany].filter(Boolean).join(" · ");
+    const who = [t.authorName, t.authorRole, t.authorCompany, t.rewarded ? REWARD_LABEL : null].filter(Boolean).join(" · ");
     let ty = top + 24;
     const parts = [`<rect x="${PAD}" y="${top}" width="${W - PAD * 2}" height="${h}" rx="12" class="card"/>`];
     if (t.rating) {
