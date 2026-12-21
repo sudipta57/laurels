@@ -118,7 +118,7 @@ export function importRoutes(db: Database) {
 
     const [created] = await db
       .insert(testimonial)
-      .values(rowToTestimonial(p.id, { ...row, sourceUrl }, input.status, "link"))
+      .values(rowToTestimonial(p.id, { ...row, sourceUrl }, input.status, input.via === "extension" ? "extension" : "link"))
       .returning();
     return c.json(toInboxItem(created!), 201);
   });
