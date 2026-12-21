@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { DEFAULT_ACCENT } from "./brand.ts";
 import { isDiscordWebhook, isSlackWebhook } from "./notify.ts";
 
 export const SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$/;
@@ -17,7 +18,7 @@ export const wallSettingsSchema = z.object({
   accent: z
     .string()
     .regex(/^#[0-9a-fA-F]{6}$/)
-    .default("#b7791f"),
+    .default(DEFAULT_ACCENT),
   showRating: z.boolean().default(true),
   onlyFavourites: z.boolean().default(false),
 });

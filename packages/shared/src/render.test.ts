@@ -63,7 +63,7 @@ describe("renderWall", () => {
 
   it("ignores an unsafe accent colour", () => {
     const { html } = renderWall([base], { ...settings, accent: "red;}body{display:none" }, { badge: false });
-    expect(html).toContain("--lw-accent:#b7791f");
+    expect(html).toContain("--lw-accent:#17645F");
   });
 });
 

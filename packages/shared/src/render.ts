@@ -1,3 +1,4 @@
+import { DEFAULT_ACCENT } from "./brand.ts";
 import type { PublicTestimonial, WallSettings } from "./schemas.ts";
 import { isSafeMediaUrl, isVideoFileUrl } from "./uploads.ts";
 import { parseVideoUrl, videoEmbedUrl } from "./video.ts";
@@ -81,7 +82,7 @@ export function renderWall(
   if (settings.onlyFavourites) items = items.filter((t) => t.favourite);
   if (settings.layout === "single") items = items.slice(0, 1);
 
-  const accent = /^#[0-9a-fA-F]{6}$/.test(settings.accent) ? settings.accent : "#b7791f";
+  const accent = /^#[0-9a-fA-F]{6}$/.test(settings.accent) ? settings.accent : DEFAULT_ACCENT;
   const body = items.length
     ? items.map((t) => renderCard(t, settings)).join("\n")
     : `<p class="lw-empty">${escapeHtml(opts.emptyText ?? "No testimonials yet.")}</p>`;

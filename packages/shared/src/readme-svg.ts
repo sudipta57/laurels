@@ -1,3 +1,4 @@
+import { DEFAULT_ACCENT } from "./brand.ts";
 import { escapeHtml } from "./render.ts";
 import { sortForWall } from "./render.ts";
 import type { PublicTestimonial } from "./schemas.ts";
@@ -32,7 +33,7 @@ export function wrapText(text: string, width: number, maxLines: number): string[
 export function renderReadmeSvg(items: PublicTestimonial[], opts: { count: number; accent: string; badge: boolean; name: string }): string {
   const W = 800;
   const PAD = 20;
-  const accent = /^#[0-9a-fA-F]{6}$/.test(opts.accent) ? opts.accent : "#b7791f";
+  const accent = /^#[0-9a-fA-F]{6}$/.test(opts.accent) ? opts.accent : DEFAULT_ACCENT;
   const chosen = sortForWall(items).slice(0, Math.max(1, Math.min(6, opts.count)));
 
   let y = PAD;
