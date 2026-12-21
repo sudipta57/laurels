@@ -1,8 +1,8 @@
 import { Hono, type Context } from "hono";
 import { cors } from "hono/cors";
-import { scheduledEmail, testimonial, type Database } from "@laurels/db";
+import { scheduledEmail, testimonial, type Database, type Testimonial } from "@laurels/db";
 import { and, eq } from "drizzle-orm";
-import { jsonForScript, parseVideoUrl, ratingSummary, richResultsData, usesBrandFonts, widgetFontCss, type FormSettings, type ProjectSettings, renderReadmeSvg, submissionSchema, UPLOAD_LIMITS, uploadKeyPattern, type UploadKind } from "@laurels/shared";
+import { type WebhookEvent, jsonForScript, parseVideoUrl, ratingSummary, richResultsData, usesBrandFonts, widgetFontCss, type FormSettings, type ProjectSettings, renderReadmeSvg, submissionSchema, UPLOAD_LIMITS, uploadKeyPattern, type UploadKind } from "@laurels/shared";
 import { z } from "zod";
 import { sendAlerts } from "../alerts.ts";
 import type { Config } from "../config.ts";
@@ -53,7 +53,13 @@ const uploadRequestSchema = z.object({
   size: z.number().int().positive(),
 });
 
-export function publicRoutes(db: Database, config: Config, deps: PublicDeps) {
+export function publicRoutes(
+  db: Database,
+  config: Config,
+  deps: PublicDeps,
+  /** Tells the project's webhooks about a testimonial event, in the background. */
+  emit: (c: Context, type: WebhookEvent, t: Testimonial) => void = () => {},
+) {
   const app = new Hono();
   const allowSubmit = createRateLimiter(5, 10 * 60 * 1000);
   const allowUpload = createRateLimiter(10, 10 * 60 * 1000);
@@ -176,10 +182,11 @@ export function publicRoutes(db: Database, config: Config, deps: PublicDeps) {
       }
       const authorName = fb.data.fbName ?? "Anonymous";
       const fbId = crypto.randomUUID();
-      await db
+      const [fbRow] = await db
         .insert(testimonial)
         .values({ id: fbId, projectId: p.id, formId: found.id, source: "form", kind: "feedback", status: "pending", authorName, authorEmail: fb.data.fbEmail, text: fb.data.feedback, rating, rewarded: f.reward.enabled })
-        .run();
+        .returning();
+      if (fbRow) emit(c, "testimonial.created", fbRow);
       // Private feedback gets the reward too: rewarding only good reviews isn't allowed.
       if (rewardByEmail && fb.data.fbEmail) await queueThanks(fbId, fb.data.fbEmail, fb.data.fbName ?? null);
       alert({ authorName, text: fb.data.feedback, private: true });
@@ -238,7 +245,7 @@ export function publicRoutes(db: Database, config: Config, deps: PublicDeps) {
       authorAvatarUrl: photo ?? undefined,
     };
     const id = crypto.randomUUID();
-    await db
+    const [row] = await db
       .insert(testimonial)
       .values({
         id,
@@ -253,7 +260,11 @@ export function publicRoutes(db: Database, config: Config, deps: PublicDeps) {
         tags: f.autoTags,
         rewarded: f.reward.enabled,
       })
-      .run();
+      .returning();
+    if (row) {
+      emit(c, "testimonial.created", row);
+      if (row.status === "approved") emit(c, "testimonial.approved", row);
+    }
 
     if (data.authorEmail && ((f.confirmationEmail && !isPrivate) || rewardByEmail)) await queueThanks(id, data.authorEmail, data.authorName);
     alert({ authorName: data.authorName, text: data.text, private: isPrivate, authorRole: data.authorRole, authorCompany: data.authorCompany });

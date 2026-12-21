@@ -1,6 +1,6 @@
 import { and, count, desc, eq, sql } from "drizzle-orm";
-import { Hono } from "hono";
-import { apiKey, project, testimonial, type Database, type User } from "@laurels/db";
+import { Hono, type Context } from "hono";
+import { apiKey, project, testimonial, type Database, type Testimonial, type User } from "@laurels/db";
 import {
   createKeySchema,
   createProjectSchema,
@@ -9,6 +9,7 @@ import {
   testimonialStatusSchema,
   updateProjectSchema,
   updateTestimonialSchema,
+  type WebhookEvent,
 } from "@laurels/shared";
 import { sendAlerts } from "../alerts.ts";
 import { createKey, userFromBearer } from "../apikeys.ts";
@@ -21,7 +22,14 @@ import { standaloneWallDocument } from "../views/export.ts";
 
 export type ApiEnv = { Variables: { user: User; authVia: "session" | "key" } };
 
-export function apiRoutes(db: Database, auth: Auth, config: Config, extra?: Hono<ApiEnv>) {
+export function apiRoutes(
+  db: Database,
+  auth: Auth,
+  config: Config,
+  extra: Hono<ApiEnv>[] = [],
+  /** Tells webhooks about a testimonial event, in the background. */
+  emit: (c: Context, type: WebhookEvent, t: Testimonial) => void = () => {},
+) {
   const api = new Hono<ApiEnv>();
 
   // Everything here needs a signed-in user: a browser session or a personal API key.
@@ -234,6 +242,7 @@ export function apiRoutes(db: Database, auth: Auth, config: Config, extra?: Hono
       parsed.data.highlights = [...new Set(highlights)];
     }
     const [updated] = await db.update(testimonial).set(parsed.data).where(eq(testimonial.id, t.id)).returning();
+    if (updated && t.status !== "approved" && updated.status === "approved" && updated.kind === "testimonial") emit(c, "testimonial.approved", updated);
     return c.json(toInboxItem(updated!));
   });
 
@@ -245,7 +254,7 @@ export function apiRoutes(db: Database, auth: Auth, config: Config, extra?: Hono
   });
 
   api.route("/", importRoutes(db));
-  if (extra) api.route("/", extra);
+  for (const routes of extra) api.route("/", routes);
 
   /* ---------- Numbers ---------- */
 

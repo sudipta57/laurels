@@ -7,7 +7,7 @@ import type { Storage } from "../storage.ts";
 export const ORIGIN = "http://localhost:3000";
 
 /** A fresh app with an in-memory database, plus helpers for signed-in requests. */
-export function makeTestApp(env: Record<string, string> = {}, opts: { storage?: Storage; email?: EmailDeps } = {}) {
+export function makeTestApp(env: Record<string, string> = {}, opts: { storage?: Storage; email?: EmailDeps; webhookFetch?: typeof fetch } = {}) {
   const db = createNodeDatabase(":memory:");
   const config = loadConfig({ PUBLIC_URL: ORIGIN, BETTER_AUTH_SECRET: "test-secret-test-secret-test-secret-1234", ...env });
   const pending: Promise<unknown>[] = [];
@@ -16,6 +16,8 @@ export function makeTestApp(env: Record<string, string> = {}, opts: { storage?: 
     waitUntil: (_c, work) => void pending.push(work),
     storage: opts.storage,
     email: opts.email,
+    webhookFetch: opts.webhookFetch,
+    webhookRetryMs: 0,
   });
   /** Waits for background work (alerts, emails) started by earlier requests. */
   const flush = () => Promise.allSettled(pending.splice(0));
