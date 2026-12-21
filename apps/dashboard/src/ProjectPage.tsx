@@ -8,10 +8,11 @@ import { ImportPanel } from "./ImportPanel.tsx";
 import { SalesTab } from "./SalesTab.tsx";
 import { downloadBlob, renderShareCard } from "./shareCard.ts";
 import { slugify } from "./lib.ts";
+import { NumbersTab } from "./NumbersTab.tsx";
 import { RichResultsCard } from "./RichResultsCard.tsx";
 import { WallEditor } from "./WallEditor.tsx";
 
-type Tab = "inbox" | "wall" | "share" | "sales";
+type Tab = "inbox" | "numbers" | "wall" | "share" | "sales";
 
 export function ProjectPage({ id, tab, config }: { id: string; tab: Tab; config: AppConfig }) {
   const [project, setProject] = useState<Project | null>(null);
@@ -28,7 +29,7 @@ export function ProjectPage({ id, tab, config }: { id: string; tab: Tab; config:
     <>
       <div className="page-head">
         <div>
-          <p className="muted small">{{ inbox: "Inbox", wall: "Wall & widgets", share: "Collect & share", sales: "Sale emails" }[tab]}</p>
+          <p className="muted small">{{ inbox: "Inbox", numbers: "Numbers", wall: "Wall & widgets", share: "Collect & share", sales: "Sale emails" }[tab]}</p>
           <h1>{project.name}</h1>
           <a className="muted small" href={`${config.publicUrl}/w/${project.slug}`} target="_blank" rel="noreferrer">
             {config.publicUrl.replace(/^https?:\/\//, "")}/w/{project.slug} ↗
@@ -36,6 +37,7 @@ export function ProjectPage({ id, tab, config }: { id: string; tab: Tab; config:
         </div>
       </div>
       {tab === "inbox" && <InboxTab project={project} />}
+      {tab === "numbers" && <NumbersTab project={project} />}
       {tab === "wall" && <WallTab project={project} config={config} onSaved={setProject} />}
       {tab === "share" && <ShareTab project={project} config={config} onSaved={setProject} />}
       {tab === "sales" && <SalesTab project={project} onSaved={setProject} />}

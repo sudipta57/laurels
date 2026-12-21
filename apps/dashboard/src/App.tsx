@@ -6,10 +6,11 @@ import { ProjectPage } from "./ProjectPage.tsx";
 import { ProjectsPage } from "./ProjectsPage.tsx";
 import { SettingsPage } from "./SettingsPage.tsx";
 
-type Tab = "inbox" | "wall" | "share" | "sales";
+type Tab = "inbox" | "numbers" | "wall" | "share" | "sales";
 
 const TABS: { key: Tab; label: string; icon: ReactNode }[] = [
   { key: "inbox", label: "Inbox", icon: <path d="M3 13h4l2 3h6l2-3h4M5 5h14l2 8v6H3v-6z" /> },
+  { key: "numbers", label: "Numbers", icon: <path d="M5 20V11M12 20V5M19 20v-6M3 20h18" /> },
   { key: "wall", label: "Wall & widgets", icon: <path d="M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z" /> },
   { key: "share", label: "Collect & share", icon: <path d="M15 8a3 3 0 1 0-3-3M9 15a3 3 0 1 0 3 3M18 16a3 3 0 1 0 0-6M6 12a3 3 0 1 0 0 6M8.6 13.5l6.8 3M15.4 7.5l-6.8 3" /> },
   { key: "sales", label: "Sale emails", icon: <path d="M3 6h18v12H3zM3 7l9 6 9-6" /> },
@@ -46,7 +47,7 @@ export function App() {
   if (!session) return <AuthPage config={config} />;
 
   const clean = path.replace(/\/$/, "");
-  const match = path.match(/^\/app\/p\/([^/]+)(?:\/(inbox|wall|share|sales))?\/?$/);
+  const match = path.match(/^\/app\/p\/([^/]+)(?:\/(inbox|numbers|wall|share|sales))?\/?$/);
   const tab = ((match?.[2] as Tab | undefined) ?? "inbox") satisfies Tab;
   const onSettings = clean === "/app/settings";
 
