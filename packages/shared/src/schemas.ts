@@ -50,10 +50,31 @@ export const alertSettingsSchema = z.object({
 });
 export type AlertSettings = z.infer<typeof alertSettingsSchema>;
 
+/** "Ask for a testimonial" emails after a sale (Stripe). */
+export const salesSettingsSchema = z.object({
+  enabled: z.boolean().default(false),
+  /** Days after the purchase before the first email. */
+  delayDays: z.number().int().min(0).max(60).default(7),
+  reminder: z.boolean().default(true),
+  /** Days after the first email before the single reminder. */
+  reminderDays: z.number().int().min(1).max(30).default(5),
+  subject: z.string().trim().min(1).max(120).default("Quick favour? 🙏"),
+  message: z
+    .string()
+    .trim()
+    .min(1)
+    .max(1500)
+    .default("Thanks for your purchase! If it's been useful, would you share a few words about it? It takes a minute and helps us a lot."),
+  /** Sender name shown in the inbox (the address comes from the server or your own Resend key). */
+  fromName: z.string().trim().max(80).default(""),
+});
+export type SalesSettings = z.infer<typeof salesSettingsSchema>;
+
 export const projectSettingsSchema = z.object({
   wall: wallSettingsSchema.default(wallSettingsSchema.parse({})),
   form: formSettingsSchema.default(formSettingsSchema.parse({})),
   alerts: alertSettingsSchema.default(alertSettingsSchema.parse({})),
+  sales: salesSettingsSchema.default(salesSettingsSchema.parse({})),
 });
 export type ProjectSettings = z.infer<typeof projectSettingsSchema>;
 
@@ -71,7 +92,29 @@ export const updateProjectSchema = z.object({
       wall: wallSettingsSchema.partial().optional(),
       form: formSettingsSchema.partial().optional(),
       alerts: alertSettingsSchema.partial().optional(),
+      sales: salesSettingsSchema.partial().optional(),
     })
+    .optional(),
+});
+
+/** Secrets are set separately and never sent back to the browser. Empty string removes. */
+export const salesSecretsSchema = z.object({
+  stripeWebhookSecret: z
+    .string()
+    .trim()
+    .refine((v) => v === "" || /^whsec_[A-Za-z0-9+/=_-]{10,200}$/.test(v), "Stripe signing secrets start with whsec_")
+    .optional(),
+  resendApiKey: z
+    .string()
+    .trim()
+    .refine((v) => v === "" || /^re_[A-Za-z0-9_-]{10,200}$/.test(v), "Resend API keys start with re_")
+    .optional(),
+  /** Required with your own Resend key: an address on a domain you verified in Resend. */
+  emailFrom: z
+    .string()
+    .trim()
+    .max(200)
+    .refine((v) => v === "" || z.email().safeParse(v).success, "Enter an email address like hello@your-domain.com")
     .optional(),
 });
 
