@@ -41,6 +41,8 @@ const COLLECT_CSS = `
 .photo-pick input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
 .photo-pick label.btn{margin:0;min-height:44px;padding:0 18px;font-weight:600}
 .consent{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.consent.choice{display:flex;flex-direction:column;gap:10px;margin:0 0 18px}
+.consent legend{font-weight:600;padding:0 4px}
 .c-foot{margin-top:auto;padding-top:32px;text-align:center;font-size:.8rem;color:var(--muted)}
 .c-foot a{color:inherit;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
 .c-foot a:hover{color:var(--text)}
@@ -66,6 +68,15 @@ function PoweredBy() {
   );
 }
 
+function Nav(props: { back: boolean; next?: string }) {
+  return (
+    <div class="step-nav" hidden>
+      {props.back && <button type="button" class="back" data-back aria-label="Back">←</button>}
+      <button type="button" class="btn big grow" data-next>{props.next ?? "Continue"}</button>
+    </div>
+  );
+}
+
 export function CollectPage(props: {
   name: string;
   slug: string;
@@ -75,22 +86,29 @@ export function CollectPage(props: {
   errors?: FormErrors;
   uploads?: { photo: boolean; video: boolean };
 }) {
+  const f = props.form;
   const uploads = props.uploads ?? { photo: false, video: false };
   const v = props.values ?? {};
   const e = props.errors ?? {};
   const hasErrors = Object.keys(e).length > 0;
   const err = (k: string) => (e[k] ? <div class="error" id={`${k}-error`}>{e[k]}</div> : null);
-  const steps = props.form.askRating ? 3 : 2;
-  const n = (i: number) => (props.form.askRating ? i : i - 1);
+  const feedbackStep = f.askRating && f.privateFeedback.enabled;
+  // The first visible heading is the page's h1; later ones are h2.
+  let first = true;
+  const H = (props2: { id: string; children: any }) => {
+    const h = first ? <h1 id={props2.id} tabindex={-1}>{props2.children}</h1> : <h2 id={props2.id} tabindex={-1}>{props2.children}</h2>;
+    first = false;
+    return h;
+  };
+  let index = 0;
+  const back = () => index++ > 0;
 
   return (
-    <Layout title={`${props.form.heading} · ${props.name}`} accent={props.accent} extraCss={COLLECT_CSS} noindex>
+    <Layout title={`${f.heading} · ${props.name}`} accent={props.accent} extraCss={COLLECT_CSS} noindex>
       <main class="collect">
         <div class="c-head">
           <ProjectMark name={props.name} />
-          <span class="c-count" id="step-count" aria-live="polite" hidden>
-            Step 1 of {steps}
-          </span>
+          <span class="c-count" id="step-count" aria-live="polite" hidden></span>
         </div>
         <div class="progress" id="progress" hidden>
           <span></span>
@@ -103,13 +121,22 @@ export function CollectPage(props: {
           novalidate
           data-uploads={`/c/${props.slug}/uploads`}
           data-max-seconds={String(MAX_VIDEO_SECONDS)}
+          data-private-below={feedbackStep ? String(f.privateFeedback.below) : ""}
         >
           {hasErrors && <div class="alert" role="alert">Please check the highlighted fields.</div>}
 
-          {props.form.askRating && (
-            <section class="step" data-step="1" aria-labelledby="s1-title">
-              <h1 id="s1-title" tabindex={-1}>How was your experience with {props.name}?</h1>
-              <p class="lead">On a scale of 1 to 5. This one's optional.</p>
+          {f.welcome.enabled && (
+            <section class="step" data-step="welcome" aria-labelledby="sw-title">
+              <H id="sw-title">{f.welcome.title}</H>
+              <p class="lead" style="white-space:pre-line">{f.welcome.message}</p>
+              <Nav back={back()} next="Let's go" />
+            </section>
+          )}
+
+          {f.askRating && (
+            <section class="step" data-step="rating" aria-labelledby="s1-title">
+              <H id="s1-title">How was your experience with {props.name}?</H>
+              <p class="lead">On a scale of 1 to 5.</p>
               <div class="field">
                 <div class="stars" role="radiogroup" aria-labelledby="s1-title">
                   {[5, 4, 3, 2, 1].map((r) => (
@@ -120,19 +147,40 @@ export function CollectPage(props: {
                   ))}
                 </div>
               </div>
-              <div class="step-nav" hidden>
-                <button type="button" class="btn big grow" data-next>Continue</button>
+              <Nav back={back()} />
+            </section>
+          )}
+
+          {feedbackStep && (
+            <section class="step" data-step="feedback" data-private aria-labelledby="sf-title">
+              <h2 id="sf-title" tabindex={-1}>{f.privateFeedback.title}</h2>
+              <p class="lead">{f.privateFeedback.message}</p>
+              <div class="field">
+                <label for="feedback">Your feedback</label>
+                <textarea id="feedback" name="feedback" maxlength={2000} aria-describedby="feedback-error">{v.feedback ?? ""}</textarea>
+                {err("feedback")}
+              </div>
+              <div class="row">
+                <div class="field">
+                  <label for="fbName">Name <span class="hint">(optional)</span></label>
+                  <input type="text" id="fbName" name="fbName" maxlength={80} value={v.fbName ?? ""} autocomplete="name" />
+                </div>
+                <div class="field">
+                  <label for="fbEmail">Email <span class="hint">(if you'd like a reply)</span></label>
+                  <input type="email" id="fbEmail" name="fbEmail" maxlength={200} value={v.fbEmail ?? ""} autocomplete="email" aria-describedby="fbEmail-error" />
+                  {err("fbEmail")}
+                </div>
+              </div>
+              <div class="step-nav">
+                <button type="button" class="back" data-back aria-label="Back" hidden>←</button>
+                <button class="btn big grow" type="submit" name="mode" value="feedback" id="send-feedback">Send privately</button>
               </div>
             </section>
           )}
 
-          <section class="step" data-step={String(n(2))} aria-labelledby="s2-title">
-            {props.form.askRating ? (
-              <h2 id="s2-title" tabindex={-1}>{props.form.heading}</h2>
-            ) : (
-              <h1 id="s2-title" tabindex={-1}>{props.form.heading}</h1>
-            )}
-            <p class="lead">{props.form.prompt}</p>
+          <section class="step" data-step="story" aria-labelledby="s2-title">
+            <H id="s2-title">{f.heading}</H>
+            <p class="lead">{f.prompt}</p>
 
             {uploads.video && (
               <div class="modes" id="modes" role="group" aria-label="How do you want to answer?" hidden>
@@ -164,7 +212,7 @@ export function CollectPage(props: {
               {err("text")}
             </div>
 
-            {props.form.askVideo && (
+            {f.askVideo && (
               <div class="field" id="link-field">
                 <label for="videoUrl">{uploads.video ? "Or paste a video link" : "Video link"} <span class="hint">(optional, YouTube or Loom)</span></label>
                 <input type="url" id="videoUrl" name="videoUrl" value={v.videoUrl ?? ""} placeholder="https://www.loom.com/share/…" />
@@ -172,16 +220,26 @@ export function CollectPage(props: {
               </div>
             )}
 
-            <p class="tips"><b>Tip:</b> name one thing you couldn't do before, or a result you can point to. Short is fine.</p>
-
-            <div class="step-nav" hidden>
-              {props.form.askRating && <button type="button" class="back" data-back aria-label="Back">←</button>}
-              <button type="button" class="btn big grow" data-next>Continue</button>
-            </div>
+            {f.tip && <p class="tips"><b>Tip:</b> {f.tip}</p>}
+            <Nav back={back()} />
           </section>
 
-          <section class="step" data-step={String(n(3))} aria-labelledby="s3-title">
-            <h2 id="s3-title" tabindex={-1}>A little about you</h2>
+          {f.questions.map((q, i) => (
+            <section class="step" data-step={`q-${q.id}`} aria-labelledby={`sq-${q.id}`}>
+              <h2 id={`sq-${q.id}`} tabindex={-1}>{q.prompt}</h2>
+              <p class="lead">{q.required ? `Question ${i + 2}` : `Question ${i + 2} · optional, skip it if you like`}</p>
+              <div class="field">
+                <label for={`q_${q.id}`} class="sr">{q.prompt}</label>
+                <textarea id={`q_${q.id}`} name={`q_${q.id}`} required={q.required} maxlength={1000} aria-describedby={`q_${q.id}-error`}>{v[`q_${q.id}`] ?? ""}</textarea>
+                {err(`q_${q.id}`)}
+              </div>
+              {q.tip && <p class="tips"><b>Tip:</b> {q.tip}</p>}
+              <Nav back={back()} next={q.required ? "Continue" : "Continue or skip"} />
+            </section>
+          ))}
+
+          <section class="step" data-step="about" aria-labelledby="s3-title">
+            <H id="s3-title">A little about you</H>
             <p class="lead">So people know who's talking. Your email stays private.</p>
 
             <div class="row">
@@ -197,18 +255,51 @@ export function CollectPage(props: {
               </div>
             </div>
 
-            <div class="row">
-              <div class="field">
-                <label for="authorRole">Role <span class="hint">(optional)</span></label>
-                <input type="text" id="authorRole" name="authorRole" maxlength={80} value={v.authorRole ?? ""} placeholder="Founder" autocomplete="organization-title" />
+            {(f.fields.role || f.fields.company) && (
+              <div class="row">
+                {f.fields.role && (
+                  <div class="field">
+                    <label for="authorRole">Role <span class="hint">(optional)</span></label>
+                    <input type="text" id="authorRole" name="authorRole" maxlength={80} value={v.authorRole ?? ""} placeholder="Founder" autocomplete="organization-title" />
+                  </div>
+                )}
+                {f.fields.company && (
+                  <div class="field">
+                    <label for="authorCompany">Company <span class="hint">(optional)</span></label>
+                    <input type="text" id="authorCompany" name="authorCompany" maxlength={80} value={v.authorCompany ?? ""} autocomplete="organization" />
+                  </div>
+                )}
               </div>
-              <div class="field">
-                <label for="authorCompany">Company <span class="hint">(optional)</span></label>
-                <input type="text" id="authorCompany" name="authorCompany" maxlength={80} value={v.authorCompany ?? ""} autocomplete="organization" />
-              </div>
-            </div>
+            )}
 
-            {uploads.photo && (
+            {f.fields.website && (
+              <div class="field">
+                <label for="authorWebsite">Website <span class="hint">(optional)</span></label>
+                <input type="url" id="authorWebsite" name="authorWebsite" maxlength={200} value={v.authorWebsite ?? ""} placeholder="https://" autocomplete="url" aria-describedby="authorWebsite-error" />
+                {err("authorWebsite")}
+              </div>
+            )}
+
+            {(f.fields.x || f.fields.linkedin) && (
+              <div class="row">
+                {f.fields.x && (
+                  <div class="field">
+                    <label for="authorX">X username <span class="hint">(optional)</span></label>
+                    <input type="text" id="authorX" name="authorX" maxlength={40} value={v.authorX ?? ""} placeholder="@you" aria-describedby="authorX-error" />
+                    {err("authorX")}
+                  </div>
+                )}
+                {f.fields.linkedin && (
+                  <div class="field">
+                    <label for="authorLinkedin">LinkedIn profile <span class="hint">(optional)</span></label>
+                    <input type="url" id="authorLinkedin" name="authorLinkedin" maxlength={200} value={v.authorLinkedin ?? ""} placeholder="https://www.linkedin.com/in/…" aria-describedby="authorLinkedin-error" />
+                    {err("authorLinkedin")}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {uploads.photo && f.fields.photo && (
               <div class="field" id="photo-field" hidden>
                 <span class="sr" id="photo-label">Your photo</span>
                 <div class="photo-pick">
@@ -226,13 +317,32 @@ export function CollectPage(props: {
               <input type="text" id="website" name="website" tabindex={-1} autocomplete="off" />
             </div>
 
-            <div class="field consent">
-              <label class="check">
-                <input type="checkbox" name="consent" value="true" checked={v.consent === "true"} aria-describedby="consent-error" />
-                <span>{props.name} may share my testimonial, name, role and company publicly.</span>
-              </label>
-              {err("consent")}
-            </div>
+            {f.consent === "choice" ? (
+              <fieldset class="field consent choice" aria-describedby="share-error">
+                <legend>Can {props.name} share this?</legend>
+                {(
+                  [
+                    ["public", "Yes, with my name"],
+                    ["anonymous", "Yes, but without my name or photo"],
+                    ["private", "No, it's just for the team"],
+                  ] as const
+                ).map(([value, label]) => (
+                  <label class="check">
+                    <input type="radio" name="share" value={value} checked={(v.share ?? "") === value} />
+                    <span>{label}</span>
+                  </label>
+                ))}
+                {err("share")}
+              </fieldset>
+            ) : (
+              <div class="field consent">
+                <label class="check">
+                  <input type="checkbox" name="consent" value="true" checked={v.consent === "true"} aria-describedby="consent-error" />
+                  <span>{props.name} may share my testimonial, name, role and company publicly.</span>
+                </label>
+                {err("consent")}
+              </div>
+            )}
 
             <div class="step-nav">
               <button type="button" class="back" data-back aria-label="Back" hidden>←</button>
@@ -241,6 +351,21 @@ export function CollectPage(props: {
           </section>
         </form>
         <script src="/assets/collect.js" defer></script>
+        <PoweredBy />
+      </main>
+    </Layout>
+  );
+}
+
+export function PausedPage(props: { name: string; accent: string }) {
+  return (
+    <Layout title={`Paused · ${props.name}`} accent={props.accent} extraCss={COLLECT_CSS} noindex>
+      <main class="collect">
+        <div class="c-head">
+          <ProjectMark name={props.name} />
+        </div>
+        <h1>This form is taking a break</h1>
+        <p class="lead">{props.name} isn't collecting testimonials right now. Please check back later.</p>
         <PoweredBy />
       </main>
     </Layout>
@@ -261,7 +386,19 @@ body{background:var(--accent);color:var(--accent-ink)}
 .thanks .c-foot{color:inherit;opacity:.75}
 `;
 
-export function ThanksPage(props: { name: string; slug: string; message: string; accent: string; wallUrl: string }) {
+export function ThanksPage(props: { name: string; slug: string; message: string; accent: string; wallUrl: string; isPrivate?: boolean }) {
+  if (props.isPrivate) {
+    return (
+      <Layout title={`Thank you · ${props.name}`} accent={props.accent} extraCss={COLLECT_CSS + THANKS_CSS} noindex>
+        <main class="thanks">
+          <div>{raw(logoSvg({ size: 88, bg: false, leaf: "currentColor" }))}</div>
+          <h1>Thanks for telling us.</h1>
+          <p>Only the {props.name} team will see this. Honest feedback is how things get better.</p>
+          <PoweredBy />
+        </main>
+      </Layout>
+    );
+  }
   const text = `I just shared how ${props.name} helped me. See what others say:`;
   const x = `https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(props.wallUrl)}`;
   const li = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(props.wallUrl)}`;
