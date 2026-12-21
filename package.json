@@ -3,16 +3,20 @@
   "private": true,
   "description": "Open-source testimonial wall. Free forever, no caps, your data.",
   "packageManager": "pnpm@11.15.1",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "turbo run dev",
     "build": "turbo run build",
     "typecheck": "turbo run typecheck",
     "start": "pnpm --filter @laurels/web start",
-    "db:generate": "pnpm --filter @laurels/db generate"
+    "db:generate": "pnpm --filter @laurels/db generate",
+    "test": "vitest run"
   },
   "devDependencies": {
     "turbo": "^2.11.17",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
   }
 }
