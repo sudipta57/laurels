@@ -15,27 +15,51 @@
 
   /* ---------- Steps ---------- */
 
-  const steps = [...form.querySelectorAll(".step")];
+  const all = [...form.querySelectorAll(".step")];
   const count = $("step-count");
   const bar = $("progress");
-  let current = 0;
+  const privateBelow = Number(form.dataset.privateBelow || 0);
+  let current = all[0];
 
-  function show(i, focus) {
-    current = Math.max(0, Math.min(steps.length - 1, i));
-    steps.forEach((s, n) => s.classList.toggle("current", n === current));
-    if (count) count.textContent = `Step ${current + 1} of ${steps.length}`;
-    if (bar) bar.firstElementChild.style.width = `${((current + 1) / steps.length) * 100}%`;
+  /** The steps this person will see: a low rating leads to private feedback instead of the testimonial. */
+  function path() {
+    const rating = Number(form.querySelector('input[name="rating"]:checked')?.value || 0);
+    const low = privateBelow && rating && rating <= privateBelow;
+    if (!low) return all.filter((s) => !s.hasAttribute("data-private"));
+    const upToRating = all.slice(0, all.findIndex((s) => s.dataset.step === "rating") + 1);
+    return [...upToRating, ...all.filter((s) => s.hasAttribute("data-private"))];
+  }
+
+  function show(step, focus) {
+    const steps = path();
+    current = steps.includes(step) ? step : steps[0];
+    const i = steps.indexOf(current);
+    all.forEach((s) => s.classList.toggle("current", s === current));
+    current.querySelectorAll("[data-back]").forEach((b) => (b.hidden = i === 0));
+    if (count) count.textContent = `Step ${i + 1} of ${steps.length}`;
+    if (bar) bar.firstElementChild.style.width = `${((i + 1) / steps.length) * 100}%`;
     if (focus) {
       window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
-      steps[current].querySelector("h1,h2")?.focus({ preventScroll: true });
+      current.querySelector("h1,h2")?.focus({ preventScroll: true });
     }
   }
 
-  /** Checks the required fields of one step; shows the browser's message on the first bad one. */
-  function stepValid(i) {
-    for (const el of steps[i].querySelectorAll("input[required],textarea[required]")) {
+  const move = (by) => {
+    const steps = path();
+    show(steps[Math.max(0, Math.min(steps.length - 1, steps.indexOf(current) + by))], true);
+  };
+  const isLast = () => {
+    const steps = path();
+    return steps.indexOf(current) === steps.length - 1;
+  };
+
+  /** Checks the required fields of the current step; shows the browser's message on the first bad one. */
+  function stepValid() {
+    const needed = [...current.querySelectorAll("input[required],textarea[required]")];
+    if (current.hasAttribute("data-private")) needed.push($("feedback"));
+    for (const el of needed) {
       if (!el.value.trim()) {
-        el.setCustomValidity(el.id === "text" ? "Please write a few words." : "Please fill this in.");
+        el.setCustomValidity(el.tagName === "TEXTAREA" ? "Please write a few words." : "Please fill this in.");
         el.reportValidity();
         el.addEventListener("input", () => el.setCustomValidity(""), { once: true });
         return false;
@@ -44,31 +68,30 @@
     return true;
   }
 
-  if (steps.length > 1) {
+  if (all.length > 1) {
     form.classList.add("stepped");
     count && (count.hidden = false);
     bar && (bar.hidden = false);
-    form.querySelectorAll(".step-nav[hidden], [data-back][hidden]").forEach((el) => (el.hidden = false));
+    form.querySelectorAll(".step-nav[hidden]").forEach((el) => (el.hidden = false));
     form.addEventListener("click", (e) => {
       const t = e.target.closest("[data-next],[data-back]");
       if (!t) return;
-      if (t.hasAttribute("data-back")) return show(current - 1, true);
-      if (stepValid(current)) show(current + 1, true);
+      if (t.hasAttribute("data-back")) return move(-1);
+      if (stepValid()) move(1);
     });
     // Enter in a field moves on instead of sending early.
     form.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" && current < steps.length - 1 && e.target.tagName === "INPUT" && e.target.type !== "radio") {
+      if (e.key === "Enter" && !isLast() && e.target.tagName === "INPUT" && e.target.type !== "radio") {
         e.preventDefault();
-        if (stepValid(current)) show(current + 1, true);
+        if (stepValid()) move(1);
       }
     });
     // Picking a rating moves on by itself.
     form.querySelectorAll('input[name="rating"]').forEach((r) =>
-      r.addEventListener("change", () => setTimeout(() => current === 0 && show(1, true), reduceMotion ? 0 : 280)),
+      r.addEventListener("change", () => setTimeout(() => current.dataset.step === "rating" && move(1), reduceMotion ? 0 : 280)),
     );
     // After a server-side error, open the first step that has one.
-    const firstError = steps.findIndex((s) => s.querySelector(".error"));
-    show(firstError >= 0 ? firstError : 0, false);
+    show(path().find((s) => s.querySelector(".error")) ?? path()[0], false);
   }
 
   /* ---------- Upload helper ---------- */
@@ -223,11 +246,12 @@
   let submitting = false;
   form.addEventListener("submit", async (e) => {
     if (submitting) return;
-    if (steps.length > 1 && current < steps.length - 1) {
+    if (all.length > 1 && (!isLast() || !stepValid())) {
       e.preventDefault();
-      if (stepValid(current)) show(current + 1, true);
+      if (!isLast() && stepValid()) move(1);
       return;
     }
+    if (current.hasAttribute("data-private")) return; // private feedback has no uploads
     const needVideo = videoBlob && !$("videoKey")?.value;
     const needPhoto = photoBlob && !$("photoKey")?.value;
     if (!needVideo && !needPhoto) return;
