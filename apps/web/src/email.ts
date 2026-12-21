@@ -97,13 +97,31 @@ export function testimonialRequestEmail(opts: {
   const intro = opts.reminder ? "Just a gentle nudge in case my last note got buried." : "";
   const text = [hi, "", ...(intro ? [intro, ""] : []), opts.message, "", `Share a few words: ${opts.link}`, "", `— ${opts.projectName}`, "", `Don't want these emails? ${opts.unsubscribeUrl}`].join("\n");
   const p = (s: string) => `<p style="margin:0 0 16px">${escapeHtml(s).replace(/\n/g, "<br>")}</p>`;
-  const html = `<!doctype html><html><body style="margin:0;padding:24px;background:#faf8f4;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#1f2328;line-height:1.5">
+  const html = `<!doctype html><html><body style="margin:0;padding:24px;background:#F3EEE8;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#101614;line-height:1.5">
 <div style="max-width:520px;margin:0 auto;background:#fff;border:1px solid #e6e3dc;border-radius:14px;padding:28px">
 ${p(hi)}${intro ? p(intro) : ""}${p(opts.message)}
 <p style="margin:24px 0"><a href="${escapeHtml(opts.link)}" style="display:inline-block;background:#1D2B4F;color:#fff;text-decoration:none;font-weight:600;padding:14px 24px;border-radius:999px">Share a few words</a></p>
 <p style="margin:0;color:#656d76">— ${escapeHtml(opts.projectName)}</p>
 </div>
 <p style="max-width:520px;margin:16px auto 0;font-size:12px;color:#656d76;text-align:center">You got this because you bought from ${escapeHtml(opts.projectName)}. <a href="${escapeHtml(opts.unsubscribeUrl)}" style="color:#656d76">Unsubscribe</a></p>
+</body></html>`;
+  return { subject, html, text };
+}
+
+/** Sent to someone right after they leave a testimonial (when the form asks for it). */
+export function confirmationEmail(opts: { projectName: string; firstName: string | null; message: string; wallUrl: string; unsubscribeUrl: string }) {
+  const hi = opts.firstName ? `Hi ${opts.firstName},` : "Hi,";
+  const subject = `Thank you from ${opts.projectName}`;
+  const body = "We got your testimonial. Once it's approved it goes on our wall, where other people can read it.";
+  const text = [hi, "", opts.message, "", body, "", `See the wall: ${opts.wallUrl}`, "", `— ${opts.projectName}`, "", `Don't want emails from us? ${opts.unsubscribeUrl}`].join("\n");
+  const p = (s: string) => `<p style="margin:0 0 16px">${escapeHtml(s).replace(/\n/g, "<br>")}</p>`;
+  const html = `<!doctype html><html><body style="margin:0;padding:24px;background:#F3EEE8;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#101614;line-height:1.5">
+<div style="max-width:520px;margin:0 auto;background:#fff;border:1px solid #E2DBD2;border-radius:20px;padding:28px">
+${p(hi)}${p(opts.message)}${p(body)}
+<p style="margin:24px 0"><a href="${escapeHtml(opts.wallUrl)}" style="display:inline-block;background:#1D2B4F;color:#fff;text-decoration:none;font-weight:600;padding:14px 24px;border-radius:999px">See the wall</a></p>
+<p style="margin:0;color:#545B58">— ${escapeHtml(opts.projectName)}</p>
+</div>
+<p style="max-width:520px;margin:16px auto 0;font-size:12px;color:#545B58;text-align:center">You got this because you left a testimonial for ${escapeHtml(opts.projectName)}. <a href="${escapeHtml(opts.unsubscribeUrl)}" style="color:#545B58">Unsubscribe</a></p>
 </body></html>`;
   return { subject, html, text };
 }
