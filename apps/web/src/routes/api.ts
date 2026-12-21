@@ -158,12 +158,14 @@ export function apiRoutes(db: Database, auth: Auth, config: Config, extra?: Hono
     if (!parsed.success) return c.json({ error: parsed.error.issues[0]?.message ?? "Invalid input" }, 400);
 
     const current = projectSettings(p);
-    const settings = projectSettingsSchema.parse({
+    const merged = projectSettingsSchema.safeParse({
       wall: { ...current.wall, ...parsed.data.settings?.wall },
       form: { ...current.form, ...parsed.data.settings?.form },
       alerts: { ...current.alerts, ...parsed.data.settings?.alerts },
       sales: { ...current.sales, ...parsed.data.settings?.sales },
     });
+    if (!merged.success) return c.json({ error: merged.error.issues[0]?.message ?? "Invalid settings" }, 400);
+    const settings = merged.data;
     const [updated] = await db
       .update(project)
       .set({ name: parsed.data.name ?? p.name, settings })

@@ -119,3 +119,23 @@ describe("wall page", () => {
     expect(html).toContain("from 2 testimonials");
   });
 });
+
+describe("project settings updates", () => {
+  it("change only the fields sent and keep the rest", async () => {
+    const t = makeTestApp();
+    const cookie = await t.signUp();
+    const p = await t.createProject(cookie);
+    await t.req(`/api/projects/${p.id}`, { method: "PATCH", json: { settings: { form: { heading: "Tell us everything" } } }, cookie });
+    const res = await t.req(`/api/projects/${p.id}`, { method: "PATCH", json: { settings: { form: { askRating: false } } }, cookie });
+    const body = (await res.json()) as { settings: { form: { heading: string; askRating: boolean } } };
+    expect(body.settings.form).toMatchObject({ heading: "Tell us everything", askRating: false });
+  });
+
+  it("reject invalid values", async () => {
+    const t = makeTestApp();
+    const cookie = await t.signUp();
+    const p = await t.createProject(cookie);
+    const res = await t.req(`/api/projects/${p.id}`, { method: "PATCH", json: { settings: { wall: { accent: "red" } } }, cookie });
+    expect(res.status).toBe(400);
+  });
+});

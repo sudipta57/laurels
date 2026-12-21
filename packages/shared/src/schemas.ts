@@ -86,15 +86,12 @@ export const createProjectSchema = z.object({
   slug: slugSchema,
 });
 
+/** Changes to some settings: only the fields sent are replaced, then the whole result is checked. */
+const settingsPatch = z.record(z.string(), z.unknown()).optional();
 export const updateProjectSchema = z.object({
   name: z.string().trim().min(1).max(80).optional(),
   settings: z
-    .object({
-      wall: wallSettingsSchema.partial().optional(),
-      form: formSettingsSchema.partial().optional(),
-      alerts: alertSettingsSchema.partial().optional(),
-      sales: salesSettingsSchema.partial().optional(),
-    })
+    .object({ wall: settingsPatch, form: settingsPatch, alerts: settingsPatch, sales: settingsPatch })
     .optional(),
 });
 
