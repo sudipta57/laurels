@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { FormSettings, TestimonialStatus, WallSettings } from "@laurels/shared";
 import { api, copy, navigate, type AppConfig, type InboxItem, type Project } from "./lib.ts";
+import { ImportPanel } from "./ImportPanel.tsx";
 import { WallPreview } from "./WallPreview.tsx";
 
 type Tab = "inbox" | "wall" | "share";
@@ -56,6 +57,7 @@ function InboxTab({ project }: { project: Project }) {
   const [items, setItems] = useState<InboxItem[] | null>(null);
   const [filter, setFilter] = useState<TestimonialStatus | "all">("pending");
   const [error, setError] = useState<string | null>(null);
+  const [importing, setImporting] = useState(false);
 
   const load = useCallback(() => {
     api<InboxItem[]>(`/projects/${project.id}/testimonials`).then(setItems).catch((e: Error) => setError(e.message));
@@ -94,7 +96,14 @@ function InboxTab({ project }: { project: Project }) {
             {f.label} <span className="count">{counts[f.key] ?? 0}</span>
           </button>
         ))}
+        <span className="spacer" />
+        {!importing && (
+          <button className="btn secondary small" onClick={() => setImporting(true)}>
+            Import
+          </button>
+        )}
       </div>
+      {importing && <ImportPanel projectId={project.id} onDone={load} onClose={() => setImporting(false)} />}
       {items === null ? (
         <p className="muted">Loading…</p>
       ) : visible.length === 0 ? (
