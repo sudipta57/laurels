@@ -1,26 +1,49 @@
 import { Hono, type Context } from "hono";
 import { cors } from "hono/cors";
 import { testimonial, type Database } from "@laurels/db";
-import { parseVideoUrl, submissionSchema } from "@laurels/shared";
+import { parseVideoUrl, submissionSchema, UPLOAD_LIMITS, uploadKeyPattern, type UploadKind } from "@laurels/shared";
+import { z } from "zod";
 import { sendAlerts } from "../alerts.ts";
 import type { Config } from "../config.ts";
 import { findProjectBySlug, loadWall, projectSettings } from "../data.ts";
 import { createRateLimiter } from "../ratelimit.ts";
+import type { Storage } from "../storage.ts";
 import { CollectPage, NotFoundPage, ThanksPage, type FormErrors, type FormValues } from "../views/collect.tsx";
 import { HomePage } from "../views/home.tsx";
 import { EmbedPage, WallPage } from "../views/wall.tsx";
 
 export interface PublicDeps {
   clientIp: (c: Context) => string;
+  /** S3-compatible storage for photo and video uploads (optional). */
+  storage?: Storage;
   /** Keeps background work alive after the response (Workers: executionCtx.waitUntil). */
   waitUntil: (c: Context, work: Promise<unknown>) => void;
 }
 
-const FIELDS = ["authorName", "authorEmail", "authorRole", "authorCompany", "text", "rating", "videoUrl", "consent"] as const;
+const FIELDS = ["authorName", "authorEmail", "authorRole", "authorCompany", "text", "rating", "videoUrl", "consent", "videoKey", "photoKey"] as const;
+
+const uploadRequestSchema = z.object({
+  kind: z.enum(["photo", "video"]),
+  contentType: z.string().max(100),
+  size: z.number().int().positive(),
+});
 
 export function publicRoutes(db: Database, config: Config, deps: PublicDeps) {
   const app = new Hono();
   const allowSubmit = createRateLimiter(5, 10 * 60 * 1000);
+  const allowUpload = createRateLimiter(10, 10 * 60 * 1000);
+  const storage = deps.storage;
+  const uploadsFor = (askVideo: boolean) => ({ photo: Boolean(storage), video: Boolean(storage) && askVideo });
+
+  /** Checks an uploaded file really exists, belongs to this project, and fits the limits. */
+  async function verifiedUpload(projectId: string, kind: UploadKind, key: string | undefined): Promise<string | null | "invalid"> {
+    if (!key) return null;
+    if (!storage || !uploadKeyPattern(projectId, kind).test(key)) return "invalid";
+    const meta = await storage.head(key).catch(() => null);
+    const limits = UPLOAD_LIMITS[kind];
+    if (!meta || meta.size > limits.maxBytes || !(meta.contentType in limits.types)) return "invalid";
+    return storage.publicUrl(key);
+  }
 
   app.get("/", (c) => c.html(<HomePage />));
 
@@ -30,7 +53,7 @@ export function publicRoutes(db: Database, config: Config, deps: PublicDeps) {
     const p = await findProjectBySlug(db, c.req.param("slug"));
     if (!p) return c.html(<NotFoundPage />, 404);
     const s = projectSettings(p);
-    return c.html(<CollectPage name={p.name} slug={p.slug} form={s.form} accent={s.wall.accent} />);
+    return c.html(<CollectPage name={p.name} slug={p.slug} form={s.form} accent={s.wall.accent} uploads={uploadsFor(s.form.askVideo)} />);
   });
 
   app.post("/c/:slug", async (c) => {
@@ -48,7 +71,10 @@ export function publicRoutes(db: Database, config: Config, deps: PublicDeps) {
     }
 
     const page = (errors: FormErrors, status: 400 | 429) =>
-      c.html(<CollectPage name={p.name} slug={p.slug} form={s.form} accent={s.wall.accent} values={values} errors={errors} />, status);
+      c.html(
+        <CollectPage name={p.name} slug={p.slug} form={s.form} accent={s.wall.accent} values={values} errors={errors} uploads={uploadsFor(s.form.askVideo)} />,
+        status,
+      );
 
     if (!allowSubmit(`${deps.clientIp(c)}:${p.id}`)) {
       return page({ text: "Too many submissions from your network. Please try again in a few minutes." }, 429);
@@ -69,9 +95,25 @@ export function publicRoutes(db: Database, config: Config, deps: PublicDeps) {
     } else if (parsed.data.videoUrl && !parseVideoUrl(parsed.data.videoUrl)) {
       errors.videoUrl = "Please use a YouTube or Loom link";
     }
+    const recorded = await verifiedUpload(p.id, "video", s.form.askVideo ? values.videoKey : undefined);
+    const photo = await verifiedUpload(p.id, "photo", values.photoKey);
+    if (recorded === "invalid") {
+      errors.videoUrl = "Your video didn't finish uploading. Please record it again.";
+      delete values.videoKey;
+    }
+    if (photo === "invalid") {
+      errors.authorName ??= "Your photo didn't finish uploading. Please choose it again.";
+      delete values.photoKey;
+    }
     if (!parsed.success || Object.keys(errors).length) return page(errors, 400);
 
-    const { consent: _consent, ...data } = parsed.data;
+    const { consent: _consent, ...fields } = parsed.data;
+    const data = {
+      ...fields,
+      // A recorded video wins over a pasted link.
+      videoUrl: recorded ?? fields.videoUrl,
+      authorAvatarUrl: photo ?? undefined,
+    };
     await db
       .insert(testimonial)
       .values({ id: crypto.randomUUID(), projectId: p.id, source: "form", ...data })
@@ -92,6 +134,25 @@ export function publicRoutes(db: Database, config: Config, deps: PublicDeps) {
       );
     }
     return c.redirect(`/c/${p.slug}/thanks`, 303);
+  });
+
+  /** A one-time signed link the browser uploads a photo or recorded video to. */
+  app.post("/c/:slug/uploads", async (c) => {
+    if (!storage) return c.json({ error: "Uploads aren't enabled on this server." }, 404);
+    const p = await findProjectBySlug(db, c.req.param("slug"));
+    if (!p) return c.json({ error: "Not found" }, 404);
+    const parsed = uploadRequestSchema.safeParse(await c.req.json().catch(() => null));
+    if (!parsed.success) return c.json({ error: "Invalid upload request" }, 400);
+    const { kind, contentType, size } = parsed.data;
+    const limits = UPLOAD_LIMITS[kind];
+    const ext = limits.types[contentType];
+    if (!ext) return c.json({ error: "That file type isn't supported." }, 400);
+    if (size > limits.maxBytes) return c.json({ error: `That file is too big (max ${Math.round(limits.maxBytes / 1024 / 1024)} MB).` }, 400);
+    if (kind === "video" && !projectSettings(p).form.askVideo) return c.json({ error: "Videos are turned off for this form." }, 400);
+    if (!allowUpload(`${deps.clientIp(c)}:${p.id}`)) return c.json({ error: "Too many uploads. Please try again in a few minutes." }, 429);
+
+    const key = `${p.id}/${kind}/${crypto.randomUUID()}.${ext}`;
+    return c.json({ key, uploadUrl: await storage.presignPut(key, contentType, size) });
   });
 
   app.get("/c/:slug/thanks", async (c) => {

@@ -7,6 +7,7 @@ import { serveStatic } from "@hono/node-server/serve-static";
 import { createNodeDatabase } from "@laurels/db/node";
 import { createApp } from "./app.ts";
 import { loadConfig } from "./config.ts";
+import { createS3Storage } from "./storage.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const firstExisting = (...paths: string[]) => paths.map((p) => resolve(here, p)).find((p) => existsSync(p));
@@ -15,12 +16,14 @@ const firstExisting = (...paths: string[]) => paths.map((p) => resolve(here, p))
 const migrationsDir = firstExisting("migrations", "../../../packages/db/migrations");
 const dashboardDir = firstExisting("public/app", "../../dashboard/dist");
 const widgetFile = firstExisting("public/widget.js", "../../../packages/widget/dist/widget.js");
+const assetsDir = firstExisting("public/assets", "../public/assets");
 
 const config = loadConfig(process.env);
 const db = createNodeDatabase(process.env.DATABASE_PATH ?? "./data/laurels.db", migrationsDir);
 const trustProxy = process.env.TRUST_PROXY === "1";
 
 const { app } = createApp(db, config, {
+  storage: config.storage ? createS3Storage(config.storage) : undefined,
   clientIp: (c) => {
     if (trustProxy) {
       const fwd = c.req.header("x-forwarded-for")?.split(",")[0]?.trim();
@@ -40,6 +43,10 @@ app.get("/widget.js", (c) => {
   c.header("Access-Control-Allow-Origin", "*");
   return c.body(readFileSync(widgetFile, "utf8"));
 });
+
+if (assetsDir) {
+  app.use("/assets/*", serveStatic({ root: assetsDir, rewriteRequestPath: (p) => p.replace(/^\/assets/, "") }));
+}
 
 if (dashboardDir) {
   const indexHtml = resolve(dashboardDir, "index.html");
