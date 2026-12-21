@@ -54,6 +54,28 @@ describe("link import", () => {
     expect(ok.status).toBe(201);
     expect(await ok.json()).toMatchObject({ status: "pending", sourceUrl: url });
   });
+
+  it("keeps the stars, date and company from a review site, and names the site when text is missing", async () => {
+    const t = makeTestApp();
+    const cookie = await t.signUp();
+    const p = await t.createProject(cookie);
+    const url = "https://www.g2.com/products/acme/reviews/acme-review-123";
+    const missing = await t.req(`/api/projects/${p.id}/import/link`, { json: { url }, cookie });
+    expect(((await missing.json()) as { error: string }).error).toMatch(/We can't read G2 automatically/);
+
+    const ok = await t.req(`/api/projects/${p.id}/import/link`, {
+      json: { url, text: "Setup took minutes.", authorName: "Rita", authorCompany: "Kumo", rating: 4, date: "2026-10-02" },
+      cookie,
+    });
+    expect(ok.status).toBe(201);
+    expect(await ok.json()).toMatchObject({ rating: 4, authorCompany: "Kumo", createdAt: "2026-10-02T00:00:00.000Z" });
+
+    const future = await t.req(`/api/projects/${p.id}/import/link`, {
+      json: { url: `${url}-2`, text: "x", authorName: "Rita", date: "2099-01-01" },
+      cookie,
+    });
+    expect(future.status).toBe(400);
+  });
 });
 
 describe("row import", () => {
