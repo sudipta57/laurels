@@ -8,8 +8,22 @@ Paste this where you want the wall to appear. Replace `your-slug` with your proj
 ```
 
 - The wall loads inside Shadow DOM, so your site's CSS can't break it and its CSS can't leak into your site.
+- It uses your site's font. The hero quote, pull quotes, single card, rating badge and company logos also load two small Laurels fonts from your Laurels server.
 - Several walls on one page are fine: add one `div` per wall and the script once.
 - Pages that add walls after load (single-page apps) can call `window.Laurels.mount()`.
+
+## Widgets
+
+Each project can have up to 20 widgets besides its wall, for example a rating badge by your pricing, a marquee under the hero and a toast popup. Make them in **Wall & widgets**; each one shows its own code there. It's the same snippet with the widget's id added:
+
+```html
+<div data-laurels-wall="your-slug" data-laurels-widget="abc123"></div>
+<script src="https://laurels.dev/widget.js" async></script>
+```
+
+- The **toast popup** floats in the bottom-left corner of the page wherever you put its `div`, shows one testimonial at a time, and stays closed for the rest of the visit once someone closes it.
+- Animations (marquee, toast) stop for visitors who ask their device for less motion.
+- The rating badge and avatar strip link to your public wall page.
 
 ## Make it SEO-friendly
 

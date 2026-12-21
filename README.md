@@ -10,18 +10,18 @@ Collect testimonials with one link, approve the best ones, and show them on your
 
 - **Collection form** (`/c/<slug>`, plus extra forms at `/c/<slug>/<form>`): one step at a time on any phone. Optional welcome page, star rating, private feedback for low ratings (never shown publicly), up to five extra questions, video recorded in the browser or a YouTube/Loom link, photo, website and social links, and a choice to share with or without a name. Works without JavaScript, with spam protection (honeypot and rate limit).
 - **Form options**: auto-approve, auto-tags, pause, and a thank-you email to the customer.
-- **Inbox**: approve, hide, favourite, tag, delete; private feedback kept separate.
-- **Wall**: grid, carousel or single card; light or dark; accent colour; live preview.
+- **Inbox**: approve, hide, favourite, tag, highlight the best words, delete; private feedback kept separate.
+- **Wall and widgets**: the wall page plus up to 20 widgets per project, each with its own template and testimonials. Eleven templates: masonry, carousel, marquee, list, pull quotes, single, hero quote, rating badge ("4.9 ★ from 120 testimonials"), avatar strip, company logos and a toast popup. Highlighted words, source icons (X, LinkedIn, G2…), initials or an opt-in Gravatar photo when there's none, light or dark, accent colour, live preview. Choose testimonials automatically by tag, form, rating or type (new ones appear on their own), or pick them by hand.
 - **Public wall page** (`/w/<slug>`): server-rendered with the average rating, so search engines can index it.
 - **Embed widget** (`/widget.js`, under 1 KB gzipped): renders inside Shadow DOM, so your site's CSS can't break it.
-- **Notion / iframe embed** (`/w/<slug>/embed`).
+- **Notion / iframe embed** (`/w/<slug>/embed`, or `/w/<slug>/embed?widget=<id>` for a widget).
 - **Static export**: download your wall as plain HTML or JSON.
 - **Sign-in**: email and password, plus GitHub and Google when configured.
 - **Video recording and photos** (optional): customers record up to 90 seconds in the browser; files go straight to your S3-compatible storage (R2, S3, MinIO). See [docs/self-hosting/storage.md](docs/self-hosting/storage.md).
 - **Imports**: paste an X post link (read automatically), LinkedIn/Product Hunt quotes, or a CSV export from another tool.
 - **Alerts**: Slack and Discord messages for new testimonials.
 - **Browser extension**: right-click any praise on the web to save it ([apps/extension](apps/extension)).
-- **WordPress plugin**: `[laurels wall="your-slug"]` ([plugins/wordpress](plugins/wordpress)).
+- **WordPress plugin**: `[laurels wall="your-slug"]`, or `[laurels wall="your-slug" widget="id"]` for a widget ([plugins/wordpress](plugins/wordpress)).
 - **API keys**: for the extension and your own scripts.
 
 ## Quick start
