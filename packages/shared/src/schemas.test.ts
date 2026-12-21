@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formSettingsSchema, importRowSchema, slugSchema, submissionSchema } from "./schemas.ts";
+import { formSettingsSchema, importRowSchema, projectSettingsSchema, slugSchema, submissionSchema, wallSettingsSchema } from "./schemas.ts";
 
 describe("importRowSchema", () => {
   it("keeps good data and quietly drops bad optional fields", () => {
@@ -69,5 +69,28 @@ describe("submission extras", () => {
     expect(submissionSchema.safeParse({ ...ok, authorWebsite: "javascript:alert(1)" }).success).toBe(false);
     expect(submissionSchema.safeParse({ ...ok, authorLinkedin: "https://evil.test/in/x" }).success).toBe(false);
     expect(submissionSchema.safeParse({ ...ok, authorX: "not a handle!" }).success).toBe(false);
+  });
+});
+
+describe("wall and widget settings", () => {
+  it("keeps old saved walls working and fills the new options", () => {
+    const w = wallSettingsSchema.parse({ layout: "carousel", theme: "dark" });
+    expect(w).toMatchObject({ layout: "carousel", theme: "dark", showSource: true, showHighlights: true, gravatar: false });
+    expect(w).toMatchObject({ pick: "auto", tags: [], forms: [], minRating: 0, media: "all", ids: [], limit: 0 });
+  });
+
+  it("accepts the new templates and rejects unknown ones", () => {
+    for (const layout of ["marquee", "hero", "list", "quotes", "badge", "avatars", "logos", "toast"]) {
+      expect(wallSettingsSchema.safeParse({ layout }).success).toBe(true);
+    }
+    expect(wallSettingsSchema.safeParse({ layout: "spiral" }).success).toBe(false);
+  });
+
+  it("allows up to 20 widgets with their own ids", () => {
+    const w = (id: string) => ({ id, name: `Widget ${id}`, layout: "badge" });
+    expect(projectSettingsSchema.parse({ widgets: [w("a"), w("b")] }).widgets[1]).toMatchObject({ id: "b", layout: "badge", pick: "auto" });
+    expect(projectSettingsSchema.safeParse({ widgets: [w("a"), w("a")] }).success).toBe(false);
+    expect(projectSettingsSchema.safeParse({ widgets: [{ ...w("a"), name: " " }] }).success).toBe(false);
+    expect(projectSettingsSchema.safeParse({ widgets: Array.from({ length: 21 }, (_, i) => w(`w${i}`)) }).success).toBe(false);
   });
 });

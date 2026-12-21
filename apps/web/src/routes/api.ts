@@ -162,6 +162,7 @@ export function apiRoutes(db: Database, auth: Auth, config: Config, extra?: Hono
       wall: { ...current.wall, ...parsed.data.settings?.wall },
       form: { ...current.form, ...parsed.data.settings?.form },
       forms: parsed.data.settings?.forms ?? current.forms,
+      widgets: parsed.data.settings?.widgets ?? current.widgets,
       alerts: { ...current.alerts, ...parsed.data.settings?.alerts },
       sales: { ...current.sales, ...parsed.data.settings?.sales },
     });

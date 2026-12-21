@@ -12,8 +12,17 @@ export const slugSchema = z
   .regex(SLUG_RE, "Use 3–40 lowercase letters, numbers or dashes")
   .refine((s) => !RESERVED.has(s), "That name is reserved");
 
+const tagSchema = z.string().trim().min(1).max(30);
+
+/**
+ * Templates for walls and widgets. "grid" is the masonry wall; badge, avatars
+ * and logos are small summaries; toast floats in a corner of the page.
+ */
+export const WALL_LAYOUTS = ["grid", "carousel", "single", "marquee", "hero", "list", "quotes", "badge", "avatars", "logos", "toast"] as const;
+export type WallLayout = (typeof WALL_LAYOUTS)[number];
+
 export const wallSettingsSchema = z.object({
-  layout: z.enum(["grid", "carousel", "single"]).default("grid"),
+  layout: z.enum(WALL_LAYOUTS).default("grid"),
   theme: z.enum(["light", "dark"]).default("light"),
   accent: z
     .string()
@@ -21,10 +30,38 @@ export const wallSettingsSchema = z.object({
     .default(DEFAULT_ACCENT),
   showRating: z.boolean().default(true),
   onlyFavourites: z.boolean().default(false),
+  /** A small X, LinkedIn, G2… icon that links to where the testimonial was first posted. */
+  showSource: z.boolean().default(true),
+  /** Phrases marked in the inbox stand out in the accent colour. */
+  showHighlights: z.boolean().default(true),
+  /**
+   * Use the person's Gravatar photo when they didn't add one. Off by default: it puts
+   * a hash of their email in the page and makes visitors load images from Gravatar.
+   */
+  gravatar: z.boolean().default(false),
+  /** auto: every approved testimonial that matches the filters, new ones included. manual: only those picked, in that order. */
+  pick: z.enum(["auto", "manual"]).default("auto"),
+  /** auto: only testimonials with at least one of these tags (empty: any). */
+  tags: z.array(tagSchema).max(10).default([]),
+  /** auto: only testimonials from these forms ("main" is the project's main form; empty: any). */
+  forms: z.array(z.string().regex(/^[a-z0-9]{1,16}$/)).max(11).default([]),
+  /** auto: hide testimonials rated below this (unrated ones stay). 0 shows all. */
+  minRating: z.number().int().min(0).max(5).default(0),
+  /** auto: text only, video only, or both. */
+  media: z.enum(["all", "text", "video"]).default("all"),
+  /** manual: the picked testimonials, in order. */
+  ids: z.array(z.string().min(1).max(64)).max(100).default([]),
+  /** Show at most this many. 0: no limit. */
+  limit: z.number().int().min(0).max(100).default(0),
 });
 export type WallSettings = z.infer<typeof wallSettingsSchema>;
 
-const tagSchema = z.string().trim().min(1).max(30);
+/** An extra widget: its own template, look and choice of testimonials. The project's wall is the first one. */
+export const widgetSchema = wallSettingsSchema.extend({
+  id: z.string().regex(/^[a-z0-9]{1,16}$/),
+  name: z.string().trim().min(1, "Give the widget a name").max(60),
+});
+export type Widget = z.infer<typeof widgetSchema>;
 
 /** An extra question after the main one. Its answer is shown in the inbox, not on the wall. */
 export const formQuestionSchema = z.object({
@@ -146,6 +183,11 @@ export const projectSettingsSchema = z.object({
     .default([])
     .refine((fs) => new Set(fs.map((f) => f.slug)).size === fs.length, "Two forms can't share a link")
     .refine((fs) => new Set(fs.map((f) => f.id)).size === fs.length, "Duplicate form id"),
+  widgets: z
+    .array(widgetSchema)
+    .max(20)
+    .default([])
+    .refine((ws) => new Set(ws.map((w) => w.id)).size === ws.length, "Duplicate widget id"),
   alerts: alertSettingsSchema.default(alertSettingsSchema.parse({})),
   sales: salesSettingsSchema.default(salesSettingsSchema.parse({})),
 });
@@ -163,7 +205,14 @@ const settingsPatch = z.record(z.string(), z.unknown()).optional();
 export const updateProjectSchema = z.object({
   name: z.string().trim().min(1).max(80).optional(),
   settings: z
-    .object({ wall: settingsPatch, form: settingsPatch, alerts: settingsPatch, sales: settingsPatch, forms: z.array(z.unknown()).optional() })
+    .object({
+      wall: settingsPatch,
+      form: settingsPatch,
+      alerts: settingsPatch,
+      sales: settingsPatch,
+      forms: z.array(z.unknown()).optional(),
+      widgets: z.array(z.unknown()).optional(),
+    })
     .optional(),
 });
 
