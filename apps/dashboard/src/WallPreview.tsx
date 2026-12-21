@@ -1,14 +1,14 @@
 import { useEffect, useRef } from "react";
-import { renderWall, type PublicTestimonial, type WallSettings } from "@laurels/shared";
+import { renderWall, selectForWall, type PublicTestimonial, type SelectableTestimonial, type WallSettings } from "@laurels/shared";
 
 /** Renders exactly what the public wall will show, isolated in Shadow DOM. */
-export function WallPreview({ items, settings, badge }: { items: PublicTestimonial[]; settings: WallSettings; badge: boolean }) {
+export function WallPreview({ items, settings, badge }: { items: (PublicTestimonial & SelectableTestimonial)[]; settings: WallSettings; badge: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
     const root = el.shadowRoot ?? el.attachShadow({ mode: "open" });
-    const { html, css } = renderWall(items, settings, {
+    const { html, css } = renderWall(selectForWall(items, settings), settings, {
       badge,
       emptyText: "Approve a testimonial in the Inbox to see it here.",
     });

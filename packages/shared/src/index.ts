@@ -8,3 +8,4 @@ export * from "./notify.ts";
 export * from "./uploads.ts";
 export * from "./readme-svg.ts";
 export * from "./select.ts";
+export * from "./source-icons.ts";

@@ -3,6 +3,7 @@ import { project, testimonial, type Database, type Project, type Testimonial } f
 import {
   projectSettingsSchema,
   renderWall,
+  selectForWall,
   type ProjectSettings,
   type PublicTestimonial,
 } from "@laurels/shared";
@@ -41,7 +42,7 @@ export async function loadWall(db: Database, p: Project, badge: boolean) {
     .where(and(eq(testimonial.projectId, p.id), eq(testimonial.status, "approved"), eq(testimonial.kind, "testimonial")))
     .orderBy(desc(testimonial.createdAt))
     .all();
-  const testimonials = rows.map(toPublic);
+  const testimonials = selectForWall(rows, settings.wall).map(toPublic);
   const rendered = renderWall(testimonials, settings.wall, { badge });
   return { settings, testimonials, ...rendered };
 }

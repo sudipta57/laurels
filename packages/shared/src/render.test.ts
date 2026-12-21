@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ratingSummary, renderWall, sortForWall } from "./render.ts";
+import { highlightText, ratingSummary, renderWall, sortForWall } from "./render.ts";
 import { wallSettingsSchema, type PublicTestimonial } from "./schemas.ts";
 
 const base: PublicTestimonial = {
@@ -46,7 +46,7 @@ describe("renderWall", () => {
       { badge: false },
     );
     expect(html).toContain('<video src="https://media.example.com/p/video/a.webm"');
-    expect(html).toContain('<img class="lw-avatar" src="https://media.example.com/p/photo/a.jpg"');
+    expect(html).toContain('<img src="https://media.example.com/p/photo/a.jpg"');
   });
 
   it("shows the badge only when asked", () => {
@@ -54,16 +54,47 @@ describe("renderWall", () => {
     expect(renderWall([base], settings, { badge: false }).html).not.toContain("Made with");
   });
 
-  it("single layout shows one card, favourites first", () => {
-    const items = [base, { ...base, id: "2", text: "Favourite one", favourite: true }];
+  it("single layout shows only the first card", () => {
+    const items = [{ ...base, text: "First one" }, { ...base, id: "2", text: "Second one" }];
     const { html } = renderWall(items, { ...settings, layout: "single" }, { badge: false });
-    expect(html).toContain("Favourite one");
-    expect(html.match(/class="lw-card"/g)).toHaveLength(1);
+    expect(html).toContain("First one");
+    expect(html).not.toContain("Second one");
+  });
+
+  it("keeps initials under the photo, so a missing or blank photo still shows something", () => {
+    const withPhoto = renderWall([{ ...base, authorName: "Priya Shah", authorAvatarUrl: "https://cdn.example.com/p.jpg" }], settings, { badge: false }).html;
+    expect(withPhoto).toMatch(/<span class="lw-initials">PS<\/span><img src="https:\/\/cdn.example.com\/p.jpg"/);
+    const gravatar = renderWall([{ ...base, gravatarUrl: "https://gravatar.com/avatar/abc?d=blank" }], settings, { badge: false }).html;
+    expect(gravatar).toContain('<img src="https://gravatar.com/avatar/abc?d=blank"');
+    const none = renderWall([base], settings, { badge: false }).html;
+    expect(none).toContain('<span class="lw-initials">P</span></span>');
+  });
+
+  it("shows a source icon named after the site, unless turned off", () => {
+    const item = { ...base, sourceUrl: "https://x.com/someone/status/1" };
+    const html = renderWall([item], settings, { badge: false }).html;
+    expect(html).toContain('aria-label="View on X"');
+    expect(html).toContain("<svg");
+    expect(renderWall([item], { ...settings, showSource: false }, { badge: false }).html).not.toContain("x.com");
+  });
+
+  it("marks highlighted phrases, unless turned off", () => {
+    const item = { ...base, text: "It saved us <hours> every week.", highlights: ["saved us <hours>"] };
+    expect(renderWall([item], settings, { badge: false }).html).toContain('It <mark class="lw-hl">saved us &lt;hours&gt;</mark> every week.');
+    expect(renderWall([item], { ...settings, showHighlights: false }, { badge: false }).html).not.toContain("<mark");
   });
 
   it("ignores an unsafe accent colour", () => {
     const { html } = renderWall([base], { ...settings, accent: "red;}body{display:none" }, { badge: false });
     expect(html).toContain("--lw-accent:#1D2B4F");
+  });
+});
+
+describe("highlightText", () => {
+  it("escapes everything and skips phrases that are missing, empty or overlapping", () => {
+    expect(highlightText("a & b & c", ["b", "zzz", " ", "& b &"])).toBe('a &amp; <mark class="lw-hl">b</mark> &amp; c');
+    expect(highlightText("one two three", ["three", "one"])).toBe('<mark class="lw-hl">one</mark> two <mark class="lw-hl">three</mark>');
+    expect(highlightText("<b>", undefined)).toBe("&lt;b&gt;");
   });
 });
 

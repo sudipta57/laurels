@@ -291,6 +291,10 @@ export interface PublicTestimonial {
   sourceUrl: string | null;
   favourite: boolean;
   createdAt: string;
+  /** Phrases the owner marked in the text. */
+  highlights?: string[];
+  /** The person's Gravatar, when the wall uses it and they added no photo. Shows blank if they have none. */
+  gravatarUrl?: string | null;
 }
 
 /* ---------- Imports ---------- */
