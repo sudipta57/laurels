@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { formSettingsSchema, isSafeMediaUrl, isVideoFileUrl, type TestimonialStatus, type WallSettings } from "@laurels/shared";
 import { api, copy, navigate, type AppConfig, type InboxItem, type Project } from "./lib.ts";
 import { AlertsCard } from "./AlertsCard.tsx";
@@ -64,7 +64,7 @@ function InboxTab({ project }: { project: Project }) {
   }, [project.id]);
   useEffect(load, [load]);
 
-  async function update(item: InboxItem, patch: Partial<Pick<InboxItem, "status" | "favourite" | "tags">>) {
+  async function update(item: InboxItem, patch: Partial<Pick<InboxItem, "status" | "favourite" | "tags" | "highlights">>) {
     setItems((prev) => prev?.map((t) => (t.id === item.id ? { ...t, ...patch } : t)) ?? null);
     try {
       await api(`/testimonials/${item.id}`, { method: "PATCH", body: patch });
@@ -144,10 +144,31 @@ function InboxCard({
 }: {
   item: InboxItem;
   project: Project;
-  onUpdate: (p: Partial<Pick<InboxItem, "status" | "favourite" | "tags">>) => void;
+  onUpdate: (p: Partial<Pick<InboxItem, "status" | "favourite" | "tags" | "highlights">>) => void;
   onDelete: () => void;
 }) {
   const [tags, setTags] = useState(item.tags.join(", "));
+  const [hint, setHint] = useState<string | null>(null);
+  const quoteRef = useRef<HTMLParagraphElement>(null);
+  const highlights = item.highlights ?? [];
+
+  /** Turns the words selected in the testimonial into a highlight. */
+  function highlightSelection() {
+    const sel = window.getSelection();
+    const words = sel?.toString().trim() ?? "";
+    const inside = !!sel?.anchorNode && !!quoteRef.current?.contains(sel.anchorNode);
+    if (!words || !inside || !item.text.includes(words)) {
+      setHint("Select a few words in the testimonial first, then press Highlight.");
+      return;
+    }
+    if (highlights.length >= 5) {
+      setHint("Five highlights at most. Remove one first.");
+      return;
+    }
+    setHint(null);
+    sel?.removeAllRanges();
+    if (!highlights.includes(words)) onUpdate({ highlights: [...highlights, words] });
+  }
   const meta = [item.authorRole, item.authorCompany].filter(Boolean).join(" · ");
 
   function saveTags() {
@@ -176,7 +197,21 @@ function InboxCard({
         )}
       </header>
       {item.rating ? <div className="stars" aria-label={`${item.rating} out of 5`}>{"★".repeat(item.rating)}</div> : null}
-      <p className="quote">{item.text}</p>
+      <p className="quote" ref={quoteRef}>
+        <Highlighted text={item.text} phrases={highlights} />
+      </p>
+      {highlights.length > 0 && (
+        <div className="highlights small">
+          <span className="muted">Highlights</span>
+          {highlights.map((h) => (
+            <span key={h} className="hl-chip">
+              {h}
+              <button aria-label={`Remove the highlight "${h}"`} onClick={() => onUpdate({ highlights: highlights.filter((x) => x !== h) })}>×</button>
+            </span>
+          ))}
+        </div>
+      )}
+      {hint && <p className="muted small">{hint}</p>}
       {item.answers.length > 0 && (
         <dl className="answers">
           {item.answers.map((a, i) => (
@@ -212,6 +247,18 @@ function InboxCard({
         >
           {item.favourite ? "★ Favourite" : "☆ Favourite"}
         </button>}
+        {item.kind !== "feedback" && (
+          <button
+            className="btn ghost small"
+            title="Select words in the testimonial, then press this to make them stand out on your walls"
+            // Keep the selection when the button is pressed.
+            onPointerDown={(e) => e.preventDefault()}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={highlightSelection}
+          >
+            Highlight
+          </button>
+        )}
         <input
           className="tags"
           value={tags}
@@ -243,6 +290,25 @@ function InboxCard({
       </div>
     </article>
   );
+}
+
+/** The text with its highlighted phrases marked, as walls show them. */
+function Highlighted({ text, phrases }: { text: string; phrases: string[] }) {
+  const ranges: [number, number][] = [];
+  for (const p of phrases) {
+    const at = text.indexOf(p);
+    if (!p.trim() || at < 0 || ranges.some(([a, b]) => at < b && at + p.length > a)) continue;
+    ranges.push([at, at + p.length]);
+  }
+  ranges.sort((a, b) => a[0] - b[0]);
+  const parts: React.ReactNode[] = [];
+  let pos = 0;
+  ranges.forEach(([a, b], i) => {
+    parts.push(text.slice(pos, a), <mark key={i}>{text.slice(a, b)}</mark>);
+    pos = b;
+  });
+  parts.push(text.slice(pos));
+  return <>{parts}</>;
 }
 
 /* ---------- Wall ---------- */
