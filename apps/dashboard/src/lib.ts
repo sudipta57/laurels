@@ -1,0 +1,100 @@
+import { createAuthClient } from "better-auth/react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import type { ProjectSettings, PublicTestimonial, TestimonialStatus } from "@laurels/shared";
+
+export const authClient = createAuthClient({ basePath: "/api/auth" });
+
+/* ---------- API ---------- */
+
+export class ApiError extends Error {
+  constructor(public status: number, message: string) {
+    super(message);
+  }
+}
+
+export async function api<T>(path: string, init?: { method?: string; body?: unknown }): Promise<T> {
+  const res = await fetch(`/api${path}`, {
+    method: init?.method ?? "GET",
+    headers: init?.body !== undefined ? { "Content-Type": "application/json" } : undefined,
+    body: init?.body !== undefined ? JSON.stringify(init.body) : undefined,
+    credentials: "same-origin",
+  });
+  if (res.status === 204) return undefined as T;
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(res.status, (data as { error?: string }).error ?? `Request failed (${res.status})`);
+  return data as T;
+}
+
+export interface AppConfig {
+  publicUrl: string;
+  badge: boolean;
+  providers: ("github" | "google")[];
+}
+
+export interface Project {
+  id: string;
+  name: string;
+  slug: string;
+  settings: ProjectSettings;
+  createdAt: string;
+  counts?: { total: number; pending: number };
+}
+
+export interface InboxItem extends PublicTestimonial {
+  status: TestimonialStatus;
+  tags: string[];
+  authorEmail: string | null;
+  source: string;
+}
+
+/* ---------- Tiny router ---------- */
+
+const listeners = new Set<() => void>();
+window.addEventListener("popstate", () => listeners.forEach((l) => l()));
+
+export function navigate(to: string) {
+  if (to === window.location.pathname + window.location.search) return;
+  window.history.pushState(null, "", to);
+  listeners.forEach((l) => l());
+  window.scrollTo(0, 0);
+}
+
+export function usePath(): string {
+  return useSyncExternalStore(
+    (cb) => {
+      listeners.add(cb);
+      return () => listeners.delete(cb);
+    },
+    () => window.location.pathname,
+  );
+}
+
+/* ---------- Small hooks ---------- */
+
+export function useConfig(): AppConfig | null {
+  const [config, setConfig] = useState<AppConfig | null>(null);
+  useEffect(() => {
+    api<AppConfig>("/config").then(setConfig).catch(() => setConfig({ publicUrl: window.location.origin, badge: true, providers: [] }));
+  }, []);
+  return config;
+}
+
+export async function copy(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function slugify(name: string): string {
+  return name
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 40)
+    .replace(/-+$/g, "");
+}
