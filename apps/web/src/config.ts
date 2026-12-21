@@ -1,3 +1,5 @@
+import type { StorageConfig } from "./storage.ts";
+
 export interface Config {
   publicUrl: string;
   authSecret: string;
@@ -5,6 +7,8 @@ export interface Config {
   trustedOrigins: string[];
   github?: { clientId: string; clientSecret: string };
   google?: { clientId: string; clientSecret: string };
+  /** Photo and video uploads are on only when S3-compatible storage is configured. */
+  storage?: StorageConfig;
 }
 
 type Env = Record<string, string | undefined>;
@@ -30,6 +34,17 @@ export function loadConfig(env: Env): Config {
       ...(publicUrl.startsWith("http://localhost") ? ["http://localhost:5173"] : []),
       ...(env.TRUSTED_ORIGINS ?? "").split(",").map((s) => s.trim()).filter(Boolean),
     ],
+    storage:
+      env.S3_ENDPOINT && env.S3_BUCKET && env.S3_ACCESS_KEY_ID && env.S3_SECRET_ACCESS_KEY && env.S3_PUBLIC_URL
+        ? {
+            endpoint: env.S3_ENDPOINT,
+            bucket: env.S3_BUCKET,
+            region: env.S3_REGION ?? "auto",
+            accessKeyId: env.S3_ACCESS_KEY_ID,
+            secretAccessKey: env.S3_SECRET_ACCESS_KEY,
+            publicUrl: env.S3_PUBLIC_URL,
+          }
+        : undefined,
     github: pair(env.GITHUB_CLIENT_ID, env.GITHUB_CLIENT_SECRET),
     google: pair(env.GOOGLE_CLIENT_ID, env.GOOGLE_CLIENT_SECRET),
   };
