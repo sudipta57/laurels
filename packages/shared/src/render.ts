@@ -43,10 +43,17 @@ function renderStars(rating: number): string {
   return `<div class="lw-stars" role="img" aria-label="${r} out of 5 stars">${"★".repeat(r)}<span class="lw-stars-off">${"★".repeat(5 - r)}</span></div>`;
 }
 
+/** One of four tints for initials, always the same for the same name. */
+function tint(name: string): number {
+  let h = 0;
+  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return h % 4;
+}
+
 /** The person's photo over their initials, so a missing, broken or blank photo still shows something. */
 function renderAvatar(t: PublicTestimonial): string {
   const photo = [t.authorAvatarUrl, t.gravatarUrl].find((u) => isSafeMediaUrl(u));
-  return `<span class="lw-avatar" aria-hidden="true"><span class="lw-initials">${escapeHtml(initials(t.authorName))}</span>${photo ? `<img src="${escapeHtml(photo)}" alt="" loading="lazy" width="44" height="44">` : ""}</span>`;
+  return `<span class="lw-avatar lw-t${tint(t.authorName)}" aria-hidden="true"><span class="lw-initials">${escapeHtml(initials(t.authorName))}</span>${photo ? `<img src="${escapeHtml(photo)}" alt="" loading="lazy" width="44" height="44">` : ""}</span>`;
 }
 
 /** Escapes the text and marks the highlighted phrases (each one where it first appears). */
@@ -76,7 +83,7 @@ function renderSource(raw: string | null): string {
   if (!url) return "";
   const { key, name, label } = sourceFor(url);
   const l = escapeHtml(label);
-  return `<a class="lw-source" href="${escapeHtml(url)}" target="_blank" rel="noopener nofollow ugc" aria-label="${l}" title="${l}"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" focusable="false"><path fill="currentColor" d="${SOURCE_ICONS[key].path}"/></svg>${name ? `<span aria-hidden="true">${escapeHtml(name)}</span>` : ""}</a>`;
+  return `<a class="lw-source" href="${escapeHtml(url)}" target="_blank" rel="noopener nofollow ugc" aria-label="${l}" title="${l}"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" focusable="false"><path fill="currentColor" d="${SOURCE_ICONS[key].path}"/></svg>${name && key !== "x" ? `<span aria-hidden="true">${escapeHtml(name)}</span>` : ""}</a>`;
 }
 
 function quoteHtml(t: PublicTestimonial, s: WallSettings): string {
@@ -110,6 +117,33 @@ ${renderAuthor(t)}
 </figure>`;
 }
 
+/** A short version of the words: the first highlighted phrase, or the start of the text cut at a word. */
+export function shortQuote(t: Pick<PublicTestimonial, "text" | "highlights">, max: number, useHighlights = true): string {
+  const phrase = useHighlights ? t.highlights?.find((p) => p.trim() && t.text.includes(p)) : undefined;
+  const text = (phrase ?? t.text).replace(/\s+/g, " ").trim();
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max - 1);
+  const space = cut.lastIndexOf(" ");
+  return `${(space > max * 0.6 ? cut.slice(0, space) : cut).replace(/[\s,.;:!?-]+$/, "")}…`;
+}
+
+function pill(t: PublicTestimonial, s: WallSettings, repeat: boolean): string {
+  return `<li class="lw-pill"${repeat ? ' aria-hidden="true"' : ""}>${renderAvatar(t)}<span class="lw-pill-text">“${escapeHtml(shortQuote(t, 90, s.showHighlights))}”</span><span class="lw-sr"> (${escapeHtml(t.authorName)})</span></li>`;
+}
+
+/** One or two strips of short quotes that scroll sideways. Without motion they become a strip you can scroll. */
+const marquee: LayoutRenderer = (items, s) => {
+  const rows = items.length >= 8 ? [items.filter((_, i) => i % 2 === 0), items.filter((_, i) => i % 2 === 1)] : [items];
+  const strips = rows.map((row, r) => {
+    // Repeat short rows so the strip is wider than the screen, then run it twice for a seamless loop.
+    const copies = Math.max(1, Math.ceil(6 / row.length));
+    const set = (hide: boolean) => Array.from({ length: copies }, (_, c) => row.map((t) => pill(t, s, hide || c > 0)).join("")).join("");
+    const seconds = Math.max(24, row.length * copies * 5);
+    return `<div class="lw-track${r ? " lw-reverse" : ""}" style="--lw-dur:${seconds}s"><ul class="lw-row">${set(false)}</ul><ul class="lw-row" aria-hidden="true">${set(true)}</ul></div>`;
+  });
+  return `<div class="lw-marquee">${strips.join("")}</div>`;
+};
+
 export interface RenderWallOptions {
   badge: boolean;
   /** Shown when there is nothing to display. */
@@ -127,6 +161,7 @@ const cards: LayoutRenderer = (items, s) => `<div class="lw-items">\n${items.map
 /** Each template's markup. Templates without their own entry show cards. */
 const LAYOUTS: Partial<Record<WallLayout, LayoutRenderer>> = {
   single: (items, s, ctx) => cards(items.slice(0, 1), s, ctx),
+  marquee,
 };
 
 /**
@@ -175,6 +210,11 @@ const BASE_CSS = `
 .lw-author{display:flex;align-items:center;gap:10px;margin:0}
 .lw-avatar{position:relative;width:36px;height:36px;border-radius:50%;overflow:hidden;flex:none;display:inline-block;
   background:var(--lw-accent);color:var(--lw-accent-ink,#fff)}
+.lw-t1{background:#FF6845;color:#101614}
+.lw-t2{background:#C9BBA8;color:#101614}
+.lw-t3{background:#101614;color:#fff}
+.lw-wall[data-theme="dark"] .lw-t0{box-shadow:inset 0 0 0 1.5px rgba(243,238,232,.35)}
+.lw-wall[data-theme="dark"] .lw-t3{background:#F3EEE8;color:#101614}
 .lw-initials{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:13px;line-height:1}
 .lw-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border:0}
 .lw-hl{color:inherit;background:linear-gradient(180deg,transparent 56%,var(--lw-hl-bg) 56%);padding:0 .1em;
@@ -202,7 +242,27 @@ const CARD_LAYOUTS_CSS = `
 .lw-wall[data-layout="single"] .lw-avatar{width:44px;height:44px}
 `;
 
-export const WALL_CSS = BASE_CSS + CARD_LAYOUTS_CSS;
+const MARQUEE_CSS = `
+.lw-marquee{display:flex;flex-direction:column;gap:14px;overflow:hidden;padding:4px 0;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent);mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent)}
+.lw-track{display:flex;width:max-content;animation:lw-scroll var(--lw-dur,40s) linear infinite}
+.lw-reverse{animation-direction:reverse}
+.lw-marquee:hover .lw-track,.lw-marquee:focus-within .lw-track{animation-play-state:paused}
+.lw-row{display:flex;gap:16px;margin:0;padding:0 16px 0 0;list-style:none}
+.lw-pill{flex:none;display:flex;align-items:center;gap:10px;max-width:min(520px,80vw);background:var(--lw-soft);color:var(--lw-text);
+  border-radius:999px;padding:8px 18px 8px 8px;font-size:.875rem;line-height:1.3}
+.lw-pill .lw-avatar{width:32px;height:32px}
+.lw-pill .lw-initials{font-size:12px}
+.lw-pill-text{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@keyframes lw-scroll{to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){
+  .lw-track{animation:none}
+  .lw-marquee{overflow-x:auto;-webkit-mask-image:none;mask-image:none}
+  .lw-row[aria-hidden],.lw-pill[aria-hidden]{display:none}
+}
+`;
+
+export const WALL_CSS = BASE_CSS + CARD_LAYOUTS_CSS + MARQUEE_CSS;
 
 export interface RatingSummary {
   /** Testimonials on the wall. */

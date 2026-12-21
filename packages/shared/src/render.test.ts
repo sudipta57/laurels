@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { highlightText, ratingSummary, renderWall, sortForWall } from "./render.ts";
+import { WALL_CSS, highlightText, ratingSummary, renderWall, shortQuote, sortForWall } from "./render.ts";
 import { wallSettingsSchema, type PublicTestimonial } from "./schemas.ts";
 
 const base: PublicTestimonial = {
@@ -74,7 +74,8 @@ describe("renderWall", () => {
     const item = { ...base, sourceUrl: "https://x.com/someone/status/1" };
     const html = renderWall([item], settings, { badge: false }).html;
     expect(html).toContain('aria-label="View on X"');
-    expect(html).toMatch(/<div class="lw-card-top"><div class="lw-stars"[^]*<a class="lw-source"[^]*<span aria-hidden="true">X<\/span><\/a><\/div>/);
+    expect(html).toMatch(/<div class="lw-card-top"><div class="lw-stars"[^]*<a class="lw-source"[^]*<\/svg><\/a><\/div>/);
+    expect(renderWall([{ ...item, sourceUrl: "https://www.g2.com/x" }], settings, { badge: false }).html).toContain('<span aria-hidden="true">G2</span></a>');
     // Unknown sites get a plain arrow without a name.
     expect(renderWall([{ ...item, sourceUrl: "https://blog.acme.test/p" }], settings, { badge: false }).html).toContain('aria-label="View on blog.acme.test"');
     expect(renderWall([item], { ...settings, showSource: false }, { badge: false }).html).not.toContain("x.com");
@@ -89,6 +90,41 @@ describe("renderWall", () => {
   it("ignores an unsafe accent colour", () => {
     const { html } = renderWall([base], { ...settings, accent: "red;}body{display:none" }, { badge: false });
     expect(html).toContain("--lw-accent:#1D2B4F");
+  });
+});
+
+describe("templates", () => {
+  const many = (n: number) => Array.from({ length: n }, (_, i) => ({ ...base, id: String(i), authorName: `Person ${i}`, text: `Quote number ${i}` }));
+  const render = (layout: string, items: PublicTestimonial[], extra: Record<string, unknown> = {}) =>
+    renderWall(items, wallSettingsSchema.parse({ layout, ...extra }), { badge: false }).html;
+
+  it("marquee: pills of short quotes, repeated for a seamless loop but read once", () => {
+    const html = render("marquee", [{ ...base, text: "Long story. It saved us hours every week.", highlights: ["saved us hours"] }]);
+    expect(html).toContain('<span class="lw-pill-text">“saved us hours”</span>');
+    expect(html).toContain('<ul class="lw-row" aria-hidden="true">');
+    // Only the first copy is read out; the repeats are hidden from screen readers.
+    expect(html.match(/<li class="lw-pill">/g)).toHaveLength(1);
+    expect(html).toContain('<span class="lw-sr"> (Priya)</span>');
+  });
+
+  it("marquee: two strips going opposite ways once there are eight or more", () => {
+    expect(render("marquee", many(7)).match(/class="lw-track/g)).toHaveLength(1);
+    const two = render("marquee", many(8));
+    expect(two.match(/class="lw-track/g)).toHaveLength(2);
+    expect(two).toContain("lw-track lw-reverse");
+  });
+
+  it("stops every animation for people who prefer less motion", () => {
+    expect(WALL_CSS).toMatch(/@media \(prefers-reduced-motion:reduce\)\{[^@]*\.lw-track\{animation:none\}/);
+  });
+});
+
+describe("shortQuote", () => {
+  it("prefers a highlighted phrase, then cuts long text at a word", () => {
+    expect(shortQuote({ text: "a b c", highlights: ["b"] }, 50)).toBe("b");
+    expect(shortQuote({ text: "a b c", highlights: ["b"] }, 50, false)).toBe("a b c");
+    expect(shortQuote({ text: "Set up our wall in five minutes, honestly.", highlights: [] }, 30)).toBe("Set up our wall in five…");
+    expect(shortQuote({ text: "Short\n\nand sweet" }, 30)).toBe("Short and sweet");
   });
 });
 
