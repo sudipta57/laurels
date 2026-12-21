@@ -204,6 +204,10 @@ describe("templates", () => {
     expect(renderWall(many(2), wallSettingsSchema.parse({ layout: "grid" }), { badge: false, float: true }).html).not.toContain("data-float");
   });
 
+  it("never puts 'inherit' inside a list of fonts (browsers drop the whole rule)", () => {
+    expect(WALL_CSS).not.toMatch(/font-family:[^;}]*"[^;}]*inherit/);
+  });
+
   it("stops every animation for people who prefer less motion", () => {
     expect(WALL_CSS).toMatch(/@media \(prefers-reduced-motion:reduce\)\{[^@]*\.lw-track\{animation:none\}/);
   });

@@ -343,7 +343,8 @@ export function usesBrandFonts(layout: WallLayout): boolean {
 }
 
 const QUOTE_FONT = `var(--lw-quote-font,"Laurels Serif","Instrument Serif",Georgia,serif)`;
-const DISPLAY_FONT = `var(--lw-display-font,"Laurels Display","Bricolage Grotesque",var(--lw-font,inherit))`;
+// No "inherit" here: it is not allowed inside a list of fonts, and would void the whole rule.
+const DISPLAY_FONT = `var(--lw-display-font,"Laurels Display","Bricolage Grotesque",system-ui,sans-serif)`;
 
 const BASE_CSS = `
 .lw-wall{--lw-bg:transparent;--lw-card:#FBF9F6;--lw-soft:#F3EEE8;--lw-text:#101614;--lw-body:#3A423F;--lw-muted:#545B58;--lw-border:#EDE7DF;--lw-chip:#D9D0C4;
@@ -466,7 +467,7 @@ const TOAST_CSS = `
 .lw-toast-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .lw-toast .lw-stars{font-size:13px;letter-spacing:1px}
 .lw-toast-text{margin:2px 0 0;overflow-wrap:anywhere}
-.lw-wall[data-float]{position:fixed;left:20px;bottom:20px;z-index:2147483000;width:min(380px,calc(100vw - 40px))}
+.lw-wall[data-float]{position:fixed;left:20px;bottom:20px;z-index:2147483000;width:min(380px,calc(100% - 40px))}
 .lw-wall[data-float] .lw-toasts{display:grid}
 .lw-wall[data-float] .lw-toast{grid-area:1/1;align-self:end;position:relative;padding-right:40px}
 .lw-wall[data-float] .lw-toasts:hover .lw-toast{animation-play-state:paused}
