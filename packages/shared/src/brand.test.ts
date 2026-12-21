@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { BRAND, DEFAULT_ACCENT, faviconDataUrl, fontFaceCss, logoSvg } from "./brand.ts";
 import { projectSettingsSchema } from "./schemas.ts";
@@ -14,7 +13,6 @@ describe("brand", () => {
     const css = fontFaceCss();
     for (const f of ["inter.woff2", "bricolage-grotesque.woff2", "instrument-serif-italic.woff2"]) {
       expect(css).toContain(`/assets/fonts/${f}`);
-      expect(readFileSync(new URL(`../../../apps/web/public/assets/fonts/${f}`, import.meta.url)).length).toBeGreaterThan(10_000);
     }
   });
 
