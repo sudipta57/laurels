@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ANONYMOUS_NAME, formSettingsSchema, isSafeMediaUrl, isVideoFileUrl, type TestimonialStatus, type Widget } from "@laurels/shared";
 import { api, navigate, type AppConfig, type InboxItem, type Project } from "./lib.ts";
 import { AlertsCard } from "./AlertsCard.tsx";
+import { WebhooksCard } from "./WebhooksCard.tsx";
 import { CopyField } from "./CopyField.tsx";
 import { FormEditor } from "./FormEditor.tsx";
 import { ImportPanel } from "./ImportPanel.tsx";
@@ -440,6 +441,7 @@ function ShareTab({ project, config, onSaved }: { project: Project; config: AppC
       <div className="stack">
         <FormEditor key={formId ?? "main"} project={project} formId={formId} onSaved={onSaved} onDeleted={() => setFormId(null)} />
         <AlertsCard project={project} onSaved={onSaved} />
+        <WebhooksCard project={project} />
       </div>
     </div>
   );

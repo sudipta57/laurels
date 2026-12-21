@@ -310,3 +310,9 @@ fieldset.field.plain legend { font-weight: 600; font-size: 0.9rem; padding: 0; m
 .switch-guide .stack { margin-top: 10px; gap: 8px; }
 .switch-guide p, .switch-guide ul { margin: 0; }
 .switch-guide ul { padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+
+/* Webhooks */
+.hook { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
+.hook.off { opacity: 0.7; }
+.hook-url { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.secret-once { padding: 12px 14px; border-radius: 14px; background: var(--coral-soft, #FFE3DA); }
