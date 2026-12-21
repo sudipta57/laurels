@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { index, integer, primaryKey, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 const now = sql`(cast(unixepoch('subsecond') * 1000 as integer))`;
 const createdAt = () => integer("created_at", { mode: "timestamp_ms" }).notNull().default(now);
@@ -211,5 +211,29 @@ export type User = typeof user.$inferSelect;
 export type ScheduledEmail = typeof scheduledEmail.$inferSelect;
 export type ApiKey = typeof apiKey.$inferSelect;
 export type Project = typeof project.$inferSelect;
+/**
+ * Daily numbers for the dashboard: one count per project, day, kind and form or widget.
+ * Nothing about the visitor is stored (no IP, cookie or browser details).
+ */
+export const dailyCount = sqliteTable(
+  "daily_count",
+  {
+    projectId: text("project_id")
+      .notNull()
+      .references(() => project.id, { onDelete: "cascade" }),
+    /** UTC date, YYYY-MM-DD. */
+    day: text("day").notNull(),
+    /**
+     * form_view: a collection form was opened. form_response: someone sent it (testimonial or private feedback).
+     * wall_view: the public wall page was opened. embed_view: the wall or a widget loaded on another site.
+     */
+    kind: text("kind", { enum: ["form_view", "form_response", "wall_view", "embed_view"] }).notNull(),
+    /** A form id ("main" for the main form), a widget id, or "wall". */
+    target: text("target").notNull(),
+    count: integer("count").notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.projectId, t.day, t.kind, t.target] })],
+);
+
 export type Testimonial = typeof testimonial.$inferSelect;
 export type NewTestimonial = typeof testimonial.$inferInsert;

@@ -43,6 +43,13 @@
       "when": 1797871670154,
       "tag": "0005_fixed_ted_forrester",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1797873347232,
+      "tag": "0006_fuzzy_zemo",
+      "breakpoints": true
     }
   ]
 }
