@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Save to Laurels</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main>
+      <h1><img src="icons/16.png" alt="" width="16" height="16" /> Save to Laurels</h1>
+      <form id="form">
+        <label>Project <select id="project" required></select></label>
+        <p class="notice small" id="autoNote" hidden>We'll read this post automatically.</p>
+        <div id="manual" class="stack">
+          <label>Testimonial <textarea id="text" required maxlength="5000"></textarea></label>
+          <div class="row">
+            <label>Author name <input id="authorName" required maxlength="80" /></label>
+            <label>Role <span class="muted small">(optional)</span><input id="authorRole" maxlength="80" /></label>
+          </div>
+        </div>
+        <p class="source">From: <span id="source"></span></p>
+        <label class="check"><input type="checkbox" id="approve" checked /> Approve right away</label>
+        <button type="submit" id="save">Save testimonial</button>
+      </form>
+      <div id="message" hidden role="status"></div>
+    </main>
+    <script src="save.js"></script>
+  </body>
+</html>

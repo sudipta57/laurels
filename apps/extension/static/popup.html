@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Laurels</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body class="popup">
+    <main>
+      <h1><img src="icons/16.png" alt="" width="16" height="16" /> Laurels</h1>
+
+      <section id="connect" hidden>
+        <form id="connectForm">
+          <p class="muted small">Connect to save praise from any page to your testimonial inbox.</p>
+          <label>Laurels address <input id="baseUrl" type="url" required /></label>
+          <label>
+            API key
+            <input id="apiKey" type="password" autocomplete="off" placeholder="lw_…" required />
+            <span class="muted small">Create one in <a id="keysLink" target="_blank" rel="noreferrer">Account → API keys</a>.</span>
+          </label>
+          <button type="submit">Connect</button>
+        </form>
+      </section>
+
+      <section id="connected" hidden>
+        <form onsubmit="return false">
+          <p class="muted small" id="who"></p>
+          <label>Save to project <select id="project"></select></label>
+          <p class="muted small">Select text on any page, right-click it and choose <strong>Save to Laurels</strong>. On X, right-click a post to save it.</p>
+          <button type="button" class="secondary" id="disconnect">Disconnect</button>
+        </form>
+      </section>
+
+      <div id="message" hidden role="status"></div>
+    </main>
+    <script src="popup.js"></script>
+  </body>
+</html>
