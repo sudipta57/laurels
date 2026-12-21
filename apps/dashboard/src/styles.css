@@ -303,3 +303,10 @@ fieldset.field.plain legend { font-weight: 600; font-size: 0.9rem; padding: 0; m
 .chart-table summary { cursor: pointer; color: var(--muted); }
 .chart-table table { margin-top: 8px; }
 .numbers-table td:not(:first-child), .numbers-table th:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* Import: switching from another tool */
+.switch-guide { border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; background: var(--paper); }
+.switch-guide summary { cursor: pointer; font-weight: 600; font-size: 0.9rem; }
+.switch-guide .stack { margin-top: 10px; gap: 8px; }
+.switch-guide p, .switch-guide ul { margin: 0; }
+.switch-guide ul { padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }

@@ -1,12 +1,16 @@
 import { useState, type FormEvent } from "react";
 import {
   applyMapping,
+  detectExport,
   detectLinkKind,
   guessMapping,
   IMPORT_FIELDS,
+  oldToolVideoColumns,
   parseCsv,
+  SWITCH_SOURCES,
   type ImportField,
   type ImportMapping,
+  type SwitchSource,
 } from "@laurels/shared";
 import { api, ApiError } from "./lib.ts";
 
@@ -21,8 +25,12 @@ const FIELD_LABELS: Record<ImportField, string> = {
   videoUrl: "Video URL",
   sourceUrl: "Source link",
   createdAt: "Date",
+  tags: "Tags",
+  consent: "Consent to share",
 };
-const MAX_ROWS = 1000;
+/** Rows sent per request (the server takes up to 1,000). */
+const BATCH = 500;
+const MAX_ROWS = 20_000;
 
 export function ImportPanel({ projectId, onDone, onClose }: { projectId: string; onDone: () => void; onClose: () => void }) {
   const [mode, setMode] = useState<"link" | "csv">("link");
@@ -142,6 +150,9 @@ function CsvImport({ projectId, onDone }: { projectId: string; onDone: () => voi
   const [approve, setApprove] = useState(true);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState<string | null>(null);
+  /** Set when the file is another tool's export. */
+  const [from, setFrom] = useState<{ source: SwitchSource; videos: number } | null>(null);
 
   async function onFile(file: File | undefined) {
     setMessage(null);
@@ -151,10 +162,22 @@ function CsvImport({ projectId, onDone }: { projectId: string; onDone: () => voi
       setMessage({ ok: false, text: "That file has no rows to import." });
       return;
     }
+    const head = parsed[0]!;
+    const body = parsed.slice(1);
+    const guessed = guessMapping(head);
+    const source = detectExport(head);
+    if (source) {
+      // The old tool's video links stop working, so they never come over; count them instead.
+      const cols = oldToolVideoColumns(head, source);
+      guessed.videoUrl = null;
+      setFrom({ source, videos: body.filter((r) => cols.some((c) => r[c]?.trim())).length });
+    } else {
+      setFrom(null);
+    }
     setFileName(file.name);
-    setHeaders(parsed[0]!);
-    setRows(parsed.slice(1));
-    setMapping(guessMapping(parsed[0]!));
+    setHeaders(head);
+    setRows(body);
+    setMapping(guessed);
   }
 
   const ready = mapping && mapping.authorName !== null && mapping.text !== null;
@@ -163,16 +186,25 @@ function CsvImport({ projectId, onDone }: { projectId: string; onDone: () => voi
   async function submit() {
     if (!mapping) return;
     if (rows.length > MAX_ROWS) {
-      setMessage({ ok: false, text: `Please split the file: up to ${MAX_ROWS} rows at a time.` });
+      setMessage({ ok: false, text: `Please split the file: up to ${MAX_ROWS.toLocaleString()} rows at a time.` });
       return;
     }
     setBusy(true);
     setMessage(null);
     try {
-      const res = await api<{ imported: number; duplicates: number; failed: number }>(`/projects/${projectId}/import/rows`, {
-        method: "POST",
-        body: { status: approve ? "approved" : "pending", rows: applyMapping(rows, mapping) },
-      });
+      // Big exports go in batches; already-imported rows are skipped as duplicates, so a retry is safe.
+      const all = applyMapping(rows, mapping);
+      const res = { imported: 0, duplicates: 0, failed: 0 };
+      for (let i = 0; i < all.length; i += BATCH) {
+        if (all.length > BATCH) setProgress(`Importing ${Math.min(i + BATCH, all.length).toLocaleString()} of ${all.length.toLocaleString()}…`);
+        const part = await api<{ imported: number; duplicates: number; failed: number }>(`/projects/${projectId}/import/rows`, {
+          method: "POST",
+          body: { status: approve ? "approved" : "pending", rows: all.slice(i, i + BATCH) },
+        });
+        res.imported += part.imported;
+        res.duplicates += part.duplicates;
+        res.failed += part.failed;
+      }
       const n = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
       const parts = [`Imported ${n(res.imported, "testimonial")}.`];
       if (res.duplicates) parts.push(`Skipped ${res.duplicates} already in your inbox.`);
@@ -183,16 +215,44 @@ function CsvImport({ projectId, onDone }: { projectId: string; onDone: () => voi
       setMessage({ ok: false, text: (err as Error).message });
     } finally {
       setBusy(false);
+      setProgress(null);
     }
   }
 
   return (
     <div className="stack">
+      <details className="switch-guide">
+        <summary>Switching from Senja or Testimonial.to?</summary>
+        <div className="stack small">
+          <p>Export your testimonials there, then choose the file below.</p>
+          <ul>
+            <li>
+              <strong>Senja:</strong> open Proof, press the ⋯ next to “Invite a customer”, then <em>Export all to CSV</em>.
+            </li>
+            <li>
+              <strong>Testimonial.to:</strong> open your space, then <em>Options</em> in the right sidebar, then <em>Export to CSV</em>.
+            </li>
+          </ul>
+          <p className="muted">
+            Names, words, ratings, dates, roles, companies, photos and tags come over. Videos don't: download them from the old tool before you close
+            your account. Photos stay linked to the old tool, so they turn into initials once that account is gone. People who didn't agree to be
+            shown come in hidden. Imported testimonials don't count toward your stars in Google.
+          </p>
+        </div>
+      </details>
       <label className="field">
         <span>CSV file</span>
         <input type="file" accept=".csv,text/csv" onChange={(e) => onFile(e.target.files?.[0])} />
         <span className="muted small">Exports from other testimonial tools work. We match the columns for you.</span>
       </label>
+      {from && (
+        <div className="notice" role="status">
+          This looks like a {SWITCH_SOURCES[from.source].name} export.
+          {from.videos > 0 &&
+            ` ${from.videos} testimonial${from.videos === 1 ? " has a video" : "s have videos"}: videos don't come over, so download them from ${SWITCH_SOURCES[from.source].name} first. Their words still come over.`}
+          {mapping?.consent !== null && " Anyone who didn't agree to be shown comes in hidden, tagged “no consent”."}
+        </div>
+      )}
 
       {mapping && (
         <>
@@ -235,7 +295,7 @@ function CsvImport({ projectId, onDone }: { projectId: string; onDone: () => voi
           </label>
           <div>
             <button className="btn" disabled={!ready || busy} onClick={submit}>
-              {busy ? "Importing…" : `Import ${rows.length} rows`}
+              {busy ? (progress ?? "Importing…") : `Import ${rows.length.toLocaleString()} rows`}
             </button>
             {!ready && <span className="muted small"> Pick the name and testimonial columns first.</span>}
           </div>
