@@ -113,10 +113,12 @@ export function publicRoutes(db: Database, config: Config, deps: PublicDeps) {
     const found = pickForm(s, formSlug);
     if (!found) return c.html(<NotFoundPage />, 404);
     const f = found.form;
-    const thanks = (priv: boolean) => {
+    /** rewardFor: the new testimonial, so the thank-you page can show the reward to this person only. */
+    const thanks = (priv: boolean, rewardFor?: string) => {
       const q = new URLSearchParams();
       if (found.slug) q.set("form", found.slug);
       if (priv) q.set("private", "1");
+      if (rewardFor && f.reward.enabled) q.set("r", rewardFor);
       const qs = q.toString();
       return c.redirect(`/c/${p.slug}/thanks${qs ? `?${qs}` : ""}`, 303);
     };
@@ -139,6 +141,15 @@ export function publicRoutes(db: Database, config: Config, deps: PublicDeps) {
     }
 
     const rating = f.askRating && values.rating && /^[1-5]$/.test(values.rating) ? Number(values.rating) : undefined;
+    const rewardByEmail = f.reward.enabled && f.reward.delivery !== "page";
+    /** The email job sends it (through the project's own Resend key or the server's sender, within the monthly cap). */
+    const queueThanks = async (testimonialId: string, toEmail: string, toName: string | null) => {
+      await db
+        .insert(scheduledEmail)
+        .values({ id: crypto.randomUUID(), projectId: p.id, kind: "thanks", toEmail, toName, sendAt: new Date(), sourceEventId: testimonialId })
+        .onConflictDoNothing()
+        .run();
+    };
     const alert = (a: { authorName: string; text: string; private?: boolean; authorRole?: string; authorCompany?: string }) => {
       if (!s.alerts.slackWebhookUrl && !s.alerts.discordWebhookUrl) return;
       deps.waitUntil(
@@ -164,14 +175,17 @@ export function publicRoutes(db: Database, config: Config, deps: PublicDeps) {
         return page(errors, 400);
       }
       const authorName = fb.data.fbName ?? "Anonymous";
+      const fbId = crypto.randomUUID();
       await db
         .insert(testimonial)
-        .values({ id: crypto.randomUUID(), projectId: p.id, formId: found.id, source: "form", kind: "feedback", status: "pending", authorName, authorEmail: fb.data.fbEmail, text: fb.data.feedback, rating })
+        .values({ id: fbId, projectId: p.id, formId: found.id, source: "form", kind: "feedback", status: "pending", authorName, authorEmail: fb.data.fbEmail, text: fb.data.feedback, rating, rewarded: f.reward.enabled })
         .run();
+      // Private feedback gets the reward too: rewarding only good reviews isn't allowed.
+      if (rewardByEmail && fb.data.fbEmail) await queueThanks(fbId, fb.data.fbEmail, fb.data.fbName ?? null);
       alert({ authorName, text: fb.data.feedback, private: true });
       // Every saved response counts, whatever sent it, so the numbers match the inbox.
       count(c, p.id, "form_response", found.id ?? "main", true);
-      return thanks(true);
+      return thanks(true, fbId);
     }
 
     /* ----- A testimonial ----- */
@@ -237,20 +251,14 @@ export function publicRoutes(db: Database, config: Config, deps: PublicDeps) {
         anonymous: shareChoice === "anonymous",
         status: f.autoApprove && !isPrivate ? "approved" : "pending",
         tags: f.autoTags,
+        rewarded: f.reward.enabled,
       })
       .run();
 
-    // The email job sends it (through the project's own Resend key or the server's sender, within the monthly cap).
-    if (f.confirmationEmail && data.authorEmail && !isPrivate) {
-      await db
-        .insert(scheduledEmail)
-        .values({ id: crypto.randomUUID(), projectId: p.id, kind: "thanks", toEmail: data.authorEmail, toName: data.authorName, sendAt: new Date(), sourceEventId: id })
-        .onConflictDoNothing()
-        .run();
-    }
+    if (data.authorEmail && ((f.confirmationEmail && !isPrivate) || rewardByEmail)) await queueThanks(id, data.authorEmail, data.authorName);
     alert({ authorName: data.authorName, text: data.text, private: isPrivate, authorRole: data.authorRole, authorCompany: data.authorCompany });
     count(c, p.id, "form_response", found.id ?? "main", true);
-    return thanks(isPrivate);
+    return thanks(isPrivate, id);
   };
 
   /** A one-time signed link the browser uploads a photo or recorded video to. */
@@ -277,14 +285,33 @@ export function publicRoutes(db: Database, config: Config, deps: PublicDeps) {
     const p = await findProjectBySlug(db, c.req.param("slug"));
     if (!p) return c.html(<NotFoundPage />, 404);
     const s = projectSettings(p);
+    const form = (pickForm(s, c.req.query("form")) ?? pickForm(s))!.form;
+    // The reward shows only to the person who just answered: ?r= names their response, from the last two hours.
+    let reward: { message: string; code: string } | null = null;
+    let rewardByEmail = false;
+    const r = c.req.query("r");
+    if (r && /^[0-9a-f-]{36}$/.test(r)) {
+      const t = await db
+        .select({ formId: testimonial.formId, rewarded: testimonial.rewarded, createdAt: testimonial.createdAt, authorEmail: testimonial.authorEmail })
+        .from(testimonial)
+        .where(and(eq(testimonial.id, r), eq(testimonial.projectId, p.id)))
+        .get();
+      const from = t && (t.formId ? s.forms.find((x) => x.id === t.formId) : s.form);
+      if (t && from && t.rewarded && from.reward.enabled && Date.now() - t.createdAt.getTime() < 2 * 60 * 60 * 1000) {
+        if (from.reward.delivery !== "email") reward = { message: from.reward.message, code: from.reward.code };
+        rewardByEmail = from.reward.delivery !== "page" && !!t.authorEmail;
+      }
+    }
     return c.html(
       <ThanksPage
         name={p.name}
         slug={p.slug}
-        message={(pickForm(s, c.req.query("form")) ?? pickForm(s))!.form.thankYou}
+        message={form.thankYou}
         accent={s.wall.accent}
         wallUrl={`${config.publicUrl}/w/${p.slug}`}
         isPrivate={c.req.query("private") === "1"}
+        reward={reward}
+        rewardByEmail={rewardByEmail}
       />,
     );
   });

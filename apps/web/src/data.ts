@@ -31,6 +31,7 @@ export function toPublic(t: Testimonial): PublicTestimonial {
     favourite: t.favourite,
     createdAt: t.createdAt.toISOString(),
     highlights: t.highlights,
+    rewarded: t.rewarded,
   };
 }
 

@@ -15,6 +15,7 @@ const COLLECT_CSS = `
 .progress{height:6px;border-radius:99px;background:var(--line);overflow:hidden;margin-bottom:32px}
 .progress span{display:block;height:100%;width:0;border-radius:99px;background:var(--accent);transition:width .3s ease}
 .step{display:flex;flex-direction:column;gap:4px;margin-bottom:40px}
+.reward-note{margin:0 0 24px;padding:12px 16px;border-radius:14px;background:var(--coral-soft);color:var(--text);font-size:.95rem}
 .stepped .step{margin-bottom:0}
 .stepped .step:not(.current){display:none}
 .step h1,.step h2{font-size:clamp(1.8rem,6vw,2.4rem);font-weight:800;letter-spacing:-.03em;margin:0 0 8px;outline:none}
@@ -126,6 +127,12 @@ export function CollectPage(props: {
           data-private-below={feedbackStep ? String(f.privateFeedback.below) : ""}
         >
           {hasErrors && <div class="alert" role="alert">Please check the highlighted fields.</div>}
+          {f.reward.enabled && (
+            <p class="reward-note">
+              <strong>Everyone who answers gets a thank-you:</strong> {f.reward.message}
+              {f.reward.delivery === "email" ? " Leave your email address to get it." : ""}
+            </p>
+          )}
 
           {f.welcome.enabled && (
             <section class="step" data-step="welcome" aria-labelledby="sw-title">
@@ -386,9 +393,39 @@ body{background:var(--accent);color:var(--accent-ink)}
 .share .btn.outline{background:transparent;color:var(--accent-ink);border-color:currentColor}
 .share .btn.outline:hover{background:rgba(255,255,255,.08);color:var(--accent-ink)}
 .thanks .c-foot{color:inherit;opacity:.75}
+.reward{background:#fff;color:#101614;border-radius:20px;padding:20px 22px;display:flex;flex-direction:column;gap:10px}
+.reward .label{font-size:.85rem;font-weight:600;color:#545B58;text-transform:uppercase;letter-spacing:.06em}
+.thanks .reward p{opacity:1;font-size:1.05rem}
+.reward .code{font:600 1.4rem/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.04em;padding:12px 16px;border:2px dashed #D9D0C4;border-radius:14px;
+  text-align:center;user-select:all;overflow-wrap:anywhere}
 `;
 
-export function ThanksPage(props: { name: string; slug: string; message: string; accent: string; wallUrl: string; isPrivate?: boolean }) {
+/** The thank-you itself: the note, and the code to copy. */
+function RewardBox(props: { reward: { message: string; code: string } }) {
+  return (
+    <section class="reward" aria-label="Your thank-you">
+      <span class="label">Your thank-you</span>
+      <p>{props.reward.message}</p>
+      {props.reward.code && <div class="code">{props.reward.code}</div>}
+    </section>
+  );
+}
+
+function RewardByEmail() {
+  return <p>Your thank-you is on its way to your inbox.</p>;
+}
+
+export function ThanksPage(props: {
+  name: string;
+  slug: string;
+  message: string;
+  accent: string;
+  wallUrl: string;
+  isPrivate?: boolean;
+  /** Shown only to the person who just answered. */
+  reward?: { message: string; code: string } | null;
+  rewardByEmail?: boolean;
+}) {
   if (props.isPrivate) {
     return (
       <Layout title={`Thank you · ${props.name}`} accent={props.accent} extraCss={COLLECT_CSS + THANKS_CSS} noindex>
@@ -396,6 +433,8 @@ export function ThanksPage(props: { name: string; slug: string; message: string;
           <div>{raw(logoSvg({ size: 88, bg: false, leaf: "currentColor" }))}</div>
           <h1>Thanks for telling us.</h1>
           <p>Only the {props.name} team will see this. Honest feedback is how things get better.</p>
+          {props.reward && <RewardBox reward={props.reward} />}
+          {props.rewardByEmail && <RewardByEmail />}
           <PoweredBy />
         </main>
       </Layout>
@@ -410,6 +449,8 @@ export function ThanksPage(props: { name: string; slug: string; message: string;
         <div>{raw(logoSvg({ size: 88, bg: false, leaf: "currentColor" }))}</div>
         <h1>{props.message}</h1>
         <p>{props.name} will read it soon. It goes on their wall once they approve it.</p>
+        {props.reward && <RewardBox reward={props.reward} />}
+        {props.rewardByEmail && <RewardByEmail />}
         <div class="share">
           <span class="label">Tell others about {props.name}</span>
           <a class="btn big" href={x} target="_blank" rel="noopener">Post on X</a>

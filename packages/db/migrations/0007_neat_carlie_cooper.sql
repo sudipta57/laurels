@@ -1,0 +1,1 @@
+ALTER TABLE `testimonial` ADD `rewarded` integer DEFAULT false NOT NULL;

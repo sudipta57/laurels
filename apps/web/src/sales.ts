@@ -1,5 +1,6 @@
 import { and, count, eq, gte, lte, sql } from "drizzle-orm";
 import { emailOptout, project, scheduledEmail, testimonial, type Database, type Project } from "@laurels/db";
+import type { FormSettings } from "@laurels/shared";
 import type { Config } from "./config.ts";
 import { projectSettings } from "./data.ts";
 import { confirmationEmail, formatFrom, logSender, resendSender, sesSender, testimonialRequestEmail, type EmailSender } from "./email.ts";
@@ -129,8 +130,26 @@ export async function processDueEmails(
     const s = settings.sales;
     const isThanks = e.kind === "thanks";
 
-    if (isThanks ? !settings.form.confirmationEmail : !s.enabled) {
-      await mark("skipped", isThanks ? "Confirmation emails are turned off" : "Sale emails are turned off");
+    // A thank-you belongs to one response: use the form it came from, and its reward.
+    let thanks: { form: FormSettings; isPrivate: boolean; reward: { message: string; code: string } | null } | null = null;
+    if (isThanks) {
+      const t = e.sourceEventId
+        ? await db
+            .select({ formId: testimonial.formId, kind: testimonial.kind, rewarded: testimonial.rewarded })
+            .from(testimonial)
+            .where(and(eq(testimonial.id, e.sourceEventId), eq(testimonial.projectId, p.id)))
+            .get()
+        : undefined;
+      const form = (t?.formId && settings.forms.find((f) => f.id === t.formId)) || settings.form;
+      const rewardByEmail = !!t?.rewarded && form.reward.enabled && form.reward.delivery !== "page";
+      const isPrivate = t?.kind === "feedback";
+      if (!rewardByEmail && !(form.confirmationEmail && !isPrivate)) {
+        await mark("skipped", "Confirmation emails are turned off");
+        continue;
+      }
+      thanks = { form, isPrivate, reward: rewardByEmail ? { message: form.reward.message, code: form.reward.code } : null };
+    } else if (!s.enabled) {
+      await mark("skipped", "Sale emails are turned off");
       continue;
     }
     if (e.kind === "reminder" && !s.reminder) {
@@ -168,13 +187,15 @@ export async function processDueEmails(
       continue;
     }
 
-    const email = isThanks
+    const email = thanks
       ? confirmationEmail({
           projectName: p.name,
           firstName: e.toName?.split(/\s+/)[0] ?? null,
-          message: settings.form.thankYou,
+          message: thanks.form.thankYou,
           wallUrl: `${config.publicUrl}/w/${p.slug}`,
           unsubscribeUrl: `${config.publicUrl}/u/${e.id}`,
+          isPrivate: thanks.isPrivate,
+          reward: thanks.reward,
         })
       : testimonialRequestEmail({
       projectName: p.name,

@@ -109,19 +109,51 @@ ${p(hi)}${intro ? p(intro) : ""}${p(opts.message)}
 }
 
 /** Sent to someone right after they leave a testimonial (when the form asks for it). */
-export function confirmationEmail(opts: { projectName: string; firstName: string | null; message: string; wallUrl: string; unsubscribeUrl: string }) {
+export function confirmationEmail(opts: {
+  projectName: string;
+  firstName: string | null;
+  message: string;
+  wallUrl: string;
+  unsubscribeUrl: string;
+  /** Private feedback: only the team sees it, and it never goes on the wall. */
+  isPrivate?: boolean;
+  /** The form's thank-you for answering. */
+  reward?: { message: string; code: string } | null;
+}) {
   const hi = opts.firstName ? `Hi ${opts.firstName},` : "Hi,";
-  const subject = `Thank you from ${opts.projectName}`;
-  const body = "We got your testimonial. Once it's approved it goes on our wall, where other people can read it.";
-  const text = [hi, "", opts.message, "", body, "", `See the wall: ${opts.wallUrl}`, "", `— ${opts.projectName}`, "", `Don't want emails from us? ${opts.unsubscribeUrl}`].join("\n");
+  const subject = opts.reward ? `Your thank-you from ${opts.projectName}` : `Thank you from ${opts.projectName}`;
+  const message = opts.isPrivate ? "Thanks for telling us how it went." : opts.message;
+  const body = opts.isPrivate
+    ? "Only our team reads your feedback. It helps us get better."
+    : "We got your testimonial. Once it's approved it goes on our wall, where other people can read it.";
+  const reward = opts.reward;
+  const text = [
+    hi,
+    "",
+    message,
+    "",
+    ...(reward ? [`Your thank-you: ${reward.message}`, ...(reward.code ? [`Code: ${reward.code}`] : []), ""] : []),
+    body,
+    "",
+    ...(opts.isPrivate ? [] : [`See the wall: ${opts.wallUrl}`, ""]),
+    `— ${opts.projectName}`,
+    "",
+    `Don't want emails from us? ${opts.unsubscribeUrl}`,
+  ].join("\n");
   const p = (s: string) => `<p style="margin:0 0 16px">${escapeHtml(s).replace(/\n/g, "<br>")}</p>`;
+  const rewardHtml = reward
+    ? `<div style="margin:0 0 16px;padding:16px 18px;border-radius:14px;background:#FFE3DA">
+<p style="margin:0 0 ${reward.code ? "10px" : "0"};font-weight:600">Your thank-you: ${escapeHtml(reward.message)}</p>
+${reward.code ? `<p style="margin:0;font:600 20px/1.2 ui-monospace,Menlo,monospace;letter-spacing:.04em;padding:10px 14px;border:2px dashed #D9D0C4;border-radius:12px;background:#fff;text-align:center">${escapeHtml(reward.code)}</p>` : ""}
+</div>`
+    : "";
   const html = `<!doctype html><html><body style="margin:0;padding:24px;background:#F3EEE8;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#101614;line-height:1.5">
 <div style="max-width:520px;margin:0 auto;background:#fff;border:1px solid #E2DBD2;border-radius:20px;padding:28px">
-${p(hi)}${p(opts.message)}${p(body)}
-<p style="margin:24px 0"><a href="${escapeHtml(opts.wallUrl)}" style="display:inline-block;background:#1D2B4F;color:#fff;text-decoration:none;font-weight:600;padding:14px 24px;border-radius:999px">See the wall</a></p>
+${p(hi)}${p(message)}${rewardHtml}${p(body)}
+${opts.isPrivate ? "" : `<p style="margin:24px 0"><a href="${escapeHtml(opts.wallUrl)}" style="display:inline-block;background:#1D2B4F;color:#fff;text-decoration:none;font-weight:600;padding:14px 24px;border-radius:999px">See the wall</a></p>`}
 <p style="margin:0;color:#545B58">— ${escapeHtml(opts.projectName)}</p>
 </div>
-<p style="max-width:520px;margin:16px auto 0;font-size:12px;color:#545B58;text-align:center">You got this because you left a testimonial for ${escapeHtml(opts.projectName)}. <a href="${escapeHtml(opts.unsubscribeUrl)}" style="color:#545B58">Unsubscribe</a></p>
+<p style="max-width:520px;margin:16px auto 0;font-size:12px;color:#545B58;text-align:center">You got this because you ${opts.isPrivate ? "sent feedback to" : "left a testimonial for"} ${escapeHtml(opts.projectName)}. <a href="${escapeHtml(opts.unsubscribeUrl)}" style="color:#545B58">Unsubscribe</a></p>
 </body></html>`;
   return { subject, html, text };
 }

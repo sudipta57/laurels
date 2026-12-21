@@ -136,6 +136,8 @@ export const testimonial = sqliteTable(
     authorLinkedin: text("author_linkedin"),
     /** The extra form it came from (null: the project's main form). */
     formId: text("form_id"),
+    /** Given for a reward (a form's thank-you coupon, or marked by the owner). Shown with a label. */
+    rewarded: integer("rewarded", { mode: "boolean" }).notNull().default(false),
     /** Phrases from the text the owner marked to stand out on walls. JSON: string[] */
     highlights: text("highlights", { mode: "json" }).$type<string[]>().notNull().default(sql`'[]'`),
     createdAt: createdAt(),

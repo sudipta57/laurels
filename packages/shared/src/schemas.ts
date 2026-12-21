@@ -124,6 +124,21 @@ export const formSettingsSchema = z.object({
   paused: z.boolean().default(false),
   /** Email the customer a thank-you when they leave an email address. */
   confirmationEmail: z.boolean().default(false),
+  /**
+   * A thank-you for everyone who answers, private feedback included: rewarding only good
+   * reviews isn't allowed. Testimonials given for it are labelled wherever they're shown.
+   */
+  reward: z
+    .object({
+      enabled: z.boolean().default(false),
+      /** What they get, in a few words. */
+      message: z.string().trim().max(200).default("20% off your next order, as a thank-you."),
+      /** A coupon code to show with it. Empty when the message says it all. */
+      code: z.string().trim().max(60).default(""),
+      /** On the thank-you page, in an email (when they leave their address), or both. */
+      delivery: z.enum(["page", "email", "both"]).default("page"),
+    })
+    .default({ enabled: false, message: "20% off your next order, as a thank-you.", code: "", delivery: "page" }),
 });
 export type FormSettings = z.infer<typeof formSettingsSchema>;
 
@@ -324,6 +339,8 @@ export const updateTestimonialSchema = z.object({
   tags: z.array(z.string().trim().min(1).max(30)).max(10).optional(),
   /** Words from the text to make stand out. The server checks they are in the text. */
   highlights: z.array(z.string().min(1).max(300)).max(5).optional(),
+  /** Mark that the person got a reward for it (for testimonials collected elsewhere). */
+  rewarded: z.boolean().optional(),
 });
 
 /** A testimonial as it may be shown publicly (no email). */
@@ -343,6 +360,8 @@ export interface PublicTestimonial {
   highlights?: string[];
   /** The person's Gravatar, when the wall uses it and they added no photo. Shows blank if they have none. */
   gravatarUrl?: string | null;
+  /** Given for a reward (a coupon or gift). Walls say so wherever it's shown. */
+  rewarded?: boolean;
 }
 
 /* ---------- Imports ---------- */
