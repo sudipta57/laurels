@@ -3,10 +3,10 @@ import { BRAND, DEFAULT_ACCENT, faviconDataUrl, fontFaceCss, logoSvg, readableOn
 import { projectSettingsSchema } from "./schemas.ts";
 
 describe("brand", () => {
-  it("uses teal as the default accent for new projects", () => {
-    expect(DEFAULT_ACCENT).toBe(BRAND.teal);
+  it("uses navy as the default accent for new projects", () => {
+    expect(DEFAULT_ACCENT).toBe(BRAND.navy);
     const s = projectSettingsSchema.parse({});
-    expect(s.wall.accent).toBe(BRAND.teal);
+    expect(s.wall.accent).toBe(BRAND.navy);
   });
 
   it("points the font faces at the self-hosted files", () => {
@@ -26,7 +26,7 @@ describe("brand", () => {
 
 describe("readableOn", () => {
   it("picks white on dark colours and ink on light ones", () => {
-    expect(readableOn(BRAND.teal)).toBe("#ffffff");
+    expect(readableOn(BRAND.navy)).toBe("#ffffff");
     expect(readableOn("#000000")).toBe("#ffffff");
     expect(readableOn("#FFD400")).toBe(BRAND.ink);
     expect(readableOn(BRAND.coral)).toBe(BRAND.ink);

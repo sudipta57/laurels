@@ -1,7 +1,7 @@
 /**
  * Laurels brand tokens. One source for the public pages, the wall renderer,
  * emails and the dashboard (which mirrors them as CSS variables in styles.css).
- * Palette: Warm Ivory, Deep Teal Green and Coral Orange.
+ * Palette: Warm Ivory, Midnight Navy and Coral Orange.
  */
 export const BRAND = {
   ivory: "#F3EEE8",
@@ -9,9 +9,9 @@ export const BRAND = {
   sand: "#E9E2D8",
   line: "#E2DBD2",
   lineStrong: "#D9D0C4",
-  teal: "#17645F",
-  tealDark: "#0E3F3C",
-  tealSoft: "#D6E8E5",
+  navy: "#1D2B4F",
+  navyDark: "#121C36",
+  navySoft: "#DFE5F0",
   coral: "#FF6845",
   /** Coral deep enough to read as a graphic on ivory and white (stars). */
   star: "#F05A36",
@@ -24,7 +24,7 @@ export const BRAND = {
 } as const;
 
 /** Default accent for new walls and forms. */
-export const DEFAULT_ACCENT = BRAND.teal;
+export const DEFAULT_ACCENT = BRAND.navy;
 
 export const FONT_STACKS = {
   sans: `Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`,
@@ -42,12 +42,14 @@ export function fontFaceCss(base = "/assets/fonts"): string {
 /** The laurel mark as inline SVG. `bg` draws the rounded tile behind it. */
 export function logoSvg(opts: { size?: number; bg?: boolean; leaf?: string; tile?: string } = {}): string {
   const size = opts.size ?? 32;
-  const leaf = opts.leaf ?? (opts.bg === false ? BRAND.teal : BRAND.ivory);
-  const tile = opts.bg === false ? "" : `<rect width="64" height="64" rx="16" fill="${opts.tile ?? BRAND.teal}"/>`;
-  return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true" focusable="false">${tile}<path d="M22 46c-6-6-7-16-2-24M42 46c6-6 7-16 2-24" stroke="${leaf}" stroke-width="2.5" fill="none" stroke-linecap="round"/><ellipse cx="17" cy="38" rx="5" ry="2.6" transform="rotate(-50 17 38)" fill="${leaf}"/><ellipse cx="16" cy="29" rx="5" ry="2.6" transform="rotate(-75 16 29)" fill="${leaf}"/><ellipse cx="20" cy="21" rx="4.5" ry="2.4" transform="rotate(-110 20 21)" fill="${leaf}"/><ellipse cx="47" cy="38" rx="5" ry="2.6" transform="rotate(50 47 38)" fill="${leaf}"/><ellipse cx="48" cy="29" rx="5" ry="2.6" transform="rotate(75 48 29)" fill="${leaf}"/><ellipse cx="44" cy="21" rx="4.5" ry="2.4" transform="rotate(110 44 21)" fill="${leaf}"/><circle cx="32" cy="44" r="3.5" fill="${BRAND.coral}"/></svg>`;
+  const leaf = opts.leaf ?? (opts.bg === false ? BRAND.navy : BRAND.ivory);
+  const tile = opts.bg === false ? "" : `<rect width="64" height="64" rx="16" fill="${opts.tile ?? BRAND.navy}"/>`;
+  const leafAt = (cx: number, cy: number, r: number) => `<ellipse cx="${cx}" cy="${cy}" rx="7" ry="3.6" transform="rotate(${r} ${cx} ${cy})" fill="${leaf}"/>`;
+  const leaves = [leafAt(18, 40, -40), leafAt(14.5, 30, -70), leafAt(17, 20, -105), leafAt(46, 40, 40), leafAt(49.5, 30, 70), leafAt(47, 20, 105)].join("");
+  return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true" focusable="false">${tile}<path d="M27 49C17 44 13 33 20 17M37 49c10-5 14-16 7-32" stroke="${leaf}" stroke-width="3.4" fill="none" stroke-linecap="round"/>${leaves}<circle cx="32" cy="48" r="4.2" fill="${BRAND.coral}"/></svg>`;
 }
 
-/** Favicon as a data URL (the mark on its teal tile). */
+/** Favicon as a data URL (the mark on its navy tile). */
 export function faviconDataUrl(): string {
   return `data:image/svg+xml,${encodeURIComponent(logoSvg({ size: 64 }).replace('aria-hidden="true" focusable="false"', 'xmlns="http://www.w3.org/2000/svg"'))}`;
 }
