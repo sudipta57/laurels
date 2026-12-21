@@ -4,6 +4,8 @@ import { api, copy, navigate, type AppConfig, type InboxItem, type Project } fro
 import { AlertsCard } from "./AlertsCard.tsx";
 import { ImportPanel } from "./ImportPanel.tsx";
 import { SalesTab } from "./SalesTab.tsx";
+import { downloadBlob, renderShareCard } from "./shareCard.ts";
+import { slugify } from "./lib.ts";
 import { WallPreview } from "./WallPreview.tsx";
 
 type Tab = "inbox" | "wall" | "share" | "sales";
@@ -126,7 +128,7 @@ function InboxTab({ project }: { project: Project }) {
       ) : (
         <div className="inbox">
           {visible.map((t) => (
-            <InboxCard key={t.id} item={t} onUpdate={(p) => update(t, p)} onDelete={() => remove(t)} />
+            <InboxCard key={t.id} item={t} project={project} onUpdate={(p) => update(t, p)} onDelete={() => remove(t)} />
           ))}
         </div>
       )}
@@ -136,10 +138,12 @@ function InboxTab({ project }: { project: Project }) {
 
 function InboxCard({
   item,
+  project,
   onUpdate,
   onDelete,
 }: {
   item: InboxItem;
+  project: Project;
   onUpdate: (p: Partial<Pick<InboxItem, "status" | "favourite" | "tags">>) => void;
   onDelete: () => void;
 }) {
@@ -194,6 +198,20 @@ function InboxCard({
           onBlur={saveTags}
           onKeyDown={(e) => e.key === "Enter" && (e.currentTarget as HTMLInputElement).blur()}
         />
+        {item.status === "approved" && (
+          <button
+            className="btn ghost small"
+            title="Download a 1200×630 image to post on X or LinkedIn"
+            onClick={async () =>
+              downloadBlob(
+                await renderShareCard(item, { accent: project.settings.wall.accent, projectName: project.name, badge: true }),
+                `testimonial-${slugify(item.authorName) || "card"}.png`,
+              )
+            }
+          >
+            Image card
+          </button>
+        )}
         <button className="btn ghost small danger" onClick={onDelete}>Delete</button>
       </div>
     </article>
@@ -323,6 +341,10 @@ function ShareTab({ project, config, onSaved }: { project: Project; config: AppC
         <CopyField label="Embed on your site (any HTML, Framer, Webflow)" value={snippet} multiline />
         <CopyField label="Public wall page" value={`${base}/w/${project.slug}`} />
         <CopyField label="Embed link for Notion and iframes" value={`${base}/w/${project.slug}/embed`} />
+        <CopyField
+          label="GitHub README (Markdown image)"
+          value={`[![What people say about ${project.name}](${base}/w/${project.slug}/readme.svg)](${base}/w/${project.slug})`}
+        />
 
         <h2>3. Own it</h2>
         <p className="muted small">Download your approved testimonials. The HTML file works with no script, so search engines can read it.</p>
