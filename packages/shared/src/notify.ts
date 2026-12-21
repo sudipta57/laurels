@@ -74,7 +74,7 @@ export function discordPayload(a: AlertInput) {
         title: clip(`New testimonial for ${a.projectName}`, 250),
         description: clip(`${a.rating ? `${"★".repeat(a.rating)}\n` : ""}${a.text}`, 3500),
         url: a.inboxUrl,
-        color: 0xb7791f,
+        color: 0x1d2b4f,
         footer: { text: clip(byline(a), 200) },
       },
     ],

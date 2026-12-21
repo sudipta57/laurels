@@ -100,7 +100,7 @@ export function testimonialRequestEmail(opts: {
   const html = `<!doctype html><html><body style="margin:0;padding:24px;background:#faf8f4;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#1f2328;line-height:1.5">
 <div style="max-width:520px;margin:0 auto;background:#fff;border:1px solid #e6e3dc;border-radius:14px;padding:28px">
 ${p(hi)}${intro ? p(intro) : ""}${p(opts.message)}
-<p style="margin:24px 0"><a href="${escapeHtml(opts.link)}" style="display:inline-block;background:#b7791f;color:#fff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:10px">Share a few words</a></p>
+<p style="margin:24px 0"><a href="${escapeHtml(opts.link)}" style="display:inline-block;background:#1D2B4F;color:#fff;text-decoration:none;font-weight:600;padding:14px 24px;border-radius:999px">Share a few words</a></p>
 <p style="margin:0;color:#656d76">— ${escapeHtml(opts.projectName)}</p>
 </div>
 <p style="max-width:520px;margin:16px auto 0;font-size:12px;color:#656d76;text-align:center">You got this because you bought from ${escapeHtml(opts.projectName)}. <a href="${escapeHtml(opts.unsubscribeUrl)}" style="color:#656d76">Unsubscribe</a></p>
