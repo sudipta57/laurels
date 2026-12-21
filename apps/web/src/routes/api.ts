@@ -15,6 +15,7 @@ import { createKey, userFromBearer } from "../apikeys.ts";
 import type { Auth } from "../auth.ts";
 import type { Config } from "../config.ts";
 import { findOwnedProject, loadWall, projectSettings, toInboxItem, toPublic } from "../data.ts";
+import { loadStats } from "../stats.ts";
 import { importRoutes } from "./imports.ts";
 import { standaloneWallDocument } from "../views/export.ts";
 
@@ -245,6 +246,16 @@ export function apiRoutes(db: Database, auth: Auth, config: Config, extra?: Hono
 
   api.route("/", importRoutes(db));
   if (extra) api.route("/", extra);
+
+  /* ---------- Numbers ---------- */
+
+  /** Visits, responses and views per day, for the last 7, 30 or 90 days. */
+  api.get("/projects/:id/stats", async (c) => {
+    const p = await ownedProject(c.req.param("id"), c.get("user").id);
+    if (!p) return c.json({ error: "Not found" }, 404);
+    const days = [7, 30, 90].includes(Number(c.req.query("days"))) ? Number(c.req.query("days")) : 30;
+    return c.json(await loadStats(db, p.id, projectSettings(p), days));
+  });
 
   /* ---------- Static export ---------- */
 

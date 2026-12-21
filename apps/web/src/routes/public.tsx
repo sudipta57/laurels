@@ -8,6 +8,7 @@ import { sendAlerts } from "../alerts.ts";
 import type { Config } from "../config.ts";
 import { findProjectBySlug, formRatings, loadWall, projectSettings } from "../data.ts";
 import { createRateLimiter } from "../ratelimit.ts";
+import { bump, isCountable, type CountKind } from "../stats.ts";
 import type { Storage } from "../storage.ts";
 import { CollectPage, NotFoundPage, PausedPage, ThanksPage, type FormErrors, type FormValues } from "../views/collect.tsx";
 import { HomePage } from "../views/home.tsx";
@@ -69,6 +70,12 @@ export function publicRoutes(db: Database, config: Config, deps: PublicDeps) {
     return storage.publicUrl(key);
   }
 
+  /** Counts a visit in the background, so a slow write never slows the page. Bots and previews don't count. */
+  const count = (c: Context, projectId: string, kind: CountKind, target: string, evenBots = false) => {
+    if (!evenBots && !isCountable(c)) return;
+    deps.waitUntil(c, bump(db, projectId, kind, target).catch((err: unknown) => console.error("[laurels] count failed", err)));
+  };
+
   app.get("/", (c) => c.html(<HomePage />));
 
   /* ---------- Collection link ---------- */
@@ -95,6 +102,7 @@ export function publicRoutes(db: Database, config: Config, deps: PublicDeps) {
         if (sent.toName) values.authorName = sent.toName;
       }
     }
+    count(c, p.id, "form_view", found.id ?? "main");
     return c.html(<CollectPage name={p.name} slug={p.slug} formSlug={found.slug} form={f} accent={s.wall.accent} values={values} uploads={uploadsFor(f.askVideo)} />);
   };
 
@@ -161,6 +169,8 @@ export function publicRoutes(db: Database, config: Config, deps: PublicDeps) {
         .values({ id: crypto.randomUUID(), projectId: p.id, formId: found.id, source: "form", kind: "feedback", status: "pending", authorName, authorEmail: fb.data.fbEmail, text: fb.data.feedback, rating })
         .run();
       alert({ authorName, text: fb.data.feedback, private: true });
+      // Every saved response counts, whatever sent it, so the numbers match the inbox.
+      count(c, p.id, "form_response", found.id ?? "main", true);
       return thanks(true);
     }
 
@@ -239,6 +249,7 @@ export function publicRoutes(db: Database, config: Config, deps: PublicDeps) {
         .run();
     }
     alert({ authorName: data.authorName, text: data.text, private: isPrivate, authorRole: data.authorRole, authorCompany: data.authorCompany });
+    count(c, p.id, "form_response", found.id ?? "main", true);
     return thanks(isPrivate);
   };
 
@@ -302,6 +313,7 @@ export function publicRoutes(db: Database, config: Config, deps: PublicDeps) {
     const rich = wall.settings.richResults;
     const formSummary = rich.type === "off" ? null : await formRatings(db, p.id);
     const richData = formSummary && richResultsData(rich, p.name, formSummary);
+    count(c, p.id, "wall_view", "wall");
     const first = wall.testimonials[0]?.text ?? `Testimonials for ${p.name}.`;
     const description = first.length > 155 ? `${first.slice(0, 152)}…` : first;
     c.header("Cache-Control", "public, max-age=60");
@@ -325,6 +337,7 @@ export function publicRoutes(db: Database, config: Config, deps: PublicDeps) {
     const widget = widgetParam(c);
     const wall = p && widget !== false ? await loadWall(db, p, { badge: config.badge, widget, wallUrl: wallUrl(p.slug) }) : null;
     if (!p || !wall) return c.html(<NotFoundPage />, 404);
+    count(c, p.id, "embed_view", widget || "wall");
     c.header("Cache-Control", "public, max-age=60");
     return c.html(<EmbedPage name={p.name} html={wall.html} css={wall.css} />);
   });
@@ -350,6 +363,8 @@ export function publicRoutes(db: Database, config: Config, deps: PublicDeps) {
     const float = c.req.query("float") === "1";
     const wall = p && widget !== false ? await loadWall(db, p, { badge: config.badge, widget, float, wallUrl: wallUrl(p.slug) }) : null;
     if (!p || !wall) return c.json({ error: "Not found" }, 404);
+    // The embed script asks with float=1: that's a view on a customer's site. Other API use isn't.
+    if (float) count(c, p.id, "embed_view", widget || "wall");
     c.header("Cache-Control", "public, max-age=60");
     return c.json({
       name: p.name,
