@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ANONYMOUS_NAME, formSettingsSchema, isSafeMediaUrl, isVideoFileUrl, type TestimonialStatus, type Widget } from "@laurels/shared";
+import { formSettingsSchema, isSafeMediaUrl, isVideoFileUrl, type TestimonialStatus, type Widget } from "@laurels/shared";
 import { api, can, navigate, type AppConfig, type InboxItem, type Project } from "./lib.ts";
 import { AlertsCard } from "./AlertsCard.tsx";
 import { WebhooksCard } from "./WebhooksCard.tsx";
@@ -7,8 +7,7 @@ import { CopyField } from "./CopyField.tsx";
 import { FormEditor } from "./FormEditor.tsx";
 import { ImportPanel } from "./ImportPanel.tsx";
 import { SalesTab } from "./SalesTab.tsx";
-import { downloadBlob, renderShareCard } from "./shareCard.ts";
-import { slugify } from "./lib.ts";
+import { SharePanel } from "./SharePanel.tsx";
 import { NumbersTab } from "./NumbersTab.tsx";
 import { TeamTab } from "./TeamTab.tsx";
 import { RichResultsCard } from "./RichResultsCard.tsx";
@@ -40,7 +39,7 @@ export function ProjectPage({ id, tab, config }: { id: string; tab: Tab; config:
           </a>
         </div>
       </div>
-      {tab === "inbox" && <InboxTab project={project} />}
+      {tab === "inbox" && <InboxTab project={project} publicUrl={config.publicUrl} />}
       {tab === "numbers" && <NumbersTab project={project} />}
       {tab === "wall" && <WallTab project={project} config={config} onSaved={setProject} />}
       {tab === "share" && <ShareTab project={project} config={config} onSaved={setProject} />}
@@ -69,7 +68,7 @@ const FILTERS: { key: InboxFilter; label: string }[] = [
   { key: "all", label: "All" },
 ];
 
-function InboxTab({ project }: { project: Project }) {
+function InboxTab({ project, publicUrl }: { project: Project; publicUrl: string }) {
   const [items, setItems] = useState<InboxItem[] | null>(null);
   const [filter, setFilter] = useState<InboxFilter>("pending");
   const [error, setError] = useState<string | null>(null);
@@ -144,7 +143,7 @@ function InboxTab({ project }: { project: Project }) {
       ) : (
         <div className="inbox">
           {visible.map((t) => (
-            <InboxCard key={t.id} item={t} project={project} onUpdate={(p) => update(t, p)} onDelete={() => remove(t)} />
+            <InboxCard key={t.id} item={t} project={project} publicUrl={publicUrl} onUpdate={(p) => update(t, p)} onDelete={() => remove(t)} />
           ))}
         </div>
       )}
@@ -155,16 +154,19 @@ function InboxTab({ project }: { project: Project }) {
 function InboxCard({
   item,
   project,
+  publicUrl,
   onUpdate,
   onDelete,
 }: {
   item: InboxItem;
   project: Project;
+  publicUrl: string;
   onUpdate: (p: Partial<Pick<InboxItem, "status" | "favourite" | "tags" | "highlights" | "rewarded">>) => void;
   onDelete: () => void;
 }) {
   const [tags, setTags] = useState(item.tags.join(", "));
   const [hint, setHint] = useState<string | null>(null);
+  const [sharing, setSharing] = useState(false);
   const quoteRef = useRef<HTMLParagraphElement>(null);
   const highlights = item.highlights ?? [];
 
@@ -192,6 +194,13 @@ function InboxCard({
     if (next.join(",") !== item.tags.join(",")) onUpdate({ tags: next });
     setTags(next.join(", "));
   }
+
+  // Approved testimonials can be shared on their own, by anyone on the team.
+  const shareButton = item.status === "approved" && item.kind !== "feedback" && (
+    <button className={`btn ghost small ${sharing ? "fav" : ""}`} aria-expanded={sharing} onClick={() => setSharing(!sharing)}>
+      Share
+    </button>
+  );
 
   return (
     <article className={`card inbox-card status-${item.status}`}>
@@ -295,26 +304,11 @@ function InboxCard({
           onBlur={saveTags}
           onKeyDown={(e) => e.key === "Enter" && (e.currentTarget as HTMLInputElement).blur()}
         />
-        {item.status === "approved" && (
-          <button
-            className="btn ghost small"
-            title="Download a 1200×630 image to post on X or LinkedIn"
-            onClick={async () =>
-              downloadBlob(
-                await renderShareCard(
-                  // Anonymous testimonials never show the person's name or photo, on cards either.
-                  item.anonymous ? { ...item, authorName: ANONYMOUS_NAME, authorCompany: null, authorAvatarUrl: null } : item,
-                  { accent: project.settings.wall.accent, projectName: project.name, badge: true },
-                ),
-                `testimonial-${(!item.anonymous && slugify(item.authorName)) || "card"}.png`,
-              )
-            }
-          >
-            Image card
-          </button>
-        )}
+        {shareButton}
         <button className="btn ghost small danger" onClick={onDelete}>Delete</button>
       </div>}
+      {!can(project, "editor") && shareButton && <div className="inbox-actions">{shareButton}</div>}
+      {sharing && shareButton && <SharePanel item={item} project={project} publicUrl={publicUrl} />}
     </article>
   );
 }
