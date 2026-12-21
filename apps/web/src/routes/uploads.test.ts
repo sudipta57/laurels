@@ -17,7 +17,9 @@ describe("uploads", () => {
     const t = makeTestApp();
     const p = await t.createProject(await t.signUp());
     expect((await t.req(`/c/${p.slug}/uploads`, { json: { kind: "photo", contentType: "image/jpeg", size: 10 } })).status).toBe(404);
-    expect(await (await t.req(`/c/${p.slug}`)).text()).not.toContain("collect.js");
+    const html = await (await t.req(`/c/${p.slug}`)).text();
+    expect(html).not.toContain('id="recorder"');
+    expect(html).not.toContain('id="photo-field"');
   });
 
   it("show the recorder and photo picker when storage is on", async () => {
@@ -66,5 +68,38 @@ describe("uploads", () => {
     const bigKey = `${p.id}/video/0d6f6c1e-4c2b-4f7a-9a59-6a2e2f8f3c11.webm`;
     fake.put(bigKey, 40 * 1024 * 1024, "video/webm");
     expect((await t.req(`/c/${p.slug}`, { form: { ...form, videoKey: bigKey } })).status).toBe(400);
+  });
+});
+
+describe("collection form steps", () => {
+  it("renders rating, story and about-you steps that all work without JavaScript", async () => {
+    const t = makeTestApp();
+    const p = await t.createProject(await t.signUp());
+    const html = await (await t.req(`/c/${p.slug}`)).text();
+    expect(html.match(/class="step"/g)).toHaveLength(3);
+    expect(html).toContain("How was your experience with");
+    expect(html).toContain('id="send"');
+    expect(html).toContain("/assets/collect.js");
+    // Continue buttons stay hidden until the script turns steps on.
+    expect(html).toMatch(/<div class="step-nav" hidden(="")?>/);
+  });
+
+  it("drops the rating step when ratings are off", async () => {
+    const t = makeTestApp();
+    const cookie = await t.signUp();
+    const p = await t.createProject(cookie);
+    const res = await t.req(`/api/projects/${p.id}`, { method: "PATCH", json: { settings: { form: { askRating: false } } }, cookie });
+    expect(res.status).toBe(200);
+    const html = await (await t.req(`/c/${p.slug}`)).text();
+    expect(html.match(/class="step"/g)).toHaveLength(2);
+    expect(html).not.toContain('name="rating"');
+  });
+
+  it("thanks people with share links to the wall", async () => {
+    const t = makeTestApp();
+    const p = await t.createProject(await t.signUp());
+    const html = await (await t.req(`/c/${p.slug}/thanks`)).text();
+    expect(html).toContain("https://x.com/intent/post?text=");
+    expect(html).toContain(encodeURIComponent(`/w/${p.slug}`));
   });
 });

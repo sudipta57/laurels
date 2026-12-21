@@ -1,8 +1,70 @@
-import { MAX_VIDEO_SECONDS, type FormSettings } from "@laurels/shared";
+import { MAX_VIDEO_SECONDS, logoSvg, type FormSettings } from "@laurels/shared";
+import { raw } from "hono/html";
 import { Layout } from "./layout.tsx";
 
 export type FormValues = Partial<Record<string, string>>;
 export type FormErrors = Partial<Record<string, string>>;
+
+const COLLECT_CSS = `
+.collect{max-width:560px;margin:0 auto;padding:28px 20px 48px;min-height:100vh;display:flex;flex-direction:column}
+.c-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.c-proj{display:flex;align-items:center;gap:10px;font-weight:600;min-width:0}
+.c-proj span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.c-mark{width:40px;height:40px;flex:none;border-radius:12px;background:var(--accent);color:var(--accent-ink);display:flex;align-items:center;justify-content:center;font-family:var(--display);font-weight:800;font-size:1.15rem}
+.c-count{font-size:.85rem;color:var(--muted);white-space:nowrap}
+.progress{height:6px;border-radius:99px;background:var(--line);overflow:hidden;margin-bottom:32px}
+.progress span{display:block;height:100%;width:0;border-radius:99px;background:var(--accent);transition:width .3s ease}
+.step{display:flex;flex-direction:column;gap:4px;margin-bottom:40px}
+.stepped .step{margin-bottom:0}
+.stepped .step:not(.current){display:none}
+.step h1,.step h2{font-size:clamp(1.8rem,6vw,2.4rem);font-weight:800;letter-spacing:-.03em;margin:0 0 8px;outline:none}
+.step .lead{margin:0 0 22px}
+.step-nav{display:flex;gap:10px;margin-top:12px;align-items:center}
+.step-nav .grow{flex:1}
+.back{width:52px;height:52px;flex:none;border-radius:50%;border:1.5px solid var(--line-strong);background:transparent;color:var(--text);font-size:1.2rem;cursor:pointer}
+.back:hover{background:rgba(16,22,20,.05)}
+.modes{display:flex;background:var(--line);border-radius:999px;padding:4px;margin:0 0 18px}
+.modes button{flex:1;min-height:44px;border:0;border-radius:999px;background:transparent;color:var(--text);font:inherit;font-weight:600;cursor:pointer}
+.modes button[aria-pressed=true]{background:var(--text);color:#fff}
+.recorder{margin:0 0 18px}
+.rec-stage{position:relative;border-radius:24px;background:var(--text);overflow:hidden;aspect-ratio:4/3;display:flex;align-items:center;justify-content:center}
+.rec-stage video{width:100%;height:100%;object-fit:cover;background:var(--text)}
+.rec-empty{color:#C9CFCC;text-align:center;padding:24px;font-size:.95rem}
+.rec-badge{position:absolute;top:14px;left:14px;padding:4px 12px;border-radius:99px;background:var(--coral);color:var(--text);font-size:.85rem;font-weight:700}
+.rec-controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.rec-live{color:var(--danger);font-weight:600}
+.tips{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:14px 16px;font-size:.9rem;color:var(--body);margin:0 0 18px}
+.tips b{color:var(--accent)}
+.photo-pick{display:flex;align-items:center;gap:14px}
+.photo-pick .avatar{width:56px;height:56px;border-radius:50%;background:var(--line);display:flex;align-items:center;justify-content:center;color:var(--muted);flex:none;overflow:hidden}
+.photo-pick .avatar img{width:100%;height:100%;object-fit:cover}
+.photo-pick input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+.photo-pick label.btn{margin:0;min-height:44px;padding:0 18px;font-weight:600}
+.consent{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.c-foot{margin-top:auto;padding-top:32px;text-align:center;font-size:.8rem;color:var(--muted)}
+.c-foot a{color:inherit;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.c-foot a:hover{color:var(--text)}
+`;
+
+function ProjectMark(props: { name: string }) {
+  const letter = props.name.trim().charAt(0).toUpperCase() || "•";
+  return (
+    <div class="c-proj">
+      <span class="c-mark" aria-hidden="true">{letter}</span>
+      <span>{props.name}</span>
+    </div>
+  );
+}
+
+function PoweredBy() {
+  return (
+    <p class="c-foot">
+      <a href="https://laurels.dev" rel="noopener">
+        {raw(logoSvg({ size: 16 }))} Collect testimonials with Laurels
+      </a>
+    </p>
+  );
+}
 
 export function CollectPage(props: {
   name: string;
@@ -18,16 +80,23 @@ export function CollectPage(props: {
   const e = props.errors ?? {};
   const hasErrors = Object.keys(e).length > 0;
   const err = (k: string) => (e[k] ? <div class="error" id={`${k}-error`}>{e[k]}</div> : null);
+  const steps = props.form.askRating ? 3 : 2;
+  const n = (i: number) => (props.form.askRating ? i : i - 1);
 
   return (
-    <Layout title={`${props.form.heading} · ${props.name}`} accent={props.accent} noindex>
-      <main class="page narrow">
-        <h1>{props.form.heading}</h1>
-        <p class="lead">
-          for <strong>{props.name}</strong>. {props.form.prompt}
-        </p>
+    <Layout title={`${props.form.heading} · ${props.name}`} accent={props.accent} extraCss={COLLECT_CSS} noindex>
+      <main class="collect">
+        <div class="c-head">
+          <ProjectMark name={props.name} />
+          <span class="c-count" id="step-count" aria-live="polite" hidden>
+            Step 1 of {steps}
+          </span>
+        </div>
+        <div class="progress" id="progress" hidden>
+          <span></span>
+        </div>
+
         <form
-          class="card"
           id="collect"
           method="post"
           action={`/c/${props.slug}`}
@@ -38,111 +107,177 @@ export function CollectPage(props: {
           {hasErrors && <div class="alert" role="alert">Please check the highlighted fields.</div>}
 
           {props.form.askRating && (
+            <section class="step" data-step="1" aria-labelledby="s1-title">
+              <h1 id="s1-title" tabindex={-1}>How was your experience with {props.name}?</h1>
+              <p class="lead">On a scale of 1 to 5. This one's optional.</p>
+              <div class="field">
+                <div class="stars" role="radiogroup" aria-labelledby="s1-title">
+                  {[5, 4, 3, 2, 1].map((r) => (
+                    <>
+                      <input type="radio" id={`r${r}`} name="rating" value={String(r)} checked={v.rating === String(r)} />
+                      <label for={`r${r}`} title={`${r} star${r > 1 ? "s" : ""}`} aria-label={`${r} star${r > 1 ? "s" : ""}`}>★</label>
+                    </>
+                  ))}
+                </div>
+              </div>
+              <div class="step-nav" hidden>
+                <button type="button" class="btn big grow" data-next>Continue</button>
+              </div>
+            </section>
+          )}
+
+          <section class="step" data-step={String(n(2))} aria-labelledby="s2-title">
+            {props.form.askRating ? (
+              <h2 id="s2-title" tabindex={-1}>{props.form.heading}</h2>
+            ) : (
+              <h1 id="s2-title" tabindex={-1}>{props.form.heading}</h1>
+            )}
+            <p class="lead">{props.form.prompt}</p>
+
+            {uploads.video && (
+              <div class="modes" id="modes" role="group" aria-label="How do you want to answer?" hidden>
+                <button type="button" aria-pressed="true" data-mode="write">Write it</button>
+                <button type="button" aria-pressed="false" data-mode="video">● Record a video</button>
+              </div>
+            )}
+
+            {uploads.video && (
+              <div class="recorder" id="recorder" hidden>
+                <div class="rec-stage">
+                  <video id="rec-preview" playsinline muted hidden></video>
+                  <p class="rec-empty" id="rec-empty">Up to {MAX_VIDEO_SECONDS} seconds. Your camera turns on when you press record.</p>
+                  <span class="rec-badge" id="rec-badge" hidden></span>
+                </div>
+                <div class="rec-controls">
+                  <button type="button" class="btn" id="rec-start">● Start recording</button>
+                  <button type="button" class="btn coral" id="rec-stop" hidden>■ Stop</button>
+                  <button type="button" class="btn outline" id="rec-redo" hidden>Record again</button>
+                  <span class="hint" id="rec-status" aria-live="polite">{v.videoKey ? "Video attached ✓" : ""}</span>
+                </div>
+                <input type="hidden" name="videoKey" id="videoKey" value={v.videoKey ?? ""} />
+              </div>
+            )}
+
             <div class="field">
-              <label id="rating-label">Rating <span class="hint">(optional)</span></label>
-              <div class="stars" role="radiogroup" aria-labelledby="rating-label">
-                {[5, 4, 3, 2, 1].map((n) => (
-                  <>
-                    <input type="radio" id={`r${n}`} name="rating" value={String(n)} checked={v.rating === String(n)} />
-                    <label for={`r${n}`} title={`${n} star${n > 1 ? "s" : ""}`} aria-label={`${n} star${n > 1 ? "s" : ""}`}>★</label>
-                  </>
-                ))}
+              <label for="text" id="text-label">Your testimonial</label>
+              <textarea id="text" name="text" required maxlength={2000} aria-describedby="text-error" placeholder="What was it like before? What changed?">{v.text ?? ""}</textarea>
+              {err("text")}
+            </div>
+
+            {props.form.askVideo && (
+              <div class="field" id="link-field">
+                <label for="videoUrl">{uploads.video ? "Or paste a video link" : "Video link"} <span class="hint">(optional, YouTube or Loom)</span></label>
+                <input type="url" id="videoUrl" name="videoUrl" value={v.videoUrl ?? ""} placeholder="https://www.loom.com/share/…" />
+                {err("videoUrl")}
+              </div>
+            )}
+
+            <p class="tips"><b>Tip:</b> name one thing you couldn't do before, or a result you can point to. Short is fine.</p>
+
+            <div class="step-nav" hidden>
+              {props.form.askRating && <button type="button" class="back" data-back aria-label="Back">←</button>}
+              <button type="button" class="btn big grow" data-next>Continue</button>
+            </div>
+          </section>
+
+          <section class="step" data-step={String(n(3))} aria-labelledby="s3-title">
+            <h2 id="s3-title" tabindex={-1}>A little about you</h2>
+            <p class="lead">So people know who's talking. Your email stays private.</p>
+
+            <div class="row">
+              <div class="field">
+                <label for="authorName">Your name</label>
+                <input type="text" id="authorName" name="authorName" required maxlength={80} value={v.authorName ?? ""} autocomplete="name" aria-describedby="authorName-error" />
+                {err("authorName")}
+              </div>
+              <div class="field">
+                <label for="authorEmail">Email <span class="hint">(private)</span></label>
+                <input type="email" id="authorEmail" name="authorEmail" maxlength={200} value={v.authorEmail ?? ""} autocomplete="email" aria-describedby="authorEmail-error" />
+                {err("authorEmail")}
               </div>
             </div>
-          )}
 
-          <div class="field">
-            <label for="text">Your testimonial</label>
-            <textarea id="text" name="text" required maxlength={2000} aria-describedby="text-error">{v.text ?? ""}</textarea>
-            {err("text")}
-          </div>
-
-          {uploads.video && (
-            <div class="field recorder" id="recorder" hidden>
-              <label>Video <span class="hint">(optional, up to {MAX_VIDEO_SECONDS} seconds)</span></label>
-              <video id="rec-preview" playsinline muted hidden></video>
-              <div class="rec-controls">
-                <button type="button" class="btn secondary" id="rec-start">● Record a video</button>
-                <button type="button" class="btn secondary" id="rec-stop" hidden>■ Stop</button>
-                <button type="button" class="btn secondary" id="rec-redo" hidden>Record again</button>
-                <span class="hint" id="rec-status" aria-live="polite">
-                  {v.videoKey ? "Video attached ✓" : ""}
-                </span>
+            <div class="row">
+              <div class="field">
+                <label for="authorRole">Role <span class="hint">(optional)</span></label>
+                <input type="text" id="authorRole" name="authorRole" maxlength={80} value={v.authorRole ?? ""} placeholder="Founder" autocomplete="organization-title" />
               </div>
-              <input type="hidden" name="videoKey" id="videoKey" value={v.videoKey ?? ""} />
+              <div class="field">
+                <label for="authorCompany">Company <span class="hint">(optional)</span></label>
+                <input type="text" id="authorCompany" name="authorCompany" maxlength={80} value={v.authorCompany ?? ""} autocomplete="organization" />
+              </div>
             </div>
-          )}
 
-          {props.form.askVideo && (
-            <div class="field">
-              <label for="videoUrl">{uploads.video ? "Or paste a video link" : "Video link"} <span class="hint">(optional, YouTube or Loom)</span></label>
-              <input type="url" id="videoUrl" name="videoUrl" value={v.videoUrl ?? ""} placeholder="https://www.loom.com/share/…" />
-              {err("videoUrl")}
-            </div>
-          )}
+            {uploads.photo && (
+              <div class="field" id="photo-field" hidden>
+                <span class="sr" id="photo-label">Your photo</span>
+                <div class="photo-pick">
+                  <span class="avatar" id="photo-preview" aria-hidden="true">☺</span>
+                  <input type="file" id="photo" accept="image/jpeg,image/png,image/webp" aria-labelledby="photo-label" />
+                  <label class="btn outline" for="photo">Add your photo</label>
+                  <span class="hint" id="photo-status" aria-live="polite">{v.photoKey ? "Photo attached ✓" : "Optional"}</span>
+                </div>
+                <input type="hidden" name="photoKey" id="photoKey" value={v.photoKey ?? ""} />
+              </div>
+            )}
 
-          <div class="row">
-            <div class="field">
-              <label for="authorName">Your name</label>
-              <input type="text" id="authorName" name="authorName" required maxlength={80} value={v.authorName ?? ""} autocomplete="name" />
-              {err("authorName")}
+            <div class="hp" aria-hidden="true">
+              <label for="website">Leave this empty</label>
+              <input type="text" id="website" name="website" tabindex={-1} autocomplete="off" />
             </div>
-            <div class="field">
-              <label for="authorEmail">Email <span class="hint">(private)</span></label>
-              <input type="email" id="authorEmail" name="authorEmail" maxlength={200} value={v.authorEmail ?? ""} autocomplete="email" />
-              {err("authorEmail")}
-            </div>
-          </div>
-          {uploads.photo && (
-            <div class="field" id="photo-field" hidden>
-              <label for="photo">Your photo <span class="hint">(optional)</span></label>
-              <input type="file" id="photo" accept="image/jpeg,image/png,image/webp" />
-              <span class="hint" id="photo-status" aria-live="polite">{v.photoKey ? "Photo attached ✓" : ""}</span>
-              <input type="hidden" name="photoKey" id="photoKey" value={v.photoKey ?? ""} />
-            </div>
-          )}
 
-          <div class="row">
-            <div class="field">
-              <label for="authorRole">Role <span class="hint">(optional)</span></label>
-              <input type="text" id="authorRole" name="authorRole" maxlength={80} value={v.authorRole ?? ""} placeholder="Founder" />
+            <div class="field consent">
+              <label class="check">
+                <input type="checkbox" name="consent" value="true" checked={v.consent === "true"} aria-describedby="consent-error" />
+                <span>{props.name} may share my testimonial, name, role and company publicly.</span>
+              </label>
+              {err("consent")}
             </div>
-            <div class="field">
-              <label for="authorCompany">Company <span class="hint">(optional)</span></label>
-              <input type="text" id="authorCompany" name="authorCompany" maxlength={80} value={v.authorCompany ?? ""} autocomplete="organization" />
+
+            <div class="step-nav">
+              <button type="button" class="back" data-back aria-label="Back" hidden>←</button>
+              <button class="btn big grow" type="submit" id="send">Send testimonial</button>
             </div>
-          </div>
-
-          <div class="hp" aria-hidden="true">
-            <label for="website">Leave this empty</label>
-            <input type="text" id="website" name="website" tabindex={-1} autocomplete="off" />
-          </div>
-
-          <div class="field">
-            <label class="check">
-              <input type="checkbox" name="consent" value="true" checked={v.consent === "true"} />
-              <span>{props.name} may share my testimonial, name, role and company publicly. My email stays private.</span>
-            </label>
-            {err("consent")}
-          </div>
-
-          <button class="btn" type="submit" id="send">Send testimonial</button>
+          </section>
         </form>
-        {(uploads.photo || uploads.video) && <script src="/assets/collect.js" defer></script>}
-        <p class="foot">Powered by <a href="https://laurels.dev" rel="noopener">Laurels</a></p>
+        <script src="/assets/collect.js" defer></script>
+        <PoweredBy />
       </main>
     </Layout>
   );
 }
 
-export function ThanksPage(props: { name: string; slug: string; message: string; accent: string }) {
+const THANKS_CSS = `
+body{background:var(--accent);color:var(--accent-ink)}
+.thanks{max-width:560px;margin:0 auto;padding:64px 24px 40px;min-height:100vh;display:flex;flex-direction:column;gap:20px}
+.thanks h1{font-size:clamp(2.4rem,8vw,3.4rem);margin:0}
+.thanks p{margin:0;font-size:1.1rem;opacity:.9}
+.share{margin-top:24px;display:flex;flex-direction:column;gap:10px}
+.share .label{font-size:.9rem;opacity:.8}
+.share .btn{background:var(--accent-ink);color:var(--accent)}
+.share .btn:hover{color:var(--accent)}
+.share .btn.outline{background:transparent;color:var(--accent-ink);border-color:currentColor}
+.share .btn.outline:hover{background:rgba(255,255,255,.08);color:var(--accent-ink)}
+.thanks .c-foot{color:inherit;opacity:.75}
+`;
+
+export function ThanksPage(props: { name: string; slug: string; message: string; accent: string; wallUrl: string }) {
+  const text = `I just shared how ${props.name} helped me. See what others say:`;
+  const x = `https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(props.wallUrl)}`;
+  const li = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(props.wallUrl)}`;
   return (
-    <Layout title={`Thank you · ${props.name}`} accent={props.accent} noindex>
-      <main class="page narrow" style="text-align:center;padding-top:96px">
-        <div style="font-size:48px" aria-hidden="true">🌿</div>
+    <Layout title={`Thank you · ${props.name}`} accent={props.accent} extraCss={COLLECT_CSS + THANKS_CSS} noindex>
+      <main class="thanks">
+        <div>{raw(logoSvg({ size: 88, bg: false, leaf: "currentColor" }))}</div>
         <h1>{props.message}</h1>
-        <p class="lead">{props.name} will review it soon.</p>
-        <p><a href={`/w/${props.slug}`}>See what others said</a></p>
+        <p>{props.name} will read it soon. It goes on their wall once they approve it.</p>
+        <div class="share">
+          <span class="label">Tell others about {props.name}</span>
+          <a class="btn big" href={x} target="_blank" rel="noopener">Post on X</a>
+          <a class="btn big outline" href={li} target="_blank" rel="noopener">Share on LinkedIn</a>
+          <a class="btn big outline" href={`/w/${props.slug}`}>See what others said</a>
+        </div>
+        <PoweredBy />
       </main>
     </Layout>
   );
@@ -152,6 +287,7 @@ export function NotFoundPage() {
   return (
     <Layout title="Not found · Laurels" noindex>
       <main class="page narrow" style="text-align:center;padding-top:96px">
+        <div>{raw(logoSvg({ size: 64 }))}</div>
         <h1>Nothing here</h1>
         <p class="lead">This link doesn't exist, or it was removed.</p>
       </main>

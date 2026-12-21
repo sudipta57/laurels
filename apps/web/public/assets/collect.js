@@ -1,5 +1,6 @@
-// Laurels collection page: record a video and pick a photo, upload them straight
-// to storage, then submit the form. Without this script the form still works.
+// Laurels collection page: one step at a time, video recording and photo
+// picking with direct uploads to storage. Without this script every step shows
+// at once and the form still works.
 (() => {
   "use strict";
   const form = document.getElementById("collect");
@@ -7,9 +8,68 @@
   const uploadsUrl = form.dataset.uploads;
   const maxSeconds = Number(form.dataset.maxSeconds || 90);
   const $ = (id) => document.getElementById(id);
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   let videoBlob = null;
   let photoBlob = null;
+
+  /* ---------- Steps ---------- */
+
+  const steps = [...form.querySelectorAll(".step")];
+  const count = $("step-count");
+  const bar = $("progress");
+  let current = 0;
+
+  function show(i, focus) {
+    current = Math.max(0, Math.min(steps.length - 1, i));
+    steps.forEach((s, n) => s.classList.toggle("current", n === current));
+    if (count) count.textContent = `Step ${current + 1} of ${steps.length}`;
+    if (bar) bar.firstElementChild.style.width = `${((current + 1) / steps.length) * 100}%`;
+    if (focus) {
+      window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
+      steps[current].querySelector("h1,h2")?.focus({ preventScroll: true });
+    }
+  }
+
+  /** Checks the required fields of one step; shows the browser's message on the first bad one. */
+  function stepValid(i) {
+    for (const el of steps[i].querySelectorAll("input[required],textarea[required]")) {
+      if (!el.value.trim()) {
+        el.setCustomValidity(el.id === "text" ? "Please write a few words." : "Please fill this in.");
+        el.reportValidity();
+        el.addEventListener("input", () => el.setCustomValidity(""), { once: true });
+        return false;
+      }
+    }
+    return true;
+  }
+
+  if (steps.length > 1) {
+    form.classList.add("stepped");
+    count && (count.hidden = false);
+    bar && (bar.hidden = false);
+    form.querySelectorAll(".step-nav[hidden], [data-back][hidden]").forEach((el) => (el.hidden = false));
+    form.addEventListener("click", (e) => {
+      const t = e.target.closest("[data-next],[data-back]");
+      if (!t) return;
+      if (t.hasAttribute("data-back")) return show(current - 1, true);
+      if (stepValid(current)) show(current + 1, true);
+    });
+    // Enter in a field moves on instead of sending early.
+    form.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && current < steps.length - 1 && e.target.tagName === "INPUT" && e.target.type !== "radio") {
+        e.preventDefault();
+        if (stepValid(current)) show(current + 1, true);
+      }
+    });
+    // Picking a rating moves on by itself.
+    form.querySelectorAll('input[name="rating"]').forEach((r) =>
+      r.addEventListener("change", () => setTimeout(() => current === 0 && show(1, true), reduceMotion ? 0 : 280)),
+    );
+    // After a server-side error, open the first step that has one.
+    const firstError = steps.findIndex((s) => s.querySelector(".error"));
+    show(firstError >= 0 ? firstError : 0, false);
+  }
 
   /* ---------- Upload helper ---------- */
 
@@ -33,8 +93,25 @@
   const recorder = $("recorder");
   const canRecord = recorder && navigator.mediaDevices?.getUserMedia && window.MediaRecorder;
   if (canRecord) {
-    recorder.hidden = false;
+    const modes = $("modes");
+    const textLabel = $("text-label");
+    const setMode = (mode) => {
+      recorder.hidden = mode !== "video";
+      modes?.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === mode)));
+      if (textLabel) textLabel.textContent = mode === "video" ? "A line or two to go with your video" : "Your testimonial";
+    };
+    if (modes) {
+      modes.hidden = false;
+      modes.addEventListener("click", (e) => {
+        const b = e.target.closest("button[data-mode]");
+        if (b) setMode(b.dataset.mode);
+      });
+    }
+    setMode(modes && !$("videoKey").value ? "write" : "video");
+
     const preview = $("rec-preview");
+    const empty = $("rec-empty");
+    const badge = $("rec-badge");
     const start = $("rec-start");
     const stop = $("rec-stop");
     const redo = $("rec-redo");
@@ -42,6 +119,7 @@
     const keyInput = $("videoKey");
     const types = ["video/mp4;codecs=avc1,mp4a", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"];
     const mimeType = types.find((t) => MediaRecorder.isTypeSupported(t)) || "";
+    const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
     let stream = null;
     let rec = null;
     let timer = null;
@@ -74,11 +152,13 @@
         preview.src = URL.createObjectURL(videoBlob);
         preview.muted = false;
         preview.controls = true;
+        badge.hidden = true;
         stop.hidden = true;
         redo.hidden = false;
         status.className = "hint";
         status.textContent = "Video ready ✓ It uploads when you send.";
       };
+      empty.hidden = true;
       preview.hidden = false;
       preview.controls = false;
       preview.muted = true;
@@ -88,13 +168,15 @@
       start.hidden = true;
       redo.hidden = true;
       stop.hidden = false;
-      let left = maxSeconds;
+      let used = 0;
+      badge.hidden = false;
+      badge.textContent = `● ${clock(0)} / ${clock(maxSeconds)}`;
       status.className = "rec-live";
-      status.textContent = `Recording… ${left}s left`;
+      status.textContent = "Recording…";
       timer = setInterval(() => {
-        left -= 1;
-        status.textContent = `Recording… ${left}s left`;
-        if (left <= 0) rec.state === "recording" && rec.stop();
+        used += 1;
+        badge.textContent = `● ${clock(used)} / ${clock(maxSeconds)}`;
+        if (used >= maxSeconds) rec.state === "recording" && rec.stop();
       }, 1000);
     });
 
@@ -117,7 +199,7 @@
       $("photoKey").value = "";
       if (!file) return;
       try {
-        // Shrink to a 256px square-ish JPEG: small, fast and private (drops photo metadata).
+        // Shrink to a 256px JPEG: small, fast and private (drops photo metadata).
         const bitmap = await createImageBitmap(file);
         const scale = Math.min(1, 256 / Math.max(bitmap.width, bitmap.height));
         const canvas = document.createElement("canvas");
@@ -125,6 +207,10 @@
         canvas.height = Math.round(bitmap.height * scale);
         canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
         photoBlob = await new Promise((res) => canvas.toBlob(res, "image/jpeg", 0.85));
+        const img = new Image();
+        img.alt = "";
+        img.src = URL.createObjectURL(photoBlob);
+        $("photo-preview").replaceChildren(img);
         $("photo-status").textContent = "Photo ready ✓";
       } catch {
         $("photo-status").textContent = "That image couldn't be read. Try a JPEG or PNG.";
@@ -137,6 +223,11 @@
   let submitting = false;
   form.addEventListener("submit", async (e) => {
     if (submitting) return;
+    if (steps.length > 1 && current < steps.length - 1) {
+      e.preventDefault();
+      if (stepValid(current)) show(current + 1, true);
+      return;
+    }
     const needVideo = videoBlob && !$("videoKey")?.value;
     const needPhoto = photoBlob && !$("photoKey")?.value;
     if (!needVideo && !needPhoto) return;
