@@ -1,6 +1,7 @@
 {
   "name": "laurels",
   "private": true,
+  "type": "module",
   "description": "Open-source testimonial wall. Free forever, no caps, your data.",
   "packageManager": "pnpm@11.15.1",
   "engines": {
