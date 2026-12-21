@@ -108,3 +108,71 @@ export interface PublicTestimonial {
   favourite: boolean;
   createdAt: string;
 }
+
+/* ---------- Imports ---------- */
+
+const httpsUrl = z
+  .string()
+  .trim()
+  .max(500)
+  .refine((v) => {
+    try {
+      return new URL(v).protocol === "https:";
+    } catch {
+      return false;
+    }
+  }, "Must be an https link");
+
+const optionalUrl = z
+  .string()
+  .trim()
+  .max(500)
+  .optional()
+  .transform((v) => (v ? v : undefined))
+  .pipe(httpsUrl.optional());
+
+/** One imported testimonial (from CSV, a link or the browser extension). */
+export const importRowSchema = z.object({
+  authorName: z.string().trim().min(1).max(80),
+  authorEmail: z
+    .string()
+    .trim()
+    .max(200)
+    .optional()
+    .transform((v) => (v ? v : undefined))
+    .pipe(z.email().optional())
+    .catch(undefined),
+  authorRole: optionalText(80),
+  authorCompany: optionalText(80),
+  authorAvatarUrl: optionalUrl.catch(undefined),
+  text: z.string().trim().min(1).max(5000),
+  rating: z.coerce.number().min(1).max(5).transform(Math.round).optional().catch(undefined),
+  videoUrl: optionalUrl.catch(undefined),
+  sourceUrl: optionalUrl.catch(undefined),
+  createdAt: z
+    .string()
+    .optional()
+    .transform((v) => {
+      if (!v) return undefined;
+      const d = new Date(v);
+      return Number.isNaN(d.getTime()) || d.getTime() > Date.now() + 86_400_000 ? undefined : d.toISOString();
+    }),
+});
+export type ImportRow = z.infer<typeof importRowSchema>;
+
+export const importStatusSchema = z.enum(["approved", "pending"]).default("approved");
+
+export const importRowsSchema = z.object({
+  status: importStatusSchema,
+  rows: z.array(z.unknown()).min(1).max(1000),
+});
+
+export const importLinkSchema = z.object({
+  url: httpsUrl,
+  status: importStatusSchema,
+  /** Needed for sites we can't read automatically (LinkedIn, Product Hunt, others). */
+  text: optionalText(5000),
+  authorName: optionalText(80),
+  authorRole: optionalText(80),
+  authorCompany: optionalText(80),
+});
