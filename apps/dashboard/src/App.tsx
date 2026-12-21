@@ -10,7 +10,7 @@ type Tab = "inbox" | "wall" | "share" | "sales";
 
 const TABS: { key: Tab; label: string; icon: ReactNode }[] = [
   { key: "inbox", label: "Inbox", icon: <path d="M3 13h4l2 3h6l2-3h4M5 5h14l2 8v6H3v-6z" /> },
-  { key: "wall", label: "Wall & widget", icon: <path d="M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z" /> },
+  { key: "wall", label: "Wall & widgets", icon: <path d="M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z" /> },
   { key: "share", label: "Collect & share", icon: <path d="M15 8a3 3 0 1 0-3-3M9 15a3 3 0 1 0 3 3M18 16a3 3 0 1 0 0-6M6 12a3 3 0 1 0 0 6M8.6 13.5l6.8 3M15.4 7.5l-6.8 3" /> },
   { key: "sales", label: "Sale emails", icon: <path d="M3 6h18v12H3zM3 7l9 6 9-6" /> },
 ];

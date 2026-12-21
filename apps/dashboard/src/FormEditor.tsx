@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import type { ExtraForm, FormQuestion, FormSettings } from "@laurels/shared";
 import { api, type Project } from "./lib.ts";
 
-function Section({ title, hint, open, children }: { title: string; hint?: string; open?: boolean; children: ReactNode }) {
+export function Section({ title, hint, open, children }: { title: string; hint?: string; open?: boolean; children: ReactNode }) {
   return (
     <details className="fe-section" open={open}>
       <summary>
@@ -14,7 +14,7 @@ function Section({ title, hint, open, children }: { title: string; hint?: string
   );
 }
 
-function Toggle({ checked, onChange, children }: { checked: boolean; onChange: (v: boolean) => void; children: ReactNode }) {
+export function Toggle({ checked, onChange, children }: { checked: boolean; onChange: (v: boolean) => void; children: ReactNode }) {
   return (
     <label className="check">
       <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />

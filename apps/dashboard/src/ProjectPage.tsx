@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { formSettingsSchema, isSafeMediaUrl, isVideoFileUrl, type TestimonialStatus, type WallSettings } from "@laurels/shared";
-import { api, copy, navigate, type AppConfig, type InboxItem, type Project } from "./lib.ts";
+import { ANONYMOUS_NAME, formSettingsSchema, isSafeMediaUrl, isVideoFileUrl, type TestimonialStatus, type Widget } from "@laurels/shared";
+import { api, navigate, type AppConfig, type InboxItem, type Project } from "./lib.ts";
 import { AlertsCard } from "./AlertsCard.tsx";
+import { CopyField } from "./CopyField.tsx";
 import { FormEditor } from "./FormEditor.tsx";
 import { ImportPanel } from "./ImportPanel.tsx";
 import { SalesTab } from "./SalesTab.tsx";
 import { downloadBlob, renderShareCard } from "./shareCard.ts";
 import { slugify } from "./lib.ts";
-import { WallPreview } from "./WallPreview.tsx";
+import { WallEditor } from "./WallEditor.tsx";
 
 type Tab = "inbox" | "wall" | "share" | "sales";
 
@@ -26,7 +27,7 @@ export function ProjectPage({ id, tab, config }: { id: string; tab: Tab; config:
     <>
       <div className="page-head">
         <div>
-          <p className="muted small">{{ inbox: "Inbox", wall: "Wall & widget", share: "Collect & share", sales: "Sale emails" }[tab]}</p>
+          <p className="muted small">{{ inbox: "Inbox", wall: "Wall & widgets", share: "Collect & share", sales: "Sale emails" }[tab]}</p>
           <h1>{project.name}</h1>
           <a className="muted small" href={`${config.publicUrl}/w/${project.slug}`} target="_blank" rel="noreferrer">
             {config.publicUrl.replace(/^https?:\/\//, "")}/w/{project.slug} ↗
@@ -276,7 +277,7 @@ function InboxCard({
               downloadBlob(
                 await renderShareCard(
                   // Anonymous testimonials never show the person's name or photo, on cards either.
-                  item.anonymous ? { ...item, authorName: "Verified customer", authorCompany: null, authorAvatarUrl: null } : item,
+                  item.anonymous ? { ...item, authorName: ANONYMOUS_NAME, authorCompany: null, authorAvatarUrl: null } : item,
                   { accent: project.settings.wall.accent, projectName: project.name, badge: true },
                 ),
                 `testimonial-${(!item.anonymous && slugify(item.authorName)) || "card"}.png`,
@@ -314,92 +315,53 @@ function Highlighted({ text, phrases }: { text: string; phrases: string[] }) {
 /* ---------- Wall ---------- */
 
 function WallTab({ project, config, onSaved }: { project: Project; config: AppConfig; onSaved: (p: Project) => void }) {
-  const [settings, setSettings] = useState<WallSettings>(project.settings.wall);
   const [items, setItems] = useState<InboxItem[]>([]);
-  const [saved, setSaved] = useState(true);
+  const [widgetId, setWidgetId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const widgets = project.settings.widgets;
 
   useEffect(() => {
     api<InboxItem[]>(`/projects/${project.id}/testimonials?status=approved`).then(setItems).catch(() => setItems([]));
   }, [project.id]);
 
-  const set = <K extends keyof WallSettings>(k: K, v: WallSettings[K]) => {
-    setSettings((s) => ({ ...s, [k]: v }));
-    setSaved(false);
-  };
-
-  async function save() {
+  async function addWidget() {
+    setError(null);
+    const id = Math.random().toString(36).slice(2, 10);
+    const n = widgets.length + 1;
+    // A new widget starts from the wall's colours, as a marquee.
+    const fresh: Widget = { ...project.settings.wall, layout: "marquee", pick: "auto", ids: [], caption: "", id, name: `Widget ${n}` };
     try {
-      onSaved(await api<Project>(`/projects/${project.id}`, { method: "PATCH", body: { settings: { wall: settings } } }));
-      setSaved(true);
+      onSaved(await api<Project>(`/projects/${project.id}`, { method: "PATCH", body: { settings: { widgets: [...widgets, fresh] } } }));
+      setWidgetId(id);
     } catch (e) {
       setError((e as Error).message);
     }
   }
 
   return (
-    <div className="split settings-left">
-      <aside className="card settings">
-        <label className="field">
-          <span>Layout</span>
-          <select value={settings.layout} onChange={(e) => set("layout", e.target.value as WallSettings["layout"])}>
-            <option value="grid">Grid</option>
-            <option value="carousel">Carousel</option>
-            <option value="single">Single card</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>Theme</span>
-          <select value={settings.theme} onChange={(e) => set("theme", e.target.value as WallSettings["theme"])}>
-            <option value="light">Light</option>
-            <option value="dark">Dark</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>Accent colour</span>
-          <input type="color" value={settings.accent} onChange={(e) => set("accent", e.target.value)} />
-        </label>
-        <label className="check">
-          <input type="checkbox" checked={settings.showRating} onChange={(e) => set("showRating", e.target.checked)} />
-          Show star ratings
-        </label>
-        <label className="check">
-          <input type="checkbox" checked={settings.onlyFavourites} onChange={(e) => set("onlyFavourites", e.target.checked)} />
-          Only show favourites
-        </label>
-        {error && <div className="alert">{error}</div>}
-        <button className="btn wide" onClick={save} disabled={saved}>{saved ? "Saved" : "Save changes"}</button>
-      </aside>
-      <section>
-        <p className="muted small">Live preview of approved testimonials</p>
-        <WallPreview items={items} settings={settings} badge={config.badge} />
-      </section>
+    <div className="stack">
+      <div className="filters form-tabs" role="group" aria-label="Wall and widgets">
+        <button className={`chip ${widgetId === null ? "active" : ""}`} onClick={() => setWidgetId(null)}>Wall page</button>
+        {widgets.map((w) => (
+          <button key={w.id} className={`chip ${widgetId === w.id ? "active" : ""}`} onClick={() => setWidgetId(w.id)}>{w.name}</button>
+        ))}
+        {widgets.length < 20 && <button className="chip" onClick={addWidget}>+ New widget</button>}
+      </div>
+      {error && <div className="alert">{error}</div>}
+      <WallEditor
+        key={widgetId ?? "wall"}
+        project={project}
+        config={config}
+        widgetId={widgetId}
+        items={items}
+        onSaved={onSaved}
+        onDeleted={() => setWidgetId(null)}
+      />
     </div>
   );
 }
 
 /* ---------- Collect & share ---------- */
-
-function CopyField({ label, value, multiline }: { label: string; value: string; multiline?: boolean }) {
-  const [copied, setCopied] = useState(false);
-  return (
-    <div className="field">
-      <span>{label}</span>
-      <div className="copy-row">
-        {multiline ? <textarea readOnly value={value} rows={3} /> : <input readOnly value={value} />}
-        <button
-          className="btn secondary small"
-          onClick={async () => {
-            setCopied(await copy(value));
-            setTimeout(() => setCopied(false), 1500);
-          }}
-        >
-          {copied ? "Copied" : "Copy"}
-        </button>
-      </div>
-    </div>
-  );
-}
 
 function ShareTab({ project, config, onSaved }: { project: Project; config: AppConfig; onSaved: (p: Project) => void }) {
   const base = config.publicUrl;
