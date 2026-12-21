@@ -1,0 +1,18 @@
+// Gathers the static files Workers Assets serves into dist-worker/public.
+import { cpSync, existsSync, rmSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const out = resolve(root, "dist-worker/public");
+rmSync(resolve(root, "dist-worker"), { recursive: true, force: true });
+for (const [from, to] of [
+  ["../dashboard/dist", "app"],
+  ["../../packages/widget/dist/widget.js", "widget.js"],
+  ["public/assets", "assets"],
+]) {
+  const src = resolve(root, from);
+  if (!existsSync(src)) throw new Error(`Missing ${src}. Run pnpm build from the repo root first.`);
+  cpSync(src, resolve(out, to), { recursive: true });
+}
+console.log("Built apps/web/dist-worker/public");
