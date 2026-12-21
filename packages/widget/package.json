@@ -1,0 +1,13 @@
+{
+  "name": "@laurels/widget",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/index.ts --bundle --minify --format=iife --target=es2019 --outfile=dist/widget.js",
+    "dev": "esbuild src/index.ts --bundle --format=iife --target=es2019 --outfile=dist/widget.js --watch=forever",
+    "typecheck": "tsc -p ."
+  },
+  "devDependencies": { "esbuild": "^0.28.2" }
+}
