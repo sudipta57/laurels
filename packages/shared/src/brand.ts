@@ -63,15 +63,29 @@ export function faviconDataUrl(): string {
   return `data:image/svg+xml,${encodeURIComponent(logoSvg({ size: 64 }).replace('aria-hidden="true" focusable="false"', 'xmlns="http://www.w3.org/2000/svg"'))}`;
 }
 
-/** White or ink, whichever reads better on the given #rrggbb background (WCAG contrast). */
-export function readableOn(hex: string): string {
+/** WCAG relative luminance of a #rrggbb colour, or null when it isn't one. */
+function luminance(hex: string): number | null {
   const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex);
-  if (!m) return "#ffffff";
+  if (!m) return null;
   const lin = (v: string) => {
     const c = parseInt(v, 16) / 255;
     return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
   };
-  const L = 0.2126 * lin(m[1]!) + 0.7152 * lin(m[2]!) + 0.0722 * lin(m[3]!);
+  return 0.2126 * lin(m[1]!) + 0.7152 * lin(m[2]!) + 0.0722 * lin(m[3]!);
+}
+
+/** WCAG contrast ratio between two #rrggbb colours (1 to 21); 1 when either isn't a colour. */
+export function contrastRatio(a: string, b: string): number {
+  const la = luminance(a);
+  const lb = luminance(b);
+  if (la === null || lb === null) return 1;
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+
+/** White or ink, whichever reads better on the given #rrggbb background (WCAG contrast). */
+export function readableOn(hex: string): string {
+  const L = luminance(hex);
+  if (L === null) return "#ffffff";
   const onWhite = 1.05 / (L + 0.05);
   const onInk = (L + 0.05) / 0.0533;
   return onWhite >= onInk ? "#ffffff" : BRAND.ink;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BRAND, DEFAULT_ACCENT, faviconDataUrl, fontFaceCss, logoSvg, readableOn } from "./brand.ts";
+import { BRAND, contrastRatio, DEFAULT_ACCENT, faviconDataUrl, fontFaceCss, logoSvg, readableOn } from "./brand.ts";
 import { projectSettingsSchema } from "./schemas.ts";
 
 describe("brand", () => {
@@ -31,5 +31,16 @@ describe("readableOn", () => {
     expect(readableOn("#FFD400")).toBe(BRAND.ink);
     expect(readableOn(BRAND.coral)).toBe(BRAND.ink);
     expect(readableOn("nope")).toBe("#ffffff");
+  });
+});
+
+describe("contrastRatio", () => {
+  it("matches the WCAG numbers", () => {
+    expect(contrastRatio("#000000", "#ffffff")).toBeCloseTo(21, 1);
+    expect(contrastRatio("#ffffff", "#ffffff")).toBe(1);
+    // Coral reads on navy, not on a coral-ish red.
+    expect(contrastRatio(BRAND.coral, BRAND.navy)).toBeGreaterThan(4);
+    expect(contrastRatio(BRAND.coral, "#E4572E")).toBeLessThan(1.5);
+    expect(contrastRatio("nope", "#ffffff")).toBe(1);
   });
 });
