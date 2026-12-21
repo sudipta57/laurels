@@ -45,14 +45,15 @@ export function App() {
   const config = useConfig();
   const path = usePath();
 
-  if (isPending || !config) return <div className="center muted">Loading…</div>;
-  if (!session) return <AuthPage config={config} />;
-
   const clean = path.replace(/\/$/, "");
+  const inviteToken = clean.match(/^\/app\/invite\/([A-Za-z0-9_-]+)$/)?.[1];
+
+  if (isPending || !config) return <div className="center muted">Loading…</div>;
+  if (!session) return <AuthPage config={config} invited={Boolean(inviteToken)} />;
+
   const match = path.match(/^\/app\/p\/([^/]+)(?:\/(inbox|numbers|wall|share|sales|team))?\/?$/);
   const tab = ((match?.[2] as Tab | undefined) ?? "inbox") satisfies Tab;
   const onSettings = clean === "/app/settings";
-  const inviteToken = clean.match(/^\/app\/invite\/([A-Za-z0-9_-]+)$/)?.[1];
 
   return (
     <div className="shell">

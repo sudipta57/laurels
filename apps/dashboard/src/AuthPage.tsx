@@ -2,7 +2,8 @@ import { useState, type FormEvent } from "react";
 import { authClient, type AppConfig } from "./lib.ts";
 import { LogoMark } from "./Logo.tsx";
 
-export function AuthPage({ config }: { config: AppConfig }) {
+/** Sign in or sign up. `invited` when the visitor opened an invitation link, so they know why. */
+export function AuthPage({ config, invited = false }: { config: AppConfig; invited?: boolean }) {
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -23,14 +24,19 @@ export function AuthPage({ config }: { config: AppConfig }) {
   }
 
   const social = (provider: "github" | "google") =>
-    authClient.signIn.social({ provider, callbackURL: `${window.location.origin}/app/` });
+    // Come back to the same page, so an invitation link survives the trip.
+    authClient.signIn.social({ provider, callbackURL: window.location.href });
 
   return (
     <div className="auth">
       <div className="auth-card card">
         <div className="auth-logo"><LogoMark size={48} /></div>
-        <h1>{mode === "signin" ? "Welcome back" : "Create your account"}</h1>
-        <p className="muted">Collect testimonials and show them anywhere.</p>
+        <h1>{invited ? "You're invited" : mode === "signin" ? "Welcome back" : "Create your account"}</h1>
+        {invited ? (
+          <p className="muted">You've been invited to help with a project. Sign in, or create an account, with the email address the invitation went to.</p>
+        ) : (
+          <p className="muted">Collect testimonials and show them anywhere.</p>
+        )}
 
         {config.providers.length > 0 && (
           <div className="stack">
