@@ -12,7 +12,7 @@ export function App() {
   if (isPending || !config) return <div className="center muted">Loading…</div>;
   if (!session) return <AuthPage config={config} />;
 
-  const match = path.match(/^\/app\/p\/([^/]+)(?:\/(inbox|wall|share))?\/?$/);
+  const match = path.match(/^\/app\/p\/([^/]+)(?:\/(inbox|wall|share|sales))?\/?$/);
 
   return (
     <div className="shell">
@@ -34,7 +34,7 @@ export function App() {
         {path.replace(/\/$/, "") === "/app/settings" ? (
           <SettingsPage />
         ) : match ? (
-          <ProjectPage key={match[1]} id={match[1]!} tab={(match[2] as "inbox" | "wall" | "share") ?? "inbox"} config={config} />
+          <ProjectPage key={match[1]} id={match[1]!} tab={(match[2] as "inbox" | "wall" | "share" | "sales") ?? "inbox"} config={config} />
         ) : (
           <ProjectsPage />
         )}

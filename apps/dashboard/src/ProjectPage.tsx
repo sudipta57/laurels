@@ -3,9 +3,10 @@ import { isSafeMediaUrl, isVideoFileUrl, type FormSettings, type TestimonialStat
 import { api, copy, navigate, type AppConfig, type InboxItem, type Project } from "./lib.ts";
 import { AlertsCard } from "./AlertsCard.tsx";
 import { ImportPanel } from "./ImportPanel.tsx";
+import { SalesTab } from "./SalesTab.tsx";
 import { WallPreview } from "./WallPreview.tsx";
 
-type Tab = "inbox" | "wall" | "share";
+type Tab = "inbox" | "wall" | "share" | "sales";
 
 export function ProjectPage({ id, tab, config }: { id: string; tab: Tab; config: AppConfig }) {
   const [project, setProject] = useState<Project | null>(null);
@@ -32,15 +33,16 @@ export function ProjectPage({ id, tab, config }: { id: string; tab: Tab; config:
         </div>
       </div>
       <nav className="tabs" role="tablist">
-        {(["inbox", "wall", "share"] as const).map((t) => (
+        {(["inbox", "wall", "share", "sales"] as const).map((t) => (
           <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? "active" : ""} onClick={() => go(t)}>
-            {t === "inbox" ? "Inbox" : t === "wall" ? "Wall" : "Collect & share"}
+            {{ inbox: "Inbox", wall: "Wall", share: "Collect & share", sales: "Sale emails" }[t]}
           </button>
         ))}
       </nav>
       {tab === "inbox" && <InboxTab project={project} />}
       {tab === "wall" && <WallTab project={project} config={config} onSaved={setProject} />}
       {tab === "share" && <ShareTab project={project} config={config} onSaved={setProject} />}
+      {tab === "sales" && <SalesTab project={project} onSaved={setProject} />}
     </>
   );
 }
