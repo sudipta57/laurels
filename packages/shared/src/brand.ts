@@ -32,6 +32,15 @@ export const FONT_STACKS = {
   quote: `"Instrument Serif", Georgia, "Times New Roman", serif`,
 } as const;
 
+/**
+ * Fonts for the embed widget, added to the host page. They get their own names so
+ * they can't change how the host site's own fonts look.
+ */
+export function widgetFontCss(base: string): string {
+  return `@font-face{font-family:"Laurels Display";font-style:normal;font-weight:200 800;font-display:swap;src:url(${base}/bricolage-grotesque.woff2) format("woff2")}
+@font-face{font-family:"Laurels Serif";font-style:italic;font-weight:400;font-display:swap;src:url(${base}/instrument-serif-italic.woff2) format("woff2")}`;
+}
+
 /** @font-face rules for the self-hosted fonts under /assets/fonts. */
 export function fontFaceCss(base = "/assets/fonts"): string {
   return `@font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(${base}/inter.woff2) format("woff2")}

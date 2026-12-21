@@ -35,17 +35,32 @@ export async function findProjectBySlug(db: Database, slug: string): Promise<Pro
   return db.select().from(project).where(eq(project.slug, slug.toLowerCase())).get();
 }
 
-export async function loadWall(db: Database, p: Project, badge: boolean) {
+export interface LoadWallOptions {
+  /** Show the "Made with Laurels" link. */
+  badge: boolean;
+  /** One of the project's extra widgets, instead of its wall. */
+  widget?: string | null;
+  /** Inside the embed widget: the toast floats over the page. */
+  float?: boolean;
+  /** The public wall page, for the rating badge and avatar strip to link to. */
+  wallUrl?: string;
+}
+
+/** The wall (or one widget) as shown publicly. Null when the widget doesn't exist. */
+export async function loadWall(db: Database, p: Project, opts: LoadWallOptions) {
   const settings = projectSettings(p);
+  const look = opts.widget ? settings.widgets.find((w) => w.id === opts.widget) : settings.wall;
+  if (!look) return null;
   const rows = await db
     .select()
     .from(testimonial)
     .where(and(eq(testimonial.projectId, p.id), eq(testimonial.status, "approved"), eq(testimonial.kind, "testimonial")))
     .orderBy(desc(testimonial.createdAt))
     .all();
-  const testimonials = selectForWall(rows, settings.wall).map(toPublic);
-  const rendered = renderWall(testimonials, settings.wall, { badge });
-  return { settings, testimonials, ...rendered };
+  const testimonials = selectForWall(rows, look).map(toPublic);
+  const rendered = renderWall(testimonials, look, { badge: opts.badge, float: opts.float, wallUrl: opts.wallUrl });
+  /** approved: every approved testimonial (for exports); testimonials: the ones this wall shows. */
+  return { settings, look, testimonials, approved: () => rows.map(toPublic), ...rendered };
 }
 
 export async function findOwnedProject(db: Database, id: string, userId: string): Promise<Project | undefined> {

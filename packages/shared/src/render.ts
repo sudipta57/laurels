@@ -337,6 +337,11 @@ ${opts.badge ? `<a class="lw-badge" href="${LAURELS_HOME}" target="_blank" rel="
   return { html, css: WALL_CSS };
 }
 
+/** Templates that use the Laurels display or quote font (the widget loads them only for these). */
+export function usesBrandFonts(layout: WallLayout): boolean {
+  return ["single", "hero", "quotes", "badge", "logos"].includes(layout);
+}
+
 const QUOTE_FONT = `var(--lw-quote-font,"Laurels Serif","Instrument Serif",Georgia,serif)`;
 const DISPLAY_FONT = `var(--lw-display-font,"Laurels Display","Bricolage Grotesque",var(--lw-font,inherit))`;
 

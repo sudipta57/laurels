@@ -13,7 +13,7 @@ Collect testimonials with one link, approve the best ones, and show them on your
 - **Inbox**: approve, hide, favourite, tag, delete; private feedback kept separate.
 - **Wall**: grid, carousel or single card; light or dark; accent colour; live preview.
 - **Public wall page** (`/w/<slug>`): server-rendered with the average rating, so search engines can index it.
-- **Embed widget** (`/widget.js`, under 1 KB): renders inside Shadow DOM, so your site's CSS can't break it.
+- **Embed widget** (`/widget.js`, under 1 KB gzipped): renders inside Shadow DOM, so your site's CSS can't break it.
 - **Notion / iframe embed** (`/w/<slug>/embed`).
 - **Static export**: download your wall as plain HTML or JSON.
 - **Sign-in**: email and password, plus GitHub and Google when configured.

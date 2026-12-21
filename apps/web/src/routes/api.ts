@@ -245,11 +245,11 @@ export function apiRoutes(db: Database, auth: Auth, config: Config, extra?: Hono
   api.get("/projects/:id/export", async (c) => {
     const p = await ownedProject(c.req.param("id"), c.get("user").id);
     if (!p) return c.json({ error: "Not found" }, 404);
-    const wall = await loadWall(db, p, config.badge);
+    const wall = (await loadWall(db, p, { badge: config.badge }))!;
     const format = c.req.query("format") === "html" ? "html" : "json";
     c.header("Content-Disposition", `attachment; filename="${p.slug}-testimonials.${format}"`);
     if (format === "json") {
-      return c.json({ project: { name: p.name, slug: p.slug }, testimonials: wall.testimonials });
+      return c.json({ project: { name: p.name, slug: p.slug }, testimonials: wall.approved() });
     }
     return c.html(standaloneWallDocument(p.name, wall.html, wall.css));
   });

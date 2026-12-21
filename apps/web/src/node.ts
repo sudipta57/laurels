@@ -45,6 +45,11 @@ app.get("/widget.js", (c) => {
 });
 
 if (assetsDir) {
+  // Embedded widgets load the Laurels fonts from other sites, which browsers allow only with CORS.
+  app.use("/assets/fonts/*", async (c, next) => {
+    await next();
+    c.header("Access-Control-Allow-Origin", "*");
+  });
   app.use("/assets/*", serveStatic({ root: assetsDir, rewriteRequestPath: (p) => p.replace(/^\/assets/, "") }));
 }
 

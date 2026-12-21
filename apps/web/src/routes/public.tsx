@@ -2,7 +2,7 @@ import { Hono, type Context } from "hono";
 import { cors } from "hono/cors";
 import { scheduledEmail, testimonial, type Database } from "@laurels/db";
 import { and, eq } from "drizzle-orm";
-import { parseVideoUrl, ratingSummary, type FormSettings, type ProjectSettings, renderReadmeSvg, submissionSchema, UPLOAD_LIMITS, uploadKeyPattern, type UploadKind } from "@laurels/shared";
+import { parseVideoUrl, ratingSummary, usesBrandFonts, widgetFontCss, type FormSettings, type ProjectSettings, renderReadmeSvg, submissionSchema, UPLOAD_LIMITS, uploadKeyPattern, type UploadKind } from "@laurels/shared";
 import { z } from "zod";
 import { sendAlerts } from "../alerts.ts";
 import type { Config } from "../config.ts";
@@ -286,10 +286,18 @@ export function publicRoutes(db: Database, config: Config, deps: PublicDeps) {
 
   /* ---------- Walls ---------- */
 
+  const wallUrl = (slug: string) => `${config.publicUrl}/w/${slug}`;
+  /** ?widget=<id> picks one of the project's extra widgets. */
+  const widgetParam = (c: Context): string | null | false => {
+    const id = c.req.query("widget");
+    if (!id) return null;
+    return /^[a-z0-9]{1,16}$/.test(id) ? id : false;
+  };
+
   app.get("/w/:slug", async (c) => {
     const p = await findProjectBySlug(db, c.req.param("slug"));
     if (!p) return c.html(<NotFoundPage />, 404);
-    const wall = await loadWall(db, p, config.badge);
+    const wall = (await loadWall(db, p, { badge: config.badge }))!;
     const first = wall.testimonials[0]?.text ?? `Testimonials for ${p.name}.`;
     const description = first.length > 155 ? `${first.slice(0, 152)}…` : first;
     c.header("Cache-Control", "public, max-age=60");
@@ -309,8 +317,9 @@ export function publicRoutes(db: Database, config: Config, deps: PublicDeps) {
 
   app.get("/w/:slug/embed", async (c) => {
     const p = await findProjectBySlug(db, c.req.param("slug"));
-    if (!p) return c.html(<NotFoundPage />, 404);
-    const wall = await loadWall(db, p, config.badge);
+    const widget = widgetParam(c);
+    const wall = p && widget !== false ? await loadWall(db, p, { badge: config.badge, widget, wallUrl: wallUrl(p.slug) }) : null;
+    if (!p || !wall) return c.html(<NotFoundPage />, 404);
     c.header("Cache-Control", "public, max-age=60");
     return c.html(<EmbedPage name={p.name} html={wall.html} css={wall.css} />);
   });
@@ -319,7 +328,7 @@ export function publicRoutes(db: Database, config: Config, deps: PublicDeps) {
   app.get("/w/:slug/readme.svg", async (c) => {
     const p = await findProjectBySlug(db, c.req.param("slug"));
     if (!p) return c.text("Not found", 404);
-    const wall = await loadWall(db, p, config.badge);
+    const wall = (await loadWall(db, p, { badge: config.badge }))!;
     const count = Number(c.req.query("count") ?? 3) || 3;
     c.header("Content-Type", "image/svg+xml; charset=utf-8");
     c.header("Cache-Control", "public, max-age=3600");
@@ -331,14 +340,21 @@ export function publicRoutes(db: Database, config: Config, deps: PublicDeps) {
   app.use("/api/public/*", cors({ origin: "*", allowMethods: ["GET"] }));
   app.get("/api/public/walls/:slug", async (c) => {
     const p = await findProjectBySlug(db, c.req.param("slug"));
-    if (!p) return c.json({ error: "Not found" }, 404);
-    const wall = await loadWall(db, p, config.badge);
+    const widget = widgetParam(c);
+    // float=1 comes from the embed script: a toast floats over the host page.
+    const float = c.req.query("float") === "1";
+    const wall = p && widget !== false ? await loadWall(db, p, { badge: config.badge, widget, float, wallUrl: wallUrl(p.slug) }) : null;
+    if (!p || !wall) return c.json({ error: "Not found" }, 404);
     c.header("Cache-Control", "public, max-age=60");
     return c.json({
       name: p.name,
       slug: p.slug,
-      url: `${config.publicUrl}/w/${p.slug}`,
-      settings: wall.settings.wall,
+      url: wallUrl(p.slug),
+      widget: widget || null,
+      layout: wall.look.layout,
+      settings: wall.look,
+      /** @font-face rules the embed script adds to the page, for templates that use them. */
+      fonts: usesBrandFonts(wall.look.layout) ? widgetFontCss(`${config.publicUrl}/assets/fonts`) : "",
       testimonials: wall.testimonials,
       html: wall.html,
       css: wall.css,
