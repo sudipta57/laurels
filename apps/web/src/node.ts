@@ -58,13 +58,14 @@ if (dashboardDir) {
   app.get("/app/*", (c) => c.text("Dashboard not built. In dev, open the Vite server (pnpm dev) instead.", 404));
 }
 
-// Sale emails: check for due ones every 5 minutes.
+// Sale emails: check for due ones every EMAIL_JOB_INTERVAL seconds (default 5 minutes).
 const emailJob = () =>
   runEmailJob()
     .then((r) => (r.sent || r.failed) && console.log(`[laurels] sale emails: ${r.sent} sent, ${r.skipped} skipped, ${r.failed} failed`))
     .catch((err: unknown) => console.error("[laurels] email job failed", err));
-setTimeout(emailJob, 10_000);
-setInterval(emailJob, 5 * 60_000);
+const emailEvery = Math.max(10, Number(process.env.EMAIL_JOB_INTERVAL ?? 300) || 300) * 1000;
+setTimeout(emailJob, Math.min(10_000, emailEvery));
+setInterval(emailJob, emailEvery);
 
 const port = Number(process.env.PORT ?? 3000);
 serve({ fetch: app.fetch, port }, () => {
