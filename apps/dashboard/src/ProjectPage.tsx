@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { FormSettings, TestimonialStatus, WallSettings } from "@laurels/shared";
 import { api, copy, navigate, type AppConfig, type InboxItem, type Project } from "./lib.ts";
+import { AlertsCard } from "./AlertsCard.tsx";
 import { ImportPanel } from "./ImportPanel.tsx";
 import { WallPreview } from "./WallPreview.tsx";
 
@@ -325,31 +326,34 @@ function ShareTab({ project, config, onSaved }: { project: Project; config: AppC
         </div>
       </section>
 
-      <aside className="card settings">
-        <h2>Collection form</h2>
-        <label className="field">
-          <span>Heading</span>
-          <input value={form.heading} maxLength={120} onChange={(e) => set("heading", e.target.value)} />
-        </label>
-        <label className="field">
-          <span>Question</span>
-          <textarea value={form.prompt} maxLength={500} rows={3} onChange={(e) => set("prompt", e.target.value)} />
-        </label>
-        <label className="field">
-          <span>Thank-you message</span>
-          <input value={form.thankYou} maxLength={300} onChange={(e) => set("thankYou", e.target.value)} />
-        </label>
-        <label className="check">
-          <input type="checkbox" checked={form.askRating} onChange={(e) => set("askRating", e.target.checked)} />
-          Ask for a star rating
-        </label>
-        <label className="check">
-          <input type="checkbox" checked={form.askVideo} onChange={(e) => set("askVideo", e.target.checked)} />
-          Ask for a video link
-        </label>
-        {error && <div className="alert">{error}</div>}
-        <button className="btn wide" onClick={save} disabled={saved}>{saved ? "Saved" : "Save form"}</button>
-      </aside>
+      <div className="stack">
+        <aside className="card settings">
+          <h2>Collection form</h2>
+          <label className="field">
+            <span>Heading</span>
+            <input value={form.heading} maxLength={120} onChange={(e) => set("heading", e.target.value)} />
+          </label>
+          <label className="field">
+            <span>Question</span>
+            <textarea value={form.prompt} maxLength={500} rows={3} onChange={(e) => set("prompt", e.target.value)} />
+          </label>
+          <label className="field">
+            <span>Thank-you message</span>
+            <input value={form.thankYou} maxLength={300} onChange={(e) => set("thankYou", e.target.value)} />
+          </label>
+          <label className="check">
+            <input type="checkbox" checked={form.askRating} onChange={(e) => set("askRating", e.target.checked)} />
+            Ask for a star rating
+          </label>
+          <label className="check">
+            <input type="checkbox" checked={form.askVideo} onChange={(e) => set("askVideo", e.target.checked)} />
+            Ask for a video link
+          </label>
+          {error && <div className="alert">{error}</div>}
+          <button className="btn wide" onClick={save} disabled={saved}>{saved ? "Saved" : "Save form"}</button>
+        </aside>
+        <AlertsCard project={project} onSaved={onSaved} />
+      </div>
     </div>
   );
 }

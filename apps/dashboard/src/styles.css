@@ -120,7 +120,8 @@ input:focus, select:focus, textarea:focus, button:focus-visible { outline: 2px s
 .split.settings-left { grid-template-columns: 280px minmax(0, 1fr); }
 .split > section { min-width: 0; }
 @media (max-width: 860px) { .split, .split.settings-left { grid-template-columns: 1fr; } .settings { position: static; } }
-.settings { display: flex; flex-direction: column; gap: 14px; position: sticky; top: 80px; }
+.settings { display: flex; flex-direction: column; gap: 14px; }
+.split > .settings { position: sticky; top: 80px; }
 .settings h2 { margin: 0; }
 .preview { border: 1px dashed var(--border); border-radius: 16px; padding: 16px; background: var(--bg); }
 .preview.dark { background: #111316; }
