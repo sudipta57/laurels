@@ -174,7 +174,7 @@ export function publicRoutes(db: Database, config: Config, deps: PublicDeps) {
     const p = await findProjectBySlug(db, c.req.param("slug"));
     if (!p) return c.html(<NotFoundPage />, 404);
     const s = projectSettings(p);
-    return c.html(<ThanksPage name={p.name} slug={p.slug} message={s.form.thankYou} accent={s.wall.accent} />);
+    return c.html(<ThanksPage name={p.name} slug={p.slug} message={s.form.thankYou} accent={s.wall.accent} wallUrl={`${config.publicUrl}/w/${p.slug}`} />);
   });
 
   /* ---------- Walls ---------- */
