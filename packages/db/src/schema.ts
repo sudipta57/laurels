@@ -166,7 +166,8 @@ export const scheduledEmail = sqliteTable(
     projectId: text("project_id")
       .notNull()
       .references(() => project.id, { onDelete: "cascade" }),
-    kind: text("kind", { enum: ["request", "reminder"] }).notNull(),
+    /** request and reminder come from sales; thanks confirms a testimonial was received. */
+    kind: text("kind", { enum: ["request", "reminder", "thanks"] }).notNull(),
     toEmail: text("to_email").notNull(),
     toName: text("to_name"),
     sendAt: integer("send_at", { mode: "timestamp_ms" }).notNull(),

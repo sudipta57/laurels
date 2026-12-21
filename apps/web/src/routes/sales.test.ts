@@ -141,3 +141,28 @@ describe("sale emails", () => {
     expect(mail.instance[0]!.to).toMatch(/@example\.test$/);
   });
 });
+
+describe("confirmation emails", () => {
+  it("thank the person when the form asks for it, once, and only with an email", async () => {
+    const { t, cookie, p, mail } = await setup();
+    await t.req(`/api/projects/${p.id}`, { method: "PATCH", json: { settings: { sales: { enabled: false }, form: { confirmationEmail: true, thankYou: "You made our day!" } } }, cookie });
+    await t.req(`/c/${p.slug}`, { form: { authorName: "Ana Lee", authorEmail: "ana@example.test", text: "Love it", consent: "true" } });
+    await t.req(`/c/${p.slug}`, { form: { authorName: "No Email", text: "Also great", consent: "true" } });
+    expect(await t.runEmailJob(new Date(Date.now() + 1000))).toMatchObject({ sent: 1 });
+    expect(mail.instance).toHaveLength(1);
+    const msg = mail.instance[0]!;
+    expect(msg.to).toBe("ana@example.test");
+    expect(msg.subject).toBe(`Thank you from ${p.name}`);
+    expect(msg.text).toContain("Hi Ana,");
+    expect(msg.text).toContain("You made our day!");
+    expect(msg.text).toContain(`/w/${p.slug}`);
+    expect(await t.runEmailJob(new Date(Date.now() + 2000))).toMatchObject({ sent: 0 });
+  });
+
+  it("send nothing when confirmation emails are off", async () => {
+    const { t, p, mail } = await setup();
+    await t.req(`/c/${p.slug}`, { form: { authorName: "Ana", authorEmail: "ana@example.test", text: "Love it", consent: "true" } });
+    await t.runEmailJob(new Date(Date.now() + 1000));
+    expect(mail.instance.filter((m) => m.subject.startsWith("Thank you"))).toHaveLength(0);
+  });
+});

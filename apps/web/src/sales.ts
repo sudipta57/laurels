@@ -2,7 +2,7 @@ import { and, count, eq, gte, lte, sql } from "drizzle-orm";
 import { emailOptout, project, scheduledEmail, testimonial, type Database, type Project } from "@laurels/db";
 import type { Config } from "./config.ts";
 import { projectSettings } from "./data.ts";
-import { formatFrom, logSender, resendSender, sesSender, testimonialRequestEmail, type EmailSender } from "./email.ts";
+import { confirmationEmail, formatFrom, logSender, resendSender, sesSender, testimonialRequestEmail, type EmailSender } from "./email.ts";
 import type { SecretBox } from "./secrets.ts";
 import type { Buyer } from "./stripe.ts";
 
@@ -125,10 +125,12 @@ export async function processDueEmails(
         .run();
       counts[status]++;
     };
-    const s = projectSettings(p).sales;
+    const settings = projectSettings(p);
+    const s = settings.sales;
+    const isThanks = e.kind === "thanks";
 
-    if (!s.enabled) {
-      await mark("skipped", "Sale emails are turned off");
+    if (isThanks ? !settings.form.confirmationEmail : !s.enabled) {
+      await mark("skipped", isThanks ? "Confirmation emails are turned off" : "Sale emails are turned off");
       continue;
     }
     if (e.kind === "reminder" && !s.reminder) {
@@ -139,7 +141,7 @@ export async function processDueEmails(
       await mark("skipped", "Unsubscribed");
       continue;
     }
-    if (await hasTestimonialFrom(db, p.id, e.toEmail)) {
+    if (!isThanks && (await hasTestimonialFrom(db, p.id, e.toEmail))) {
       await mark("skipped", "Already left a testimonial");
       continue;
     }
@@ -166,7 +168,15 @@ export async function processDueEmails(
       continue;
     }
 
-    const email = testimonialRequestEmail({
+    const email = isThanks
+      ? confirmationEmail({
+          projectName: p.name,
+          firstName: e.toName?.split(/\s+/)[0] ?? null,
+          message: settings.form.thankYou,
+          wallUrl: `${config.publicUrl}/w/${p.slug}`,
+          unsubscribeUrl: `${config.publicUrl}/u/${e.id}`,
+        })
+      : testimonialRequestEmail({
       projectName: p.name,
       firstName: e.toName?.split(/\s+/)[0] ?? null,
       subject: s.subject,

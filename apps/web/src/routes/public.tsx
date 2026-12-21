@@ -194,10 +194,11 @@ export function publicRoutes(db: Database, config: Config, deps: PublicDeps) {
       videoUrl: recorded ?? fields.videoUrl,
       authorAvatarUrl: photo ?? undefined,
     };
+    const id = crypto.randomUUID();
     await db
       .insert(testimonial)
       .values({
-        id: crypto.randomUUID(),
+        id,
         projectId: p.id,
         source: "form",
         ...data,
@@ -209,6 +210,14 @@ export function publicRoutes(db: Database, config: Config, deps: PublicDeps) {
       })
       .run();
 
+    // The email job sends it (through the project's own Resend key or the server's sender, within the monthly cap).
+    if (f.confirmationEmail && data.authorEmail && !isPrivate) {
+      await db
+        .insert(scheduledEmail)
+        .values({ id: crypto.randomUUID(), projectId: p.id, kind: "thanks", toEmail: data.authorEmail, toName: data.authorName, sendAt: new Date(), sourceEventId: id })
+        .onConflictDoNothing()
+        .run();
+    }
     alert({ authorName: data.authorName, text: data.text, private: isPrivate, authorRole: data.authorRole, authorCompany: data.authorCompany });
     return c.redirect(`/c/${p.slug}/thanks${isPrivate ? "?private=1" : ""}`, 303);
   });
