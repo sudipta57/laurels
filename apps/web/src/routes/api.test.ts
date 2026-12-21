@@ -1,0 +1,63 @@
+import { describe, expect, it } from "vitest";
+import { makeTestApp } from "../test/harness.ts";
+
+describe("projects and inbox", () => {
+  it("needs sign-in", async () => {
+    const t = makeTestApp();
+    expect((await t.req("/api/projects")).status).toBe(401);
+  });
+
+  it("rejects a taken slug", async () => {
+    const t = makeTestApp();
+    const cookie = await t.signUp();
+    await t.createProject(cookie, "acme");
+    const res = await t.req("/api/projects", { json: { name: "X", slug: "acme" }, cookie });
+    expect(res.status).toBe(409);
+  });
+
+  it("keeps other users out", async () => {
+    const t = makeTestApp();
+    const owner = await t.signUp();
+    const other = await t.signUp();
+    const p = await t.createProject(owner);
+    expect((await t.req(`/api/projects/${p.id}`, { cookie: other })).status).toBe(404);
+    expect((await t.req(`/api/projects/${p.id}/testimonials`, { cookie: other })).status).toBe(404);
+    expect((await t.req(`/api/projects/${p.id}/export?format=json`, { cookie: other })).status).toBe(404);
+  });
+
+  it("collects, approves and shows on the wall without the email", async () => {
+    const t = makeTestApp();
+    const cookie = await t.signUp();
+    const p = await t.createProject(cookie);
+
+    const submit = await t.req(`/c/${p.slug}`, {
+      form: { authorName: "Priya", authorEmail: "priya@example.test", text: "Lovely tool", rating: "5", consent: "true" },
+    });
+    expect(submit.status).toBe(303);
+
+    const inbox = (await (await t.req(`/api/projects/${p.id}/testimonials?status=pending`, { cookie })).json()) as { id: string }[];
+    expect(inbox).toHaveLength(1);
+
+    let wall = (await (await t.req(`/api/public/walls/${p.slug}`)).json()) as { testimonials: unknown[] };
+    expect(wall.testimonials).toHaveLength(0);
+
+    const patch = await t.req(`/api/testimonials/${inbox[0]!.id}`, { method: "PATCH", json: { status: "approved" }, cookie });
+    expect(patch.status).toBe(200);
+
+    const res = await t.req(`/api/public/walls/${p.slug}`);
+    const text = await res.text();
+    wall = JSON.parse(text);
+    expect(wall.testimonials).toHaveLength(1);
+    expect(text).not.toContain("priya@example.test");
+  });
+
+  it("blocks cross-site form posts and shows validation errors", async () => {
+    const t = makeTestApp();
+    const p = await t.createProject(await t.signUp());
+    const evil = await t.req(`/c/${p.slug}`, { form: { authorName: "x" }, headers: { Origin: "https://evil.example" } });
+    expect(evil.status).toBe(403);
+    const bad = await t.req(`/c/${p.slug}`, { form: { authorName: "", text: "hi" } });
+    expect(bad.status).toBe(400);
+    expect(await bad.text()).toContain("Please add your name");
+  });
+});

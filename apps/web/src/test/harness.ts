@@ -1,0 +1,41 @@
+import { createNodeDatabase } from "@laurels/db/node";
+import { createApp } from "../app.ts";
+import { loadConfig } from "../config.ts";
+
+export const ORIGIN = "http://localhost:3000";
+
+/** A fresh app with an in-memory database, plus helpers for signed-in requests. */
+export function makeTestApp(env: Record<string, string> = {}) {
+  const db = createNodeDatabase(":memory:");
+  const config = loadConfig({ PUBLIC_URL: ORIGIN, BETTER_AUTH_SECRET: "test-secret-test-secret-test-secret-1234", ...env });
+  const { app } = createApp(db, config, { clientIp: () => "127.0.0.1" });
+
+  async function req(path: string, init: { method?: string; json?: unknown; form?: Record<string, string>; cookie?: string; headers?: Record<string, string> } = {}) {
+    const headers: Record<string, string> = { Origin: ORIGIN, ...init.headers };
+    let body: string | undefined;
+    if (init.json !== undefined) {
+      headers["Content-Type"] = "application/json";
+      body = JSON.stringify(init.json);
+    } else if (init.form) {
+      headers["Content-Type"] = "application/x-www-form-urlencoded";
+      body = new URLSearchParams(init.form).toString();
+    }
+    if (init.cookie) headers.Cookie = init.cookie;
+    return app.request(`${ORIGIN}${path}`, { method: init.method ?? (body ? "POST" : "GET"), headers, body });
+  }
+
+  async function signUp(email = `user${Math.random().toString(36).slice(2)}@example.test`) {
+    const res = await req("/api/auth/sign-up/email", { json: { name: "Test", email, password: "password-123456" } });
+    if (!res.ok) throw new Error(`sign-up failed: ${res.status} ${await res.text()}`);
+    const cookie = res.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
+    return cookie;
+  }
+
+  async function createProject(cookie: string, slug = `p-${Math.random().toString(36).slice(2, 8)}`) {
+    const res = await req("/api/projects", { json: { name: "Acme", slug }, cookie });
+    if (res.status !== 201) throw new Error(`create project failed: ${res.status}`);
+    return (await res.json()) as { id: string; slug: string };
+  }
+
+  return { app, db, req, signUp, createProject };
+}
