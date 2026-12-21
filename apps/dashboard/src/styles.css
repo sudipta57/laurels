@@ -213,6 +213,9 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
 .fe-section > .stack { padding-top: 10px; gap: 12px; }
 .fe-question { border: 1px solid var(--line); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 10px; background: #fff; }
 .form-editor > .btn { margin-top: 12px; }
+.form-editor > .fe-delete { margin-top: 6px; align-self: center; }
+.fe-meta { padding-bottom: 12px; }
+.form-tabs { margin: 0; }
 
 /* Import */
 .spacer { flex: 1; }

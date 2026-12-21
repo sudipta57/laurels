@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { isSafeMediaUrl, isVideoFileUrl, type FormSettings, type TestimonialStatus, type WallSettings } from "@laurels/shared";
+import { formSettingsSchema, isSafeMediaUrl, isVideoFileUrl, type TestimonialStatus, type WallSettings } from "@laurels/shared";
 import { api, copy, navigate, type AppConfig, type InboxItem, type Project } from "./lib.ts";
 import { AlertsCard } from "./AlertsCard.tsx";
 import { FormEditor } from "./FormEditor.tsx";
@@ -165,6 +165,7 @@ function InboxCard({
           {meta && <span className="muted small"> · {meta}</span>}
           <div className="muted small">
             {new Date(item.createdAt).toLocaleDateString()} · via {item.source}
+            {item.formId && <> · {project.settings.forms.find((f) => f.id === item.formId)?.name ?? "a deleted form"}</>}
             {item.authorEmail && <> · {item.authorEmail}</>}
           </div>
         </div>
@@ -337,13 +338,44 @@ function CopyField({ label, value, multiline }: { label: string; value: string; 
 function ShareTab({ project, config, onSaved }: { project: Project; config: AppConfig; onSaved: (p: Project) => void }) {
   const base = config.publicUrl;
   const snippet = `<div data-laurels-wall="${project.slug}"></div>\n<script src="${base}/widget.js" async></script>`;
+  const [formId, setFormId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const current = formId ? project.settings.forms.find((f) => f.id === formId) : undefined;
+  const link = current ? `${base}/c/${project.slug}/${current.slug}` : `${base}/c/${project.slug}`;
+
+  async function addForm() {
+    setError(null);
+    const n = project.settings.forms.length + 2;
+    const id = Math.random().toString(36).slice(2, 10);
+    const used = new Set(project.settings.forms.map((f) => f.slug));
+    let slug = `form-${n}`;
+    for (let i = n + 1; used.has(slug); i++) slug = `form-${i}`;
+    const fresh = { ...formSettingsSchema.parse({}), id, name: `Form ${n}`, slug };
+    try {
+      onSaved(await api<Project>(`/projects/${project.id}`, { method: "PATCH", body: { settings: { forms: [...project.settings.forms, fresh] } } }));
+      setFormId(id);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
   return (
     <div className="split">
       <section className="card stack">
         <h2>1. Collect</h2>
-        <p className="muted small">Send this link to happy customers.</p>
-        <CopyField label="Collection link" value={`${base}/c/${project.slug}`} />
-        <a className="small" href={`${base}/c/${project.slug}`} target="_blank" rel="noreferrer">Open the form ↗</a>
+        <div className="filters form-tabs" role="group" aria-label="Forms">
+          <button className={`chip ${formId === null ? "active" : ""}`} onClick={() => setFormId(null)}>Main form</button>
+          {project.settings.forms.map((f) => (
+            <button key={f.id} className={`chip ${formId === f.id ? "active" : ""}`} onClick={() => setFormId(f.id)}>{f.name}</button>
+          ))}
+          {project.settings.forms.length < 10 && <button className="chip" onClick={addForm}>+ New form</button>}
+        </div>
+        {error && <div className="alert">{error}</div>}
+        <p className="muted small">
+          {current ? "A separate form with its own questions, for a launch, an event or a different product." : "Send this link to happy customers."}
+        </p>
+        <CopyField label="Collection link" value={link} />
+        <a className="small" href={link} target="_blank" rel="noreferrer">Open the form ↗</a>
 
         <h2>2. Show</h2>
         <CopyField label="Embed on your site (any HTML, Framer, Webflow)" value={snippet} multiline />
@@ -363,7 +395,7 @@ function ShareTab({ project, config, onSaved }: { project: Project; config: AppC
       </section>
 
       <div className="stack">
-        <FormEditor project={project} onSaved={onSaved} />
+        <FormEditor key={formId ?? "main"} project={project} formId={formId} onSaved={onSaved} onDeleted={() => setFormId(null)} />
         <AlertsCard project={project} onSaved={onSaved} />
       </div>
     </div>

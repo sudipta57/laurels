@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import type { FormQuestion, FormSettings } from "@laurels/shared";
+import type { ExtraForm, FormQuestion, FormSettings } from "@laurels/shared";
 import { api, type Project } from "./lib.ts";
 
 function Section({ title, hint, open, children }: { title: string; hint?: string; open?: boolean; children: ReactNode }) {
@@ -26,9 +26,12 @@ function Toggle({ checked, onChange, children }: { checked: boolean; onChange: (
 const newId = () => Math.random().toString(36).slice(2, 10);
 
 /** Everything about the collection form: its pages, questions, fields, consent and behaviour. */
-export function FormEditor({ project, onSaved }: { project: Project; onSaved: (p: Project) => void }) {
-  const [form, setForm] = useState<FormSettings>(project.settings.form);
-  const [tags, setTags] = useState(project.settings.form.autoTags.join(", "));
+export function FormEditor({ project, formId, onSaved, onDeleted }: { project: Project; formId: string | null; onSaved: (p: Project) => void; onDeleted?: () => void }) {
+  const extra = formId ? project.settings.forms.find((f) => f.id === formId) : undefined;
+  const initial: FormSettings = extra ?? project.settings.form;
+  const [form, setForm] = useState<FormSettings>(initial);
+  const [meta, setMeta] = useState({ name: extra?.name ?? "", slug: extra?.slug ?? "" });
+  const [tags, setTags] = useState(initial.autoTags.join(", "));
   const [saved, setSaved] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -46,11 +49,25 @@ export function FormEditor({ project, onSaved }: { project: Project; onSaved: (p
       .map((t) => t.trim())
       .filter(Boolean)
       .slice(0, 5);
+    const next = { ...form, autoTags, questions: form.questions.filter((q) => q.prompt.trim()) };
+    const settings = extra
+      ? { forms: project.settings.forms.map((f): ExtraForm => (f.id === extra.id ? { ...f, ...next, name: meta.name, slug: meta.slug } : f)) }
+      : { form: next };
     try {
-      const updated = await api<Project>(`/projects/${project.id}`, { method: "PATCH", body: { settings: { form: { ...form, autoTags, questions: form.questions.filter((q) => q.prompt.trim()) } } } });
+      const updated = await api<Project>(`/projects/${project.id}`, { method: "PATCH", body: { settings } });
       onSaved(updated);
-      setForm(updated.settings.form);
+      setForm(extra ? (updated.settings.forms.find((f) => f.id === extra.id) ?? next) : updated.settings.form);
       setSaved(true);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
+  async function remove() {
+    if (!extra || !window.confirm(`Delete the form “${extra.name}”? Its link stops working. Testimonials it collected stay in your inbox.`)) return;
+    try {
+      onSaved(await api<Project>(`/projects/${project.id}`, { method: "PATCH", body: { settings: { forms: project.settings.forms.filter((f) => f.id !== extra.id) } } }));
+      onDeleted?.();
     } catch (e) {
       setError((e as Error).message);
     }
@@ -59,9 +76,26 @@ export function FormEditor({ project, onSaved }: { project: Project; onSaved: (p
   return (
     <aside className="card settings form-editor">
       <div className="card-title">
-        <h2>Collection form</h2>
+        <h2>{extra ? "Form settings" : "Main form"}</h2>
         {form.paused && <span className="status hidden">Paused</span>}
       </div>
+
+      {extra && (
+        <div className="stack fe-meta">
+          <label className="field">
+            <span>Form name <span className="muted">(only you see it)</span></span>
+            <input value={meta.name} maxLength={60} onChange={(e) => (setMeta({ ...meta, name: e.target.value }), setSaved(false))} />
+          </label>
+          <label className="field">
+            <span>Link</span>
+            <input
+              value={meta.slug}
+              maxLength={40}
+              onChange={(e) => (setMeta({ ...meta, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-") }), setSaved(false))}
+            />
+          </label>
+        </div>
+      )}
 
       <Section title="Welcome page" hint={form.welcome.enabled ? "On" : "Off"}>
         <Toggle checked={form.welcome.enabled} onChange={(v) => patch("welcome", { enabled: v })}>Show a welcome page first</Toggle>
@@ -198,6 +232,9 @@ export function FormEditor({ project, onSaved }: { project: Project; onSaved: (p
 
       {error && <div className="alert">{error}</div>}
       <button className="btn wide" onClick={save} disabled={saved}>{saved ? "Saved" : "Save form"}</button>
+      {extra && (
+        <button className="btn ghost small danger fe-delete" onClick={remove}>Delete this form</button>
+      )}
     </aside>
   );
 }
