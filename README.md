@@ -13,6 +13,7 @@ Collect testimonials with one link, approve the best ones, and show them on your
 - **Inbox**: approve, hide, favourite, tag, highlight the best words, delete; private feedback kept separate.
 - **Wall and widgets**: the wall page plus up to 20 widgets per project, each with its own template and testimonials. Eleven templates: masonry, carousel, marquee, list, pull quotes, single, hero quote, rating badge ("4.9 ★ from 120 testimonials"), avatar strip, company logos and a toast popup. Highlighted words, source icons (X, LinkedIn, G2…), initials or an opt-in Gravatar photo when there's none, light or dark, accent colour, live preview. Choose testimonials automatically by tag, form, rating or type (new ones appear on their own), or pick them by hand.
 - **Public wall page** (`/w/<slug>`): server-rendered with the average rating, so search engines can index it.
+- **Stars in Google results** (optional): the wall page tells Google the average rating of a product or app, counting every star rating left through your forms (imports don't count, as Google requires).
 - **Embed widget** (`/widget.js`, under 1 KB gzipped): renders inside Shadow DOM, so your site's CSS can't break it.
 - **Notion / iframe embed** (`/w/<slug>/embed`, or `/w/<slug>/embed?widget=<id>` for a widget).
 - **Static export**: download your wall as plain HTML or JSON.
