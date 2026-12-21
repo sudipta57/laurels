@@ -4,7 +4,7 @@
 
 Collect testimonials with one link, approve the best ones, and show them on your site with one snippet, as a public page, or as a static HTML file that search engines can read.
 
-> Status: early development (V1 core). See [plan.md](plan.md) for the roadmap.
+> Status: V1 feature-complete, not yet launched. See [plan.md](plan.md) for the roadmap.
 
 ## What works today
 
@@ -36,6 +36,11 @@ pnpm start             # http://localhost:3000
 
 Open `http://localhost:3000/app/`, create an account, create a project, and share its collection link.
 
+## Deploy
+
+- **Docker** (any server): [docs/self-hosting/docker.md](docs/self-hosting/docker.md)
+- **Cloudflare Workers + D1** (how the hosted version runs): [docs/self-hosting/cloudflare.md](docs/self-hosting/cloudflare.md)
+
 ## Development
 
 ```bash
@@ -46,6 +51,15 @@ pnpm dev
 - Dashboard: http://localhost:5173/app/ (Vite, hot reload, proxies the API)
 
 After changing `packages/db/src/schema.ts`, run `pnpm db:generate` to create a migration. Migrations run automatically on start.
+
+Tests:
+
+```bash
+pnpm test                                        # unit and integration tests
+pnpm --filter @laurels/extension e2e             # browser extension in real Chrome (server on :3000)
+node apps/web/tests/e2e-uploads.mjs              # video + photo uploads (server with MinIO storage)
+docker run --rm -v "$PWD/plugins/wordpress":/w -w /w php:8.3-cli php tests/run.php   # WordPress plugin
+```
 
 ## Embed on your site
 
@@ -62,10 +76,13 @@ Anything you put inside the `div` (for example the static HTML export) shows unt
 apps/
   web/          Hono server: API, sign-in, public pages, widget endpoint   (AGPL-3.0)
   dashboard/    React + Vite dashboard served at /app                      (AGPL-3.0)
+  extension/    Chrome extension (Manifest V3)                             (MIT)
 packages/
   db/           Drizzle schema and SQLite migrations                       (MIT)
   shared/       Validation and the wall renderer used everywhere           (MIT)
   widget/       Embed script                                               (MIT)
+plugins/
+  wordpress/    [laurels] shortcode plugin                                 (GPL-2.0-or-later)
 ```
 
 ## Configuration
