@@ -8,10 +8,11 @@ Collect testimonials with one link, approve the best ones, and show them on your
 
 ## What works today
 
-- **Collection link** (`/c/<slug>`): customers leave text, a star rating, a YouTube/Loom video link, name, role and company. Works without JavaScript, with spam protection (honeypot and rate limit).
-- **Inbox**: approve, hide, favourite, tag, delete.
+- **Collection form** (`/c/<slug>`, plus extra forms at `/c/<slug>/<form>`): one step at a time on any phone. Optional welcome page, star rating, private feedback for low ratings (never shown publicly), up to five extra questions, video recorded in the browser or a YouTube/Loom link, photo, website and social links, and a choice to share with or without a name. Works without JavaScript, with spam protection (honeypot and rate limit).
+- **Form options**: auto-approve, auto-tags, pause, and a thank-you email to the customer.
+- **Inbox**: approve, hide, favourite, tag, delete; private feedback kept separate.
 - **Wall**: grid, carousel or single card; light or dark; accent colour; live preview.
-- **Public wall page** (`/w/<slug>`): server-rendered, so search engines can index it.
+- **Public wall page** (`/w/<slug>`): server-rendered with the average rating, so search engines can index it.
 - **Embed widget** (`/widget.js`, under 1 KB): renders inside Shadow DOM, so your site's CSS can't break it.
 - **Notion / iframe embed** (`/w/<slug>/embed`).
 - **Static export**: download your wall as plain HTML or JSON.
