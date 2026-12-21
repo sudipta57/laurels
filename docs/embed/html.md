@@ -25,6 +25,17 @@ Each project can have up to 20 widgets besides its wall, for example a rating ba
 - Animations (marquee, toast) stop for visitors who ask their device for less motion.
 - The rating badge and avatar strip link to your public wall page.
 
+## One testimonial
+
+Every approved testimonial also has its own page, `/w/your-slug/t/<id>`, to link to from a post or an email. To show just that one on your site, use the same snippet with the testimonial's id. Find it under **Inbox → Share**, next to the testimonial:
+
+```html
+<div data-laurels-wall="your-slug" data-laurels-testimonial="9a085a98-…"></div>
+<script src="https://laurels.dev/widget.js" async></script>
+```
+
+For Notion and other iframes, use `/w/your-slug/t/<id>/embed`. It shows in your wall's colours and theme. If the testimonial is hidden or deleted later, the page and the embed go away too.
+
 ## Make it SEO-friendly
 
 Search engines don't always run widget scripts. For the best of both:
