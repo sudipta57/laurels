@@ -15,6 +15,13 @@ function message(text: string, ok = false) {
   el.hidden = !text;
 }
 
+/** Hidden fields must also be disabled, or their "required" rule blocks the form. */
+function setManual(on: boolean) {
+  const fields = $<HTMLFieldSetElement>("manual");
+  fields.hidden = !on;
+  fields.disabled = !on;
+}
+
 async function init() {
   const [s, pending] = await Promise.all([getSettings(), getPending()]);
   if (!pending) {
@@ -33,7 +40,7 @@ async function init() {
   $<HTMLInputElement>("authorName").value = guessAuthor(pending.title);
   $("source").textContent = pending.url;
   $("autoNote").hidden = !autoPost;
-  $("manual").hidden = autoPost;
+  setManual(!autoPost);
 
   try {
     const projects = await api<Project[]>({ baseUrl: s.baseUrl, apiKey: s.apiKey }, "/projects");
@@ -71,7 +78,7 @@ async function init() {
       setTimeout(() => window.close(), 1200);
     } catch (err) {
       if (err instanceof ApiError && err.needsText) {
-        $("manual").hidden = false;
+        setManual(true);
         $("autoNote").hidden = true;
       }
       message((err as Error).message);

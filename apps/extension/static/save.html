@@ -11,13 +11,13 @@
       <form id="form">
         <label>Project <select id="project" required></select></label>
         <p class="notice small" id="autoNote" hidden>We'll read this post automatically.</p>
-        <div id="manual" class="stack">
+        <fieldset id="manual" class="stack">
           <label>Testimonial <textarea id="text" required maxlength="5000"></textarea></label>
           <div class="row">
             <label>Author name <input id="authorName" required maxlength="80" /></label>
             <label>Role <span class="muted small">(optional)</span><input id="authorRole" maxlength="80" /></label>
           </div>
-        </div>
+        </fieldset>
         <p class="source">From: <span id="source"></span></p>
         <label class="check"><input type="checkbox" id="approve" checked /> Approve right away</label>
         <button type="submit" id="save">Save testimonial</button>
