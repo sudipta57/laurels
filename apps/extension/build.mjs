@@ -46,7 +46,7 @@ if (args.has("--zip")) {
   console.log(`Packed ${zip}`);
 }
 
-/** A round amber badge with a white leaf, drawn pixel by pixel and saved as PNG. */
+/** A round navy badge with an ivory leaf and a coral dot, drawn pixel by pixel and saved as PNG. */
 function icon(size) {
   const px = Buffer.alloc(size * size * 4);
   const c = size / 2;
@@ -61,7 +61,8 @@ function icon(size) {
       const v = (dx - dy) / Math.SQRT2;
       const leaf = (u / (size * 0.34)) ** 2 + (v / (size * 0.17)) ** 2 <= 1;
       const stem = Math.abs(v) < Math.max(0.6, size * 0.03) && u > size * 0.2 && u < size * 0.42;
-      const [r, g, b] = leaf || stem ? [255, 255, 255] : [0xb7, 0x79, 0x1f];
+      const dot = Math.hypot(dx - size * 0.2, dy + size * 0.2) < size * 0.09;
+      const [r, g, b] = dot ? [0xff, 0x68, 0x45] : leaf || stem ? [0xf3, 0xee, 0xe8] : [0x1d, 0x2b, 0x4f];
       px[i] = r;
       px[i + 1] = g;
       px[i + 2] = b;
