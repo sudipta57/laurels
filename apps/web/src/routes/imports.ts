@@ -10,7 +10,8 @@ import {
   parseTweetOembed,
   type ImportRow,
 } from "@laurels/shared";
-import { findOwnedProject, toInboxItem } from "../data.ts";
+import { requireProject } from "../access.ts";
+import { toInboxItem } from "../data.ts";
 import type { ApiEnv } from "./api.ts";
 
 /** Cloudflare D1 allows 100 bound parameters per query, so insert a few rows at a time. */
@@ -34,8 +35,9 @@ export function importRoutes(db: Database) {
 
   /** Rows from a CSV file (parsed in the browser) or another tool's export. */
   app.post("/projects/:id/import/rows", async (c) => {
-    const p = await findOwnedProject(db, c.req.param("id"), c.get("user").id);
-    if (!p) return c.json({ error: "Not found" }, 404);
+    const a = await requireProject(c, db, c.req.param("id"), "editor");
+    if (a instanceof Response) return a;
+    const p = a.p;
     const parsed = importRowsSchema.safeParse(await c.req.json().catch(() => null));
     if (!parsed.success) return c.json({ error: parsed.error.issues[0]?.message ?? "Invalid input" }, 400);
 
@@ -72,8 +74,9 @@ export function importRoutes(db: Database) {
 
   /** One link: X posts are read automatically, other sites need the text pasted. */
   app.post("/projects/:id/import/link", async (c) => {
-    const p = await findOwnedProject(db, c.req.param("id"), c.get("user").id);
-    if (!p) return c.json({ error: "Not found" }, 404);
+    const a = await requireProject(c, db, c.req.param("id"), "editor");
+    if (a instanceof Response) return a;
+    const p = a.p;
     const parsed = importLinkSchema.safeParse(await c.req.json().catch(() => null));
     if (!parsed.success) return c.json({ error: parsed.error.issues[0]?.message ?? "Invalid input" }, 400);
     const input = parsed.data;

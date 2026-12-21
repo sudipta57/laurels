@@ -173,7 +173,7 @@ export const scheduledEmail = sqliteTable(
       .notNull()
       .references(() => project.id, { onDelete: "cascade" }),
     /** request and reminder come from sales; thanks confirms a testimonial was received. */
-    kind: text("kind", { enum: ["request", "reminder", "thanks"] }).notNull(),
+    kind: text("kind", { enum: ["request", "reminder", "thanks", "invite"] }).notNull(),
     toEmail: text("to_email").notNull(),
     toName: text("to_name"),
     sendAt: integer("send_at", { mode: "timestamp_ms" }).notNull(),
@@ -259,6 +259,37 @@ export const webhook = sqliteTable(
   (t) => [index("webhook_project_idx").on(t.projectId)],
 );
 export type Webhook = typeof webhook.$inferSelect;
+
+/**
+ * People who help with a project besides its owner. A row starts as an invitation
+ * (email and token) and becomes a member when that person accepts.
+ */
+export const projectMember = sqliteTable(
+  "project_member",
+  {
+    id: text("id").primaryKey(),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => project.id, { onDelete: "cascade" }),
+    /** Set when the invitation is accepted. */
+    userId: text("user_id").references(() => user.id, { onDelete: "cascade" }),
+    /** The invited address, lower case. */
+    email: text("email").notNull(),
+    /** viewer: reads the inbox and numbers. editor: also manages testimonials, walls and forms. admin: also the team, emails, alerts and webhooks. */
+    role: text("role", { enum: ["admin", "editor", "viewer"] }).notNull(),
+    /** One-time invitation code; cleared once accepted. */
+    inviteToken: text("invite_token"),
+    invitedBy: text("invited_by"),
+    acceptedAt: integer("accepted_at", { mode: "timestamp_ms" }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("project_member_email_uq").on(t.projectId, t.email),
+    uniqueIndex("project_member_token_uq").on(t.inviteToken),
+    index("project_member_user_idx").on(t.userId),
+  ],
+);
+export type ProjectMember = typeof projectMember.$inferSelect;
 
 export type Testimonial = typeof testimonial.$inferSelect;
 export type NewTestimonial = typeof testimonial.$inferInsert;

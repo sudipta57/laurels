@@ -3,7 +3,8 @@ import { Hono } from "hono";
 import { emailOptout, project, scheduledEmail, type Database } from "@laurels/db";
 import { salesSecretsSchema } from "@laurels/shared";
 import type { Config } from "../config.ts";
-import { findOwnedProject, projectSettings } from "../data.ts";
+import { requireProject } from "../access.ts";
+import { projectSettings } from "../data.ts";
 import { formatFrom, testimonialRequestEmail } from "../email.ts";
 import { createRateLimiter } from "../ratelimit.ts";
 import { instanceSentThisMonth, scheduleFromSale, type EmailDeps } from "../sales.ts";
@@ -98,8 +99,9 @@ export function salesApiRoutes(db: Database, config: Config, box: SecretBox, ema
   const allowTest = createRateLimiter(5, 60 * 60 * 1000);
 
   app.get("/projects/:id/sales", async (c) => {
-    const p = await findOwnedProject(db, c.req.param("id"), c.get("user").id);
-    if (!p) return c.json({ error: "Not found" }, 404);
+    const a = await requireProject(c, db, c.req.param("id"), "admin");
+    if (a instanceof Response) return a;
+    const p = a.p;
     const recent = await db
       .select({
         id: scheduledEmail.id,
@@ -128,8 +130,9 @@ export function salesApiRoutes(db: Database, config: Config, box: SecretBox, ema
   });
 
   app.put("/projects/:id/sales/secrets", async (c) => {
-    const p = await findOwnedProject(db, c.req.param("id"), c.get("user").id);
-    if (!p) return c.json({ error: "Not found" }, 404);
+    const a = await requireProject(c, db, c.req.param("id"), "admin");
+    if (a instanceof Response) return a;
+    const p = a.p;
     const parsed = salesSecretsSchema.safeParse(await c.req.json().catch(() => null));
     if (!parsed.success) return c.json({ error: parsed.error.issues[0]?.message ?? "Invalid input" }, 400);
     const { stripeWebhookSecret, resendApiKey, emailFrom } = parsed.data;
@@ -149,8 +152,9 @@ export function salesApiRoutes(db: Database, config: Config, box: SecretBox, ema
   /** Sends the request email to the signed-in owner, right away, so they can see it. */
   app.post("/projects/:id/sales/test-email", async (c) => {
     const user = c.get("user");
-    const p = await findOwnedProject(db, c.req.param("id"), user.id);
-    if (!p) return c.json({ error: "Not found" }, 404);
+    const a = await requireProject(c, db, c.req.param("id"), "admin");
+    if (a instanceof Response) return a;
+    const p = a.p;
     if (!allowTest(user.id)) return c.json({ error: "Too many test emails. Try again later." }, 429);
     const s = projectSettings(p).sales;
     const ownKey = await box.open(p.resendApiKey);

@@ -1,6 +1,6 @@
-import { and, count, desc, eq, sql } from "drizzle-orm";
+import { and, count, desc, eq, inArray, isNotNull, or, sql } from "drizzle-orm";
 import { Hono, type Context } from "hono";
-import { apiKey, project, testimonial, type Database, type Testimonial, type User } from "@laurels/db";
+import { apiKey, project, projectMember, testimonial, type Database, type Testimonial, type User } from "@laurels/db";
 import {
   createKeySchema,
   createProjectSchema,
@@ -15,7 +15,8 @@ import { sendAlerts } from "../alerts.ts";
 import { createKey, userFromBearer } from "../apikeys.ts";
 import type { Auth } from "../auth.ts";
 import type { Config } from "../config.ts";
-import { findOwnedProject, loadWall, projectSettings, toInboxItem, toPublic } from "../data.ts";
+import { requireProject, requireTestimonial, type Role } from "../access.ts";
+import { loadWall, projectSettings, toInboxItem, toPublic } from "../data.ts";
 import { loadStats } from "../stats.ts";
 import { importRoutes } from "./imports.ts";
 import { standaloneWallDocument } from "../views/export.ts";
@@ -87,22 +88,12 @@ export function apiRoutes(
     return c.body(null, 204);
   });
 
-  const ownedProject = (id: string, userId: string) => findOwnedProject(db, id, userId);
-
-  const ownedTestimonial = async (id: string, userId: string) => {
-    const row = await db
-      .select({ t: testimonial })
-      .from(testimonial)
-      .innerJoin(project, eq(project.id, testimonial.projectId))
-      .where(and(eq(testimonial.id, id), eq(project.ownerId, userId)))
-      .get();
-    return row?.t;
-  };
-
-  const projectJson = (p: typeof project.$inferSelect) => ({
+  const projectJson = (p: typeof project.$inferSelect, role: Role) => ({
     id: p.id,
     name: p.name,
     slug: p.slug,
+    /** The signed-in user's role here, so the dashboard shows only what they can do. */
+    role,
     settings: projectSettings(p),
     createdAt: p.createdAt.toISOString(),
   });
@@ -116,6 +107,13 @@ export function apiRoutes(
 
   api.get("/projects", async (c) => {
     const user = c.get("user");
+    // Projects they own, and those they've joined.
+    const joined = await db
+      .select({ projectId: projectMember.projectId, role: projectMember.role })
+      .from(projectMember)
+      .where(and(eq(projectMember.userId, user.id), isNotNull(projectMember.acceptedAt)))
+      .all();
+    const roles = new Map<string, Role>(joined.map((m) => [m.projectId, m.role]));
     const rows = await db
       .select({
         p: project,
@@ -124,12 +122,12 @@ export function apiRoutes(
       })
       .from(project)
       .leftJoin(testimonial, eq(testimonial.projectId, project.id))
-      .where(eq(project.ownerId, user.id))
+      .where(roles.size ? or(eq(project.ownerId, user.id), inArray(project.id, [...roles.keys()])) : eq(project.ownerId, user.id))
       .groupBy(project.id)
       .orderBy(desc(project.createdAt))
       .all();
     return c.json(
-      rows.map((r) => ({ ...projectJson(r.p), counts: { total: r.total, pending: Number(r.pending) } })),
+      rows.map((r) => ({ ...projectJson(r.p, r.p.ownerId === user.id ? "owner" : (roles.get(r.p.id) ?? "viewer")), counts: { total: r.total, pending: Number(r.pending) } })),
     );
   });
 
@@ -151,20 +149,23 @@ export function apiRoutes(
         settings: defaultProjectSettings(),
       })
       .returning();
-    return c.json(projectJson(created!), 201);
+    return c.json(projectJson(created!, "owner"), 201);
   });
 
   api.get("/projects/:id", async (c) => {
-    const p = await ownedProject(c.req.param("id"), c.get("user").id);
-    if (!p) return c.json({ error: "Not found" }, 404);
-    return c.json(projectJson(p));
+    const a = await requireProject(c, db, c.req.param("id"), "viewer");
+    if (a instanceof Response) return a;
+    return c.json(projectJson(a.p, a.role));
   });
 
   api.patch("/projects/:id", async (c) => {
-    const p = await ownedProject(c.req.param("id"), c.get("user").id);
-    if (!p) return c.json({ error: "Not found" }, 404);
     const parsed = updateProjectSchema.safeParse(await c.req.json().catch(() => null));
     if (!parsed.success) return c.json({ error: parsed.error.issues[0]?.message ?? "Invalid input" }, 400);
+    // Alerts and sale emails reach outside services, so only admins change them.
+    const needsAdmin = parsed.data.settings?.alerts !== undefined || parsed.data.settings?.sales !== undefined;
+    const a = await requireProject(c, db, c.req.param("id"), needsAdmin ? "admin" : "editor");
+    if (a instanceof Response) return a;
+    const p = a.p;
 
     const current = projectSettings(p);
     const merged = projectSettingsSchema.safeParse({
@@ -183,20 +184,21 @@ export function apiRoutes(
       .set({ name: parsed.data.name ?? p.name, settings })
       .where(eq(project.id, p.id))
       .returning();
-    return c.json(projectJson(updated!));
+    return c.json(projectJson(updated!, a.role));
   });
 
   api.delete("/projects/:id", async (c) => {
-    const p = await ownedProject(c.req.param("id"), c.get("user").id);
-    if (!p) return c.json({ error: "Not found" }, 404);
-    await db.delete(project).where(eq(project.id, p.id)).run();
+    const a = await requireProject(c, db, c.req.param("id"), "owner");
+    if (a instanceof Response) return a;
+    await db.delete(project).where(eq(project.id, a.p.id)).run();
     return c.body(null, 204);
   });
 
   /** Sends a sample alert so owners can check their Slack/Discord setup. */
   api.post("/projects/:id/alerts/test", async (c) => {
-    const p = await ownedProject(c.req.param("id"), c.get("user").id);
-    if (!p) return c.json({ error: "Not found" }, 404);
+    const a = await requireProject(c, db, c.req.param("id"), "admin");
+    if (a instanceof Response) return a;
+    const p = a.p;
     const s = projectSettings(p);
     if (!s.alerts.slackWebhookUrl && !s.alerts.discordWebhookUrl) {
       return c.json({ error: "Add a Slack or Discord webhook URL and save first." }, 400);
@@ -215,8 +217,9 @@ export function apiRoutes(
   /* ---------- Inbox ---------- */
 
   api.get("/projects/:id/testimonials", async (c) => {
-    const p = await ownedProject(c.req.param("id"), c.get("user").id);
-    if (!p) return c.json({ error: "Not found" }, 404);
+    const a = await requireProject(c, db, c.req.param("id"), "viewer");
+    if (a instanceof Response) return a;
+    const p = a.p;
     const status = testimonialStatusSchema.safeParse(c.req.query("status"));
     const rows = await db
       .select()
@@ -232,8 +235,9 @@ export function apiRoutes(
   });
 
   api.patch("/testimonials/:id", async (c) => {
-    const t = await ownedTestimonial(c.req.param("id"), c.get("user").id);
-    if (!t) return c.json({ error: "Not found" }, 404);
+    const found = await requireTestimonial(c, db, c.req.param("id"), "editor");
+    if (found instanceof Response) return found;
+    const t = found.t;
     const parsed = updateTestimonialSchema.safeParse(await c.req.json().catch(() => null));
     if (!parsed.success) return c.json({ error: parsed.error.issues[0]?.message ?? "Invalid input" }, 400);
     const highlights = parsed.data.highlights;
@@ -247,8 +251,9 @@ export function apiRoutes(
   });
 
   api.delete("/testimonials/:id", async (c) => {
-    const t = await ownedTestimonial(c.req.param("id"), c.get("user").id);
-    if (!t) return c.json({ error: "Not found" }, 404);
+    const found = await requireTestimonial(c, db, c.req.param("id"), "editor");
+    if (found instanceof Response) return found;
+    const t = found.t;
     await db.delete(testimonial).where(eq(testimonial.id, t.id)).run();
     return c.body(null, 204);
   });
@@ -260,8 +265,9 @@ export function apiRoutes(
 
   /** Visits, responses and views per day, for the last 7, 30 or 90 days. */
   api.get("/projects/:id/stats", async (c) => {
-    const p = await ownedProject(c.req.param("id"), c.get("user").id);
-    if (!p) return c.json({ error: "Not found" }, 404);
+    const a = await requireProject(c, db, c.req.param("id"), "viewer");
+    if (a instanceof Response) return a;
+    const p = a.p;
     const days = [7, 30, 90].includes(Number(c.req.query("days"))) ? Number(c.req.query("days")) : 30;
     return c.json(await loadStats(db, p.id, projectSettings(p), days));
   });
@@ -269,8 +275,9 @@ export function apiRoutes(
   /* ---------- Static export ---------- */
 
   api.get("/projects/:id/export", async (c) => {
-    const p = await ownedProject(c.req.param("id"), c.get("user").id);
-    if (!p) return c.json({ error: "Not found" }, 404);
+    const a = await requireProject(c, db, c.req.param("id"), "viewer");
+    if (a instanceof Response) return a;
+    const p = a.p;
     const wall = (await loadWall(db, p, { badge: config.badge }))!;
     const format = c.req.query("format") === "html" ? "html" : "json";
     c.header("Content-Disposition", `attachment; filename="${p.slug}-testimonials.${format}"`);

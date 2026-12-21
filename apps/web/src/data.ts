@@ -102,14 +102,6 @@ export async function formRatings(db: Database, projectId: string): Promise<Rati
   return { ...ratingSummary(valid), rewarded: valid.filter((r) => r.rewarded).length };
 }
 
-export async function findOwnedProject(db: Database, id: string, userId: string): Promise<Project | undefined> {
-  return db
-    .select()
-    .from(project)
-    .where(and(eq(project.id, id), eq(project.ownerId, userId)))
-    .get();
-}
-
 /** The owner's view of a testimonial (includes private fields). */
 export function toInboxItem(t: Testimonial) {
   return {
