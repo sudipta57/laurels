@@ -244,3 +244,45 @@ describe("form options", () => {
     expect(html).toContain("<h1 id=\"sw-title\"");
   });
 });
+
+describe("several forms per project", () => {
+  async function setup() {
+    const t = makeTestApp();
+    const cookie = await t.signUp();
+    const p = await t.createProject(cookie);
+    const launch = { id: "launch1", name: "Launch day", slug: "launch", heading: "How was launch day?", askRating: false, thankYou: "Thanks, launch crew!" };
+    const res = await t.req(`/api/projects/${p.id}`, { method: "PATCH", json: { settings: { forms: [launch] } }, cookie });
+    expect(res.status).toBe(200);
+    const inbox = async () => (await (await t.req(`/api/projects/${p.id}/testimonials`, { cookie })).json()) as Record<string, unknown>[];
+    return { t, p, cookie, inbox };
+  }
+
+  it("serve each extra form at its own link with its own settings", async () => {
+    const { t, p } = await setup();
+    const html = await (await t.req(`/c/${p.slug}/launch`)).text();
+    expect(html).toContain("How was launch day?");
+    expect(html).toContain(`action="/c/${p.slug}/launch"`);
+    expect(html).not.toContain('name="rating"');
+    expect((await t.req(`/c/${p.slug}/nope`)).status).toBe(404);
+    // The main form is untouched.
+    expect(await (await t.req(`/c/${p.slug}`)).text()).toContain('name="rating"');
+  });
+
+  it("remember which form a testimonial came from and thank with that form's message", async () => {
+    const { t, p, inbox } = await setup();
+    const res = await t.req(`/c/${p.slug}/launch`, { form: { text: "Smooth launch", authorName: "Lee", consent: "true" } });
+    expect(res.headers.get("location")).toBe(`/c/${p.slug}/thanks?form=launch`);
+    expect(await (await t.req(`/c/${p.slug}/thanks?form=launch`)).text()).toContain("Thanks, launch crew!");
+    await t.req(`/c/${p.slug}`, { form: { text: "Main form", authorName: "Kim", consent: "true" } });
+    const items = await inbox();
+    expect(items.find((i) => i.authorName === "Lee")?.formId).toBe("launch1");
+    expect(items.find((i) => i.authorName === "Kim")?.formId).toBeNull();
+  });
+
+  it("reject reserved or duplicate form links", async () => {
+    const { t, p, cookie } = await setup();
+    const bad = (forms: unknown[]) => t.req(`/api/projects/${p.id}`, { method: "PATCH", json: { settings: { forms } }, cookie });
+    expect((await bad([{ id: "a", name: "A", slug: "thanks" }])).status).toBe(400);
+    expect((await bad([{ id: "a", name: "A", slug: "x" }, { id: "b", name: "B", slug: "x" }])).status).toBe(400);
+  });
+});

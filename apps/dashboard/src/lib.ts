@@ -51,6 +51,7 @@ export interface InboxItem extends PublicTestimonial {
   authorWebsite: string | null;
   authorX: string | null;
   authorLinkedin: string | null;
+  formId: string | null;
 }
 
 /* ---------- Tiny router ---------- */

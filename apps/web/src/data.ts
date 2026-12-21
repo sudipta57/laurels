@@ -71,5 +71,6 @@ export function toInboxItem(t: Testimonial) {
     authorWebsite: t.authorWebsite,
     authorX: t.authorX,
     authorLinkedin: t.authorLinkedin,
+    formId: t.formId,
   };
 }

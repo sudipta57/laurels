@@ -2,7 +2,7 @@ import { Hono, type Context } from "hono";
 import { cors } from "hono/cors";
 import { scheduledEmail, testimonial, type Database } from "@laurels/db";
 import { and, eq } from "drizzle-orm";
-import { parseVideoUrl, ratingSummary, renderReadmeSvg, submissionSchema, UPLOAD_LIMITS, uploadKeyPattern, type UploadKind } from "@laurels/shared";
+import { parseVideoUrl, ratingSummary, type FormSettings, type ProjectSettings, renderReadmeSvg, submissionSchema, UPLOAD_LIMITS, uploadKeyPattern, type UploadKind } from "@laurels/shared";
 import { z } from "zod";
 import { sendAlerts } from "../alerts.ts";
 import type { Config } from "../config.ts";
@@ -39,6 +39,13 @@ const feedbackSchema = z.object({
     .pipe(z.email("That email doesn't look right").optional()),
 });
 
+/** The project's main form (no slug) or one of its extra forms. */
+function pickForm(s: ProjectSettings, slug?: string): { form: FormSettings; id: string | null; slug: string | null } | null {
+  if (!slug) return { form: s.form, id: null, slug: null };
+  const extra = s.forms.find((f) => f.slug === slug.toLowerCase());
+  return extra ? { form: extra, id: extra.id, slug: extra.slug } : null;
+}
+
 const uploadRequestSchema = z.object({
   kind: z.enum(["photo", "video"]),
   contentType: z.string().max(100),
@@ -66,11 +73,14 @@ export function publicRoutes(db: Database, config: Config, deps: PublicDeps) {
 
   /* ---------- Collection link ---------- */
 
-  app.get("/c/:slug", async (c) => {
-    const p = await findProjectBySlug(db, c.req.param("slug"));
+  const showForm = async (c: Context, formSlug?: string) => {
+    const p = await findProjectBySlug(db, c.req.param("slug")!);
     if (!p) return c.html(<NotFoundPage />, 404);
     const s = projectSettings(p);
-    if (s.form.paused) return c.html(<PausedPage name={p.name} accent={s.wall.accent} />);
+    const found = pickForm(s, formSlug);
+    if (!found) return c.html(<NotFoundPage />, 404);
+    const f = found.form;
+    if (f.paused) return c.html(<PausedPage name={p.name} accent={s.wall.accent} />);
     // Links in sale emails carry an opaque id (?r=…) so we can fill in the buyer's name and email.
     const values: FormValues = {};
     const r = c.req.query("r");
@@ -85,14 +95,23 @@ export function publicRoutes(db: Database, config: Config, deps: PublicDeps) {
         if (sent.toName) values.authorName = sent.toName;
       }
     }
-    return c.html(<CollectPage name={p.name} slug={p.slug} form={s.form} accent={s.wall.accent} values={values} uploads={uploadsFor(s.form.askVideo)} />);
-  });
+    return c.html(<CollectPage name={p.name} slug={p.slug} formSlug={found.slug} form={f} accent={s.wall.accent} values={values} uploads={uploadsFor(f.askVideo)} />);
+  };
 
-  app.post("/c/:slug", async (c) => {
-    const p = await findProjectBySlug(db, c.req.param("slug"));
+  const submitForm = async (c: Context, formSlug?: string) => {
+    const p = await findProjectBySlug(db, c.req.param("slug")!);
     if (!p) return c.html(<NotFoundPage />, 404);
     const s = projectSettings(p);
-    const f = s.form;
+    const found = pickForm(s, formSlug);
+    if (!found) return c.html(<NotFoundPage />, 404);
+    const f = found.form;
+    const thanks = (priv: boolean) => {
+      const q = new URLSearchParams();
+      if (found.slug) q.set("form", found.slug);
+      if (priv) q.set("private", "1");
+      const qs = q.toString();
+      return c.redirect(`/c/${p.slug}/thanks${qs ? `?${qs}` : ""}`, 303);
+    };
     if (f.paused) return c.html(<PausedPage name={p.name} accent={s.wall.accent} />, 403);
 
     const body = await c.req.parseBody();
@@ -101,11 +120,11 @@ export function publicRoutes(db: Database, config: Config, deps: PublicDeps) {
 
     // Bots fill hidden fields. Pretend it worked.
     if (typeof body.website === "string" && body.website.trim() !== "") {
-      return c.redirect(`/c/${p.slug}/thanks`, 303);
+      return thanks(false);
     }
 
     const page = (errors: FormErrors, status: 400 | 429) =>
-      c.html(<CollectPage name={p.name} slug={p.slug} form={f} accent={s.wall.accent} values={values} errors={errors} uploads={uploadsFor(f.askVideo)} />, status);
+      c.html(<CollectPage name={p.name} slug={p.slug} formSlug={found.slug} form={f} accent={s.wall.accent} values={values} errors={errors} uploads={uploadsFor(f.askVideo)} />, status);
 
     if (!allowSubmit(`${deps.clientIp(c)}:${p.id}`)) {
       return page({ text: "Too many submissions from your network. Please try again in a few minutes." }, 429);
@@ -139,10 +158,10 @@ export function publicRoutes(db: Database, config: Config, deps: PublicDeps) {
       const authorName = fb.data.fbName ?? "Anonymous";
       await db
         .insert(testimonial)
-        .values({ id: crypto.randomUUID(), projectId: p.id, source: "form", kind: "feedback", status: "pending", authorName, authorEmail: fb.data.fbEmail, text: fb.data.feedback, rating })
+        .values({ id: crypto.randomUUID(), projectId: p.id, formId: found.id, source: "form", kind: "feedback", status: "pending", authorName, authorEmail: fb.data.fbEmail, text: fb.data.feedback, rating })
         .run();
       alert({ authorName, text: fb.data.feedback, private: true });
-      return c.redirect(`/c/${p.slug}/thanks?private=1`, 303);
+      return thanks(true);
     }
 
     /* ----- A testimonial ----- */
@@ -200,6 +219,7 @@ export function publicRoutes(db: Database, config: Config, deps: PublicDeps) {
       .values({
         id,
         projectId: p.id,
+        formId: found.id,
         source: "form",
         ...data,
         answers,
@@ -219,8 +239,8 @@ export function publicRoutes(db: Database, config: Config, deps: PublicDeps) {
         .run();
     }
     alert({ authorName: data.authorName, text: data.text, private: isPrivate, authorRole: data.authorRole, authorCompany: data.authorCompany });
-    return c.redirect(`/c/${p.slug}/thanks${isPrivate ? "?private=1" : ""}`, 303);
-  });
+    return thanks(isPrivate);
+  };
 
   /** A one-time signed link the browser uploads a photo or recorded video to. */
   app.post("/c/:slug/uploads", async (c) => {
@@ -234,7 +254,8 @@ export function publicRoutes(db: Database, config: Config, deps: PublicDeps) {
     const ext = limits.types[contentType];
     if (!ext) return c.json({ error: "That file type isn't supported." }, 400);
     if (size > limits.maxBytes) return c.json({ error: `That file is too big (max ${Math.round(limits.maxBytes / 1024 / 1024)} MB).` }, 400);
-    if (kind === "video" && !projectSettings(p).form.askVideo) return c.json({ error: "Videos are turned off for this form." }, 400);
+    const st = projectSettings(p);
+    if (kind === "video" && !st.form.askVideo && !st.forms.some((x) => x.askVideo)) return c.json({ error: "Videos are turned off for this form." }, 400);
     if (!allowUpload(`${deps.clientIp(c)}:${p.id}`)) return c.json({ error: "Too many uploads. Please try again in a few minutes." }, 429);
 
     const key = `${p.id}/${kind}/${crypto.randomUUID()}.${ext}`;
@@ -249,13 +270,19 @@ export function publicRoutes(db: Database, config: Config, deps: PublicDeps) {
       <ThanksPage
         name={p.name}
         slug={p.slug}
-        message={s.form.thankYou}
+        message={(pickForm(s, c.req.query("form")) ?? pickForm(s))!.form.thankYou}
         accent={s.wall.accent}
         wallUrl={`${config.publicUrl}/w/${p.slug}`}
         isPrivate={c.req.query("private") === "1"}
       />,
     );
   });
+
+  app.get("/c/:slug", (c) => showForm(c));
+  app.post("/c/:slug", (c) => submitForm(c));
+  // Extra forms. Registered after /thanks and /uploads, which are reserved form names.
+  app.get("/c/:slug/:form", (c) => showForm(c, c.req.param("form")));
+  app.post("/c/:slug/:form", (c) => submitForm(c, c.req.param("form")));
 
   /* ---------- Walls ---------- */
 

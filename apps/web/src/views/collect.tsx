@@ -80,6 +80,8 @@ function Nav(props: { back: boolean; next?: string }) {
 export function CollectPage(props: {
   name: string;
   slug: string;
+  /** Set for an extra form at /c/<slug>/<formSlug>. */
+  formSlug?: string | null;
   form: FormSettings;
   accent: string;
   values?: FormValues;
@@ -117,7 +119,7 @@ export function CollectPage(props: {
         <form
           id="collect"
           method="post"
-          action={`/c/${props.slug}`}
+          action={props.formSlug ? `/c/${props.slug}/${props.formSlug}` : `/c/${props.slug}`}
           novalidate
           data-uploads={`/c/${props.slug}/uploads`}
           data-max-seconds={String(MAX_VIDEO_SECONDS)}
