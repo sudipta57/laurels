@@ -25,12 +25,12 @@ export const SOURCE_ICONS = {
   bluesky: { label: "Bluesky", path: "M5.202 2.857C7.954 4.922 10.913 9.11 12 11.358c1.087-2.247 4.046-6.436 6.798-8.501C20.783 1.366 24 .213 24 3.883c0 .732-.42 6.156-.667 7.037-.856 3.061-3.978 3.842-6.755 3.37 4.854.826 6.089 3.562 3.422 6.299-5.065 5.196-7.28-1.304-7.847-2.97-.104-.305-.152-.448-.153-.327 0-.121-.05.022-.153.327-.568 1.666-2.782 8.166-7.847 2.97-2.667-2.737-1.432-5.473 3.422-6.3-2.777.473-5.899-.308-6.755-3.369C.42 10.04 0 4.615 0 3.883c0-3.67 3.217-2.517 5.202-1.026" },
   tiktok: { label: "TikTok", path: "M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z" },
   linkedin: { label: "LinkedIn", path: "M4.98 3.5a2.48 2.48 0 1 1 0 4.96 2.48 2.48 0 0 1 0-4.96zM2.84 9.75h4.28V21H2.84zM9.62 9.75h4.1v1.54h.06c.57-1.08 1.97-2.22 4.05-2.22 4.33 0 5.13 2.85 5.13 6.56V21h-4.27v-4.8c0-1.15-.02-2.62-1.6-2.62-1.6 0-1.84 1.25-1.84 2.54V21H9.62z" },
-  link: { label: "the original", path: "M14 3h7v7h-2V6.41l-8.29 8.3-1.42-1.42 8.3-8.29H14zM5 5h6v2H6v11h11v-5h2v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" },
+  link: { label: "Link", path: "M14 3h7v7h-2V6.41l-8.29 8.3-1.42-1.42 8.3-8.29H14zM5 5h6v2H6v11h11v-5h2v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" },
 } satisfies Record<string, SourceIcon>;
 
 export type SourceIconKey = keyof typeof SOURCE_ICONS;
 
-const HOSTS: [RegExp, SourceIconKey | { label: string }][] = [
+const HOSTS: [RegExp, SourceIconKey, string?][] = [
   [/(^|\.)(x|twitter)\.com$/, "x"],
   [/(^|\.)linkedin\.com$/, "linkedin"],
   [/^play\.google\.com$/, "googleplay"],
@@ -46,21 +46,25 @@ const HOSTS: [RegExp, SourceIconKey | { label: string }][] = [
   [/(^|\.)threads\.(net|com)$/, "threads"],
   [/(^|\.)bsky\.app$/, "bluesky"],
   [/(^|\.)tiktok\.com$/, "tiktok"],
-  [/(^|\.)capterra\.(com|[a-z]{2}|co\.[a-z]{2}|com\.[a-z]{2})$/, { label: "Capterra" }],
-  [/^apps\.apple\.com$/, { label: "the App Store" }],
+  [/(^|\.)capterra\.(com|[a-z]{2}|co\.[a-z]{2}|com\.[a-z]{2})$/, "link", "Capterra"],
+  [/^apps\.apple\.com$/, "link", "App Store"],
 ];
 
-/** Which icon and name to show for a link to the original post. Unknown sites get a plain link arrow. */
-export function sourceFor(url: string): { key: SourceIconKey; label: string } {
+/**
+ * Which icon to show for a link to the original post, the site's name (null for
+ * sites we don't know) and a label for screen readers.
+ */
+export function sourceFor(url: string): { key: SourceIconKey; name: string | null; label: string } {
   let host = "";
   try {
     host = new URL(url).hostname.toLowerCase().replace(/^www\./, "");
   } catch {
-    return { key: "link", label: SOURCE_ICONS.link.label };
+    return { key: "link", name: null, label: "View the original" };
   }
-  for (const [re, hit] of HOSTS) {
+  for (const [re, key, name] of HOSTS) {
     if (!re.test(host)) continue;
-    return typeof hit === "string" ? { key: hit, label: SOURCE_ICONS[hit].label } : { key: "link", label: hit.label };
+    const site = name ?? SOURCE_ICONS[key].label;
+    return { key, name: site, label: `View on ${site}` };
   }
-  return { key: "link", label: host || SOURCE_ICONS.link.label };
+  return { key: "link", name: null, label: host ? `View on ${host}` : "View the original" };
 }

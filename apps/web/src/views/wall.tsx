@@ -3,7 +3,7 @@ import { raw } from "hono/html";
 import { Layout } from "./layout.tsx";
 
 const WALL_PAGE_CSS = `
-.lw-wall{--lw-font:var(--sans);--lw-quote-font:var(--quote)}
+.lw-wall{--lw-font:var(--sans);--lw-quote-font:var(--quote);--lw-display-font:var(--display)}
 .wall-head{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-end;justify-content:space-between;margin-bottom:40px}
 .wall-head h1{font-size:clamp(2.2rem,5vw,3.6rem);margin:0 0 12px;max-width:760px}
 .wall-head h1 .quote{color:var(--accent)}

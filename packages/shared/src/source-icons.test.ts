@@ -9,12 +9,12 @@ describe("sourceFor", () => {
     expect(sourceFor("https://www.google.co.uk/maps/place/x").key).toBe("google");
     expect(sourceFor("https://www.g2.com/products/x/reviews").key).toBe("g2");
     expect(sourceFor("https://uk.trustpilot.com/review/x").key).toBe("trustpilot");
-    expect(sourceFor("https://bsky.app/profile/x").label).toBe("Bluesky");
+    expect(sourceFor("https://bsky.app/profile/x")).toEqual({ key: "bluesky", name: "Bluesky", label: "View on Bluesky" });
   });
 
   it("uses a plain link for other sites, and doesn't trust look-alikes", () => {
-    expect(sourceFor("https://www.capterra.com/p/1")).toEqual({ key: "link", label: "Capterra" });
-    expect(sourceFor("https://blog.acme.test/post")).toEqual({ key: "link", label: "blog.acme.test" });
+    expect(sourceFor("https://www.capterra.com/p/1")).toEqual({ key: "link", name: "Capterra", label: "View on Capterra" });
+    expect(sourceFor("https://blog.acme.test/post")).toEqual({ key: "link", name: null, label: "View on blog.acme.test" });
     expect(sourceFor("https://google.evil.test/x").key).toBe("link");
     expect(sourceFor("https://notx.com/x").key).toBe("link");
     expect(sourceFor("not a url").key).toBe("link");

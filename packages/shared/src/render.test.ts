@@ -74,7 +74,9 @@ describe("renderWall", () => {
     const item = { ...base, sourceUrl: "https://x.com/someone/status/1" };
     const html = renderWall([item], settings, { badge: false }).html;
     expect(html).toContain('aria-label="View on X"');
-    expect(html).toContain("<svg");
+    expect(html).toMatch(/<div class="lw-card-top"><div class="lw-stars"[^]*<a class="lw-source"[^]*<span aria-hidden="true">X<\/span><\/a><\/div>/);
+    // Unknown sites get a plain arrow without a name.
+    expect(renderWall([{ ...item, sourceUrl: "https://blog.acme.test/p" }], settings, { badge: false }).html).toContain('aria-label="View on blog.acme.test"');
     expect(renderWall([item], { ...settings, showSource: false }, { badge: false }).html).not.toContain("x.com");
   });
 

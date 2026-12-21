@@ -1,5 +1,5 @@
 import { DEFAULT_ACCENT, readableOn } from "./brand.ts";
-import type { PublicTestimonial, WallSettings } from "./schemas.ts";
+import type { PublicTestimonial, WallLayout, WallSettings } from "./schemas.ts";
 import { SOURCE_ICONS, sourceFor } from "./source-icons.ts";
 import { isSafeMediaUrl, isVideoFileUrl } from "./uploads.ts";
 import { parseVideoUrl, videoEmbedUrl } from "./video.ts";
@@ -70,38 +70,43 @@ export function highlightText(text: string, phrases: readonly string[] | undefin
   return out + escapeHtml(text.slice(pos));
 }
 
-/** A small icon (X, LinkedIn, G2…) linking to where the testimonial was first posted. */
+/** A chip (X, LinkedIn, G2… or a plain link arrow) linking to where the testimonial was first posted. */
 function renderSource(raw: string | null): string {
   const url = safeHttpsUrl(raw);
   if (!url) return "";
-  const { key, label } = sourceFor(url);
-  const name = escapeHtml(`View on ${label}`);
-  return `<a class="lw-source" href="${escapeHtml(url)}" target="_blank" rel="noopener nofollow ugc" aria-label="${name}" title="${name}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path fill="currentColor" d="${SOURCE_ICONS[key].path}"/></svg></a>`;
+  const { key, name, label } = sourceFor(url);
+  const l = escapeHtml(label);
+  return `<a class="lw-source" href="${escapeHtml(url)}" target="_blank" rel="noopener nofollow ugc" aria-label="${l}" title="${l}"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" focusable="false"><path fill="currentColor" d="${SOURCE_ICONS[key].path}"/></svg>${name ? `<span aria-hidden="true">${escapeHtml(name)}</span>` : ""}</a>`;
 }
 
 function quoteHtml(t: PublicTestimonial, s: WallSettings): string {
   return highlightText(t.text, s.showHighlights ? t.highlights : undefined);
 }
 
-function renderAuthor(t: PublicTestimonial, s: WallSettings): string {
-  const meta = [t.authorRole, t.authorCompany].filter(Boolean).map(escapeHtml).join(" · ");
+function metaText(t: PublicTestimonial, sep = " · "): string {
+  return [t.authorRole, t.authorCompany].filter(Boolean).map(escapeHtml).join(sep);
+}
+
+function renderAuthor(t: PublicTestimonial): string {
+  const meta = metaText(t);
   return `<figcaption class="lw-author">
 ${renderAvatar(t)}
 <span class="lw-who"><span class="lw-name">${escapeHtml(t.authorName)}</span>${meta ? `<span class="lw-meta">${meta}</span>` : ""}</span>
-${s.showSource ? renderSource(t.sourceUrl) : ""}
 </figcaption>`;
 }
 
 function renderCard(t: PublicTestimonial, s: WallSettings): string {
   const video = parseVideoUrl(t.videoUrl);
   const videoFile = !video && isVideoFileUrl(t.videoUrl) ? t.videoUrl : null;
+  const stars = s.showRating && t.rating ? renderStars(t.rating) : "";
+  const source = s.showSource ? renderSource(t.sourceUrl) : "";
 
   return `<figure class="lw-card">
-${s.showRating && t.rating ? renderStars(t.rating) : ""}
+${stars || source ? `<div class="lw-card-top">${stars || "<span></span>"}${source}</div>` : ""}
 ${video ? `<div class="lw-video"><iframe src="${escapeHtml(videoEmbedUrl(video))}" title="Video testimonial from ${escapeHtml(t.authorName)}" loading="lazy" allow="fullscreen; picture-in-picture" allowfullscreen></iframe></div>` : ""}
 ${videoFile ? `<div class="lw-video"><video src="${escapeHtml(videoFile)}" controls playsinline preload="metadata" aria-label="Video testimonial from ${escapeHtml(t.authorName)}"></video></div>` : ""}
 <blockquote class="lw-text">${quoteHtml(t, s)}</blockquote>
-${renderAuthor(t, s)}
+${renderAuthor(t)}
 </figure>`;
 }
 
@@ -110,6 +115,19 @@ export interface RenderWallOptions {
   /** Shown when there is nothing to display. */
   emptyText?: string;
 }
+
+interface LayoutContext {
+  opts: RenderWallOptions;
+}
+
+type LayoutRenderer = (items: PublicTestimonial[], s: WallSettings, ctx: LayoutContext) => string;
+
+const cards: LayoutRenderer = (items, s) => `<div class="lw-items">\n${items.map((t) => renderCard(t, s)).join("\n")}\n</div>`;
+
+/** Each template's markup. Templates without their own entry show cards. */
+const LAYOUTS: Partial<Record<WallLayout, LayoutRenderer>> = {
+  single: (items, s, ctx) => cards(items.slice(0, 1), s, ctx),
+};
 
 /**
  * Renders a wall as plain HTML plus CSS. The same output is used by the public
@@ -123,62 +141,68 @@ export function renderWall(
   settings: WallSettings,
   opts: RenderWallOptions,
 ): { html: string; css: string } {
-  let items = testimonials;
-  if (settings.layout === "single") items = items.slice(0, 1);
-
   const accent = /^#[0-9a-fA-F]{6}$/.test(settings.accent) ? settings.accent : DEFAULT_ACCENT;
-  const body = items.length
-    ? items.map((t) => renderCard(t, settings)).join("\n")
+  const render = LAYOUTS[settings.layout] ?? cards;
+  const body = testimonials.length
+    ? render(testimonials, settings, { opts })
     : `<p class="lw-empty">${escapeHtml(opts.emptyText ?? "No testimonials yet.")}</p>`;
 
   const html = `<div class="lw-wall" data-layout="${settings.layout}" data-theme="${settings.theme}" style="--lw-accent:${accent};--lw-accent-ink:${readableOn(accent)}">
-<div class="lw-items">
 ${body}
-</div>
 ${opts.badge ? `<a class="lw-badge" href="${LAURELS_HOME}" target="_blank" rel="noopener">Made with <strong>Laurels</strong></a>` : ""}
 </div>`;
 
   return { html, css: WALL_CSS };
 }
 
-export const WALL_CSS = `
-.lw-wall{--lw-bg:transparent;--lw-card:#FBF9F6;--lw-text:#101614;--lw-muted:#545B58;--lw-border:#E2DBD2;--lw-star:#F05A36;--lw-star-off:#EADFD8;--lw-hl-bg:rgba(255,104,69,.30);
-  --lw-shadow:0 1px 2px rgba(16,22,20,.04),0 8px 24px rgba(16,22,20,.06);
+const QUOTE_FONT = `var(--lw-quote-font,"Laurels Serif","Instrument Serif",Georgia,serif)`;
+const DISPLAY_FONT = `var(--lw-display-font,"Laurels Display","Bricolage Grotesque",var(--lw-font,inherit))`;
+
+const BASE_CSS = `
+.lw-wall{--lw-bg:transparent;--lw-card:#FBF9F6;--lw-soft:#F3EEE8;--lw-text:#101614;--lw-body:#3A423F;--lw-muted:#545B58;--lw-border:#EDE7DF;--lw-chip:#D9D0C4;
+  --lw-star:#F05A36;--lw-star-off:#EADFD8;--lw-hl-bg:rgba(255,104,69,.30);--lw-ring:#fff;
   font-family:var(--lw-font,inherit);color:var(--lw-text);background:var(--lw-bg);line-height:1.55;box-sizing:border-box;-webkit-font-smoothing:antialiased}
 .lw-wall *,.lw-wall *::before,.lw-wall *::after{box-sizing:inherit}
-.lw-wall[data-theme="dark"]{--lw-card:#18223D;--lw-text:#F3EEE8;--lw-muted:#B9C4DA;--lw-border:#2A3A60;--lw-star:#FF8A6E;--lw-star-off:#33436A;--lw-hl-bg:rgba(255,138,110,.34);
-  --lw-shadow:0 8px 24px rgba(0,0,0,.25)}
-.lw-items{display:block}
-.lw-wall[data-layout="grid"] .lw-items{columns:3 280px;column-gap:18px}
-.lw-wall[data-layout="grid"] .lw-card{break-inside:avoid;margin:0 0 18px}
-.lw-wall[data-layout="carousel"] .lw-items{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 4px 16px;scrollbar-width:thin}
-.lw-wall[data-layout="carousel"] .lw-card{flex:0 0 min(340px,85%);scroll-snap-align:start;margin:0}
-.lw-wall[data-layout="single"] .lw-items{max-width:720px;margin:0 auto}
-.lw-wall[data-layout="single"] .lw-card{margin:0;padding:36px;gap:18px}
-.lw-wall[data-layout="single"] .lw-text{font-family:var(--lw-quote-font,inherit);font-size:1.45rem;line-height:1.35}
-.lw-card{background:var(--lw-card);border:1px solid var(--lw-border);border-radius:20px;padding:22px;
-  display:flex;flex-direction:column;gap:14px;box-shadow:var(--lw-shadow)}
-.lw-stars{color:var(--lw-star);letter-spacing:2px;font-size:16px;line-height:1}
+.lw-wall[data-theme="dark"]{--lw-card:#18223D;--lw-soft:#1D2B4F;--lw-text:#F3EEE8;--lw-body:#D5DCEA;--lw-muted:#B9C4DA;--lw-border:#2A3A60;--lw-chip:#3A4B75;
+  --lw-star:#FF8A6E;--lw-star-off:#33436A;--lw-hl-bg:rgba(255,138,110,.34);--lw-ring:#121C36}
+.lw-card{background:var(--lw-card);border:1px solid var(--lw-border);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.lw-card-top{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:20px}
+.lw-stars{color:var(--lw-star);letter-spacing:2px;font-size:15px;line-height:1}
 .lw-stars-off{color:var(--lw-star-off)}
-.lw-text{margin:0;white-space:pre-line;overflow-wrap:anywhere;font-size:1rem}
-.lw-video{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000}
+.lw-text{margin:0;white-space:pre-line;overflow-wrap:anywhere;font-size:.9375rem;line-height:1.55}
+.lw-video{position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000}
 .lw-video iframe,.lw-video video{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:contain;background:#000}
-.lw-author{display:flex;align-items:center;gap:12px;margin:0}
-.lw-avatar{position:relative;width:44px;height:44px;border-radius:50%;overflow:hidden;flex:none;display:inline-block;
+.lw-author{display:flex;align-items:center;gap:10px;margin:0}
+.lw-avatar{position:relative;width:36px;height:36px;border-radius:50%;overflow:hidden;flex:none;display:inline-block;
   background:var(--lw-accent);color:var(--lw-accent-ink,#fff)}
-.lw-initials{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:14px;line-height:1}
+.lw-initials{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:13px;line-height:1}
 .lw-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border:0}
 .lw-hl{color:inherit;background:linear-gradient(180deg,transparent 56%,var(--lw-hl-bg) 56%);padding:0 .1em;
   -webkit-box-decoration-break:clone;box-decoration-break:clone}
-.lw-who{display:flex;flex-direction:column;min-width:0;flex:1;line-height:1.35}
+.lw-who{display:flex;flex-direction:column;min-width:0;flex:1;line-height:1.3;font-size:.875rem}
 .lw-name{font-weight:600}
-.lw-meta{color:var(--lw-muted);font-size:.875rem}
-.lw-source{color:var(--lw-muted);text-decoration:none;width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;flex:none}
-.lw-source:hover{color:var(--lw-accent);background:rgba(127,127,127,.12)}
+.lw-meta{color:var(--lw-muted);font-size:.8125rem}
+.lw-source{display:inline-flex;align-items:center;gap:5px;flex:none;color:var(--lw-muted);text-decoration:none;font-size:11px;font-weight:700;line-height:1;
+  border:1px solid var(--lw-chip);border-radius:6px;padding:3px 6px}
+.lw-source:hover,.lw-source:focus-visible{color:var(--lw-text);border-color:var(--lw-muted)}
+.lw-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
 .lw-empty{color:var(--lw-muted);text-align:center;padding:32px;border:1.5px dashed var(--lw-border);border-radius:20px}
 .lw-badge{display:inline-flex;align-items:center;gap:6px;margin-top:14px;font-size:12px;color:var(--lw-muted);text-decoration:none}
 .lw-badge:hover{color:var(--lw-accent)}
 `;
+
+const CARD_LAYOUTS_CSS = `
+.lw-wall[data-layout="grid"] .lw-items{columns:4 240px;column-gap:16px}
+.lw-wall[data-layout="grid"] .lw-card{break-inside:avoid;margin:0 0 16px}
+.lw-wall[data-layout="carousel"] .lw-items{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 14px;scrollbar-width:thin}
+.lw-wall[data-layout="carousel"] .lw-card{flex:0 0 min(320px,85%);scroll-snap-align:start}
+.lw-wall[data-layout="single"] .lw-items{max-width:720px;margin:0 auto}
+.lw-wall[data-layout="single"] .lw-card{padding:32px;gap:18px}
+.lw-wall[data-layout="single"] .lw-text{font-family:${QUOTE_FONT};font-style:italic;font-size:1.6rem;line-height:1.3}
+.lw-wall[data-layout="single"] .lw-avatar{width:44px;height:44px}
+`;
+
+export const WALL_CSS = BASE_CSS + CARD_LAYOUTS_CSS;
 
 export interface RatingSummary {
   /** Testimonials on the wall. */
