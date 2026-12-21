@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import type { FormSettings, TestimonialStatus, WallSettings } from "@laurels/shared";
+import { isSafeMediaUrl, isVideoFileUrl, type FormSettings, type TestimonialStatus, type WallSettings } from "@laurels/shared";
 import { api, copy, navigate, type AppConfig, type InboxItem, type Project } from "./lib.ts";
 import { AlertsCard } from "./AlertsCard.tsx";
 import { ImportPanel } from "./ImportPanel.tsx";
@@ -153,7 +153,8 @@ function InboxCard({
   return (
     <article className={`card inbox-card status-${item.status}`}>
       <header className="inbox-head">
-        <div>
+        {isSafeMediaUrl(item.authorAvatarUrl) && <img className="inbox-avatar" src={item.authorAvatarUrl!} alt="" width={40} height={40} />}
+        <div className="inbox-who">
           <strong>{item.authorName}</strong>
           {meta && <span className="muted small"> · {meta}</span>}
           <div className="muted small">
@@ -165,9 +166,12 @@ function InboxCard({
       </header>
       {item.rating ? <div className="stars" aria-label={`${item.rating} out of 5`}>{"★".repeat(item.rating)}</div> : null}
       <p className="quote">{item.text}</p>
-      {item.videoUrl && (
-        <a className="small" href={item.videoUrl} target="_blank" rel="noreferrer">▶ Video: {item.videoUrl}</a>
-      )}
+      {item.videoUrl &&
+        (isVideoFileUrl(item.videoUrl) ? (
+          <video className="inbox-video" src={item.videoUrl} controls playsInline preload="metadata" />
+        ) : (
+          <a className="small" href={item.videoUrl} target="_blank" rel="noreferrer">▶ Video: {item.videoUrl}</a>
+        ))}
       <div className="inbox-actions">
         {item.status !== "approved" && <button className="btn small" onClick={() => onUpdate({ status: "approved" })}>Approve</button>}
         {item.status !== "hidden" && <button className="btn secondary small" onClick={() => onUpdate({ status: "hidden" })}>Hide</button>}
