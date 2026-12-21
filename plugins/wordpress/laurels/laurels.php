@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Laurels Testimonial Wall
  * Plugin URI:        https://laurels.dev
- * Description:       Show your Laurels testimonial wall anywhere with the [laurels wall="your-slug"] shortcode.
+ * Description:       Show your Laurels testimonial wall or widgets anywhere with the [laurels wall="your-slug"] shortcode.
  * Version:           0.1.0
  * Requires at least: 6.3
  * Requires PHP:      7.4
@@ -42,13 +42,23 @@ function laurels_clean_slug( $slug ) {
 }
 
 /**
- * [laurels wall="your-slug"] or [laurels wall="your-slug" url="https://your-laurels.example"]
+ * Widget ids are 1–16 lowercase letters or numbers.
+ */
+function laurels_clean_widget( $id ) {
+	$id = strtolower( trim( (string) $id ) );
+	return preg_match( '/^[a-z0-9]{1,16}$/', $id ) ? $id : '';
+}
+
+/**
+ * [laurels wall="your-slug"], [laurels wall="your-slug" widget="widget-id"]
+ * or [laurels wall="your-slug" url="https://your-laurels.example"]
  */
 function laurels_shortcode( $atts ) {
 	$atts = shortcode_atts(
 		array(
-			'wall' => '',
-			'url'  => '',
+			'wall'   => '',
+			'widget' => '',
+			'url'    => '',
 		),
 		$atts,
 		'laurels'
@@ -58,6 +68,14 @@ function laurels_shortcode( $atts ) {
 	if ( '' === $slug ) {
 		return current_user_can( 'edit_posts' )
 			? '<p><em>' . esc_html__( 'Laurels: add your wall name, for example [laurels wall="your-slug"].', 'laurels' ) . '</em></p>'
+			: '';
+	}
+
+	// A widget that can't be right shows nothing, rather than the whole wall in its place.
+	$widget = laurels_clean_widget( $atts['widget'] );
+	if ( '' !== trim( (string) $atts['widget'] ) && '' === $widget ) {
+		return current_user_can( 'edit_posts' )
+			? '<p><em>' . esc_html__( 'Laurels: that widget id looks wrong. Copy the shortcode again from Wall & widgets.', 'laurels' ) . '</em></p>'
 			: '';
 	}
 
@@ -83,7 +101,8 @@ function laurels_shortcode( $atts ) {
 		esc_html__( 'See what people say', 'laurels' )
 	);
 
-	return sprintf( '<div class="laurels-wall" data-laurels-wall="%1$s">%2$s</div>', esc_attr( $slug ), $fallback );
+	$widget_attr = '' === $widget ? '' : sprintf( ' data-laurels-widget="%s"', esc_attr( $widget ) );
+	return sprintf( '<div class="laurels-wall" data-laurels-wall="%1$s"%3$s>%2$s</div>', esc_attr( $slug ), $fallback, $widget_attr );
 }
 add_shortcode( 'laurels', 'laurels_shortcode' );
 

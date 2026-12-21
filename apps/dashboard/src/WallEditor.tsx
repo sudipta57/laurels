@@ -280,6 +280,7 @@ export function WallEditor({
           <h2>Add it to your site</h2>
           {!saved && <p className="muted small">Save first: your site shows the saved version.</p>}
           <CopyField label="Embed code (any HTML, Framer, Webflow, WordPress)" value={snippet} multiline />
+          <CopyField label="WordPress shortcode (with the Laurels plugin)" value={`[laurels wall="${project.slug}"${widget ? ` widget="${widget.id}"` : ""}]`} />
           <CopyField label="Link for Notion and iframes" value={iframe} />
           {!widget && <CopyField label="Public wall page" value={`${base}/w/${project.slug}`} />}
         </div>

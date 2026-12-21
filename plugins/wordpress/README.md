@@ -1,6 +1,6 @@
 # Laurels WordPress plugin
 
-Adds the `[laurels wall="your-slug"]` shortcode. License: GPL-2.0-or-later.
+Adds the `[laurels wall="your-slug"]` shortcode (and `[laurels wall="your-slug" widget="id"]` for widgets). License: GPL-2.0-or-later.
 
 - Plugin code: [`laurels/`](laurels/)
 - Tests (no WordPress needed, PHP stand-ins):

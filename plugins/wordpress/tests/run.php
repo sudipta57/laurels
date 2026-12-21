@@ -57,5 +57,10 @@ $GLOBALS['scripts'] = array();
 laurels_shortcode( array( 'wall' => 'acme-notes', 'url' => 'javascript:alert(1)' ) );
 check( 'ignores an unsafe per-wall url', reset( $GLOBALS['scripts'] )[0] === 'https://laurels.dev/widget.js' );
 
+$out = laurels_shortcode( array( 'wall' => 'acme-notes', 'widget' => 'hero1' ) );
+check( 'renders a widget', str_contains( $out, 'data-laurels-wall="acme-notes" data-laurels-widget="hero1"' ) );
+check( 'the wall has no widget attribute', ! str_contains( laurels_shortcode( array( 'wall' => 'acme-notes' ) ), 'data-laurels-widget' ) );
+check( 'shows nothing for a bad widget id', laurels_shortcode( array( 'wall' => 'acme-notes', 'widget' => '"><b>x' ) ) === '' );
+
 echo $failures ? "\n$failures failed\n" : "\nall passed\n";
 exit( $failures ? 1 : 0 );
