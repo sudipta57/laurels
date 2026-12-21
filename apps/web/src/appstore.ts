@@ -1,4 +1,4 @@
-import type { ImportRow } from "@laurels/shared";
+import { joinReviewTitle, type ImportRow } from "@laurels/shared";
 
 /**
  * Your own app's reviews, through Apple's official App Store Connect API
@@ -119,10 +119,8 @@ export async function fetchAppStoreReviews(appId: string, key: AppStoreKey, opts
 
 /** A review as an import row: the title leads into the words, like the App Store shows it. */
 export function reviewToRow(r: AppStoreReview, appId: string): ImportRow | null {
-  const title = r.title?.trim() ?? "";
-  const body = r.body?.trim() ?? "";
-  if (!title && !body) return null;
-  const text = !title || body.toLowerCase().startsWith(title.toLowerCase()) ? body : !body ? title : `${/[.!?…]$/.test(title) ? title : `${title}.`} ${body}`;
+  const text = joinReviewTitle(r.title, r.body);
+  if (!text) return null;
   const date = r.createdDate && !Number.isNaN(Date.parse(r.createdDate)) ? new Date(r.createdDate).toISOString() : undefined;
   return {
     authorName: (r.reviewerNickname?.trim() || "App Store reviewer").slice(0, 80),

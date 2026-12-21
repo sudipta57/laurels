@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyMapping, detectExport, guessMapping, oldToolVideoColumns, parseCsv } from "./csv.ts";
+import { applyMapping, detectExport, guessMapping, oldToolVideoColumns, parseCsv, decodeCsvBytes, googlePlayRows, GOOGLE_PLAY_REVIEWER, isGooglePlayReviews, joinReviewTitle } from "./csv.ts";
 import { importRowSchema } from "./schemas.ts";
 
 describe("parseCsv", () => {
@@ -87,5 +87,48 @@ describe("importRowSchema extras", () => {
     expect(importRowSchema.parse({ ...row, consent: "FALSE" }).consent).toBe(false);
     expect(importRowSchema.parse({ ...row, consent: "yes" }).consent).toBe(true);
     expect(importRowSchema.parse({ ...row, consent: "maybe" }).consent).toBeUndefined();
+  });
+});
+
+describe("Google Play reviews report", () => {
+  const headers = [
+    "Package Name", "App Version Code", "App Version Name", "Reviewer Language", "Device",
+    "Review Submit Date and Time", "Review Submit Millis Since Epoch", "Review Last Update Date and Time", "Review Last Update Millis Since Epoch",
+    "Star Rating", "Review Title", "Review Text", "Developer Reply Date and Time", "Developer Reply Millis Since Epoch", "Developer Reply Text", "Review Link",
+  ];
+  const row = (stars: string, title: string, text: string, link = "") =>
+    ["com.acme.notes", "42", "4.2", "en", "pixel8", "2026-11-30T10:00:00Z", "1796032800000", "", "", stars, title, text, "", "", "", link];
+  const csv = [headers, row("5", "Love it", "Syncs instantly.", "https://play.google.com/store/apps/details?id=com.acme.notes&reviewId=abc"), row("4", "", "Solid."), row("2", "Meh", "Crashes."), row("5", "", "")]
+    .map((r) => r.map((c) => `"${c}"`).join(","))
+    .join("\n");
+
+  it("reads the UTF-16 file Play Console gives you", () => {
+    const utf16 = new Uint8Array([0xff, 0xfe, ...Array.from(csv).flatMap((ch) => [ch.charCodeAt(0) & 0xff, ch.charCodeAt(0) >> 8])]);
+    expect(decodeCsvBytes(utf16)).toBe(csv);
+    expect(decodeCsvBytes(new TextEncoder().encode("a,b"))).toBe("a,b");
+  });
+
+  it("is recognised by its columns, and gives rows with words at or above the rating", () => {
+    const parsed = parseCsv(csv);
+    expect(isGooglePlayReviews(parsed[0]!)).toBe(true);
+    expect(isGooglePlayReviews(["name", "text"])).toBe(false);
+    const { rows, skipped } = googlePlayRows(parsed[0]!, parsed.slice(1), 4);
+    expect(skipped).toBe(2);
+    expect(rows).toEqual([
+      {
+        authorName: GOOGLE_PLAY_REVIEWER,
+        text: "Love it. Syncs instantly.",
+        rating: "5",
+        createdAt: "2026-11-30T10:00:00.000Z",
+        sourceUrl: "https://play.google.com/store/apps/details?id=com.acme.notes&reviewId=abc",
+      },
+      { authorName: GOOGLE_PLAY_REVIEWER, text: "Solid.", rating: "4", createdAt: "2026-11-30T10:00:00.000Z" },
+    ]);
+  });
+
+  it("joins a title and the words", () => {
+    expect(joinReviewTitle("Wow!", "Fast.")).toBe("Wow! Fast.");
+    expect(joinReviewTitle("Great", "Great app, really.")).toBe("Great app, really.");
+    expect(joinReviewTitle(" ", "Just words")).toBe("Just words");
   });
 });

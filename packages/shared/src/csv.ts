@@ -135,3 +135,61 @@ export function applyMapping(rows: string[][], mapping: ImportMapping): ImportRo
     return out;
   });
 }
+
+/**
+ * A CSV file's text, whatever its encoding: Google Play's report files are UTF-16 with a
+ * byte-order mark, most others UTF-8.
+ */
+export function decodeCsvBytes(bytes: Uint8Array): string {
+  if (bytes[0] === 0xff && bytes[1] === 0xfe) return new TextDecoder("utf-16le").decode(bytes);
+  if (bytes[0] === 0xfe && bytes[1] === 0xff) return new TextDecoder("utf-16be").decode(bytes);
+  return new TextDecoder("utf-8").decode(bytes);
+}
+
+/** A review's title leading into its words, the way app stores show them. */
+export function joinReviewTitle(title: string | null | undefined, body: string | null | undefined): string {
+  const t = title?.trim() ?? "";
+  const b = body?.trim() ?? "";
+  if (!t) return b;
+  if (!b) return t;
+  if (b.toLowerCase().startsWith(t.toLowerCase())) return b;
+  return `${/[.!?…]$/.test(t) ? t : `${t}.`} ${b}`;
+}
+
+/** What Google Play reviewers are called: its reports don't include their names. */
+export const GOOGLE_PLAY_REVIEWER = "Google Play user";
+
+/** Whether a CSV is Google Play's monthly reviews report (Play Console → Download reports → Reviews). */
+export function isGooglePlayReviews(headers: string[]): boolean {
+  const h = new Set(headers.map(normalise));
+  return h.has("packagename") && h.has("starrating") && h.has("reviewsubmitmillissinceepoch");
+}
+
+/**
+ * Rows from Google Play's reviews report, ready to import: reviews with words, at or above
+ * `minRating`. Dates come from the millisecond column, which doesn't depend on a time zone.
+ */
+export function googlePlayRows(headers: string[], rows: string[][], minRating: number): { rows: ImportRowInput[]; skipped: number } {
+  const col = (name: string) => headers.findIndex((x) => normalise(x) === name);
+  const [rating, title, text, millis, link] = ["starrating", "reviewtitle", "reviewtext", "reviewsubmitmillissinceepoch", "reviewlink"].map(col);
+  const out: ImportRowInput[] = [];
+  let skipped = 0;
+  for (const r of rows) {
+    const stars = Number(r[rating!]);
+    const words = joinReviewTitle(r[title!], r[text!]);
+    if (!words || !(stars >= minRating)) {
+      skipped++;
+      continue;
+    }
+    const ms = Number(r[millis!]);
+    const url = r[link!]?.trim();
+    out.push({
+      authorName: GOOGLE_PLAY_REVIEWER,
+      text: words,
+      rating: String(stars),
+      ...(Number.isFinite(ms) && ms > 0 ? { createdAt: new Date(ms).toISOString() } : {}),
+      ...(url?.startsWith("https://") ? { sourceUrl: url } : {}),
+    });
+  }
+  return { rows: out, skipped };
+}

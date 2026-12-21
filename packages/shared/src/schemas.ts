@@ -472,7 +472,7 @@ export const importRowsSchema = z.object({
   status: importStatusSchema,
   rows: z.array(z.unknown()).min(1).max(1000),
   /** Where the rows came from: a file (the default) or someone's AI app through the MCP server. */
-  source: z.enum(["csv", "mcp"]).default("csv"),
+  source: z.enum(["csv", "mcp", "googleplay"]).default("csv"),
 });
 
 export const importLinkSchema = z.object({
