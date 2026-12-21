@@ -11,13 +11,14 @@ import {
 } from "@laurels/shared";
 import type { Auth } from "../auth.ts";
 import type { Config } from "../config.ts";
-import { loadWall, projectSettings, toPublic } from "../data.ts";
+import { findOwnedProject, loadWall, projectSettings, toInboxItem, toPublic } from "../data.ts";
+import { importRoutes } from "./imports.ts";
 import { standaloneWallDocument } from "../views/export.ts";
 
-type Env = { Variables: { user: User } };
+export type ApiEnv = { Variables: { user: User } };
 
 export function apiRoutes(db: Database, auth: Auth, config: Config) {
-  const api = new Hono<Env>();
+  const api = new Hono<ApiEnv>();
 
   // Everything here needs a signed-in user.
   api.use("*", async (c, next) => {
@@ -27,12 +28,7 @@ export function apiRoutes(db: Database, auth: Auth, config: Config) {
     await next();
   });
 
-  const ownedProject = async (id: string, userId: string) =>
-    db
-      .select()
-      .from(project)
-      .where(and(eq(project.id, id), eq(project.ownerId, userId)))
-      .get();
+  const ownedProject = (id: string, userId: string) => findOwnedProject(db, id, userId);
 
   const ownedTestimonial = async (id: string, userId: string) => {
     const row = await db
@@ -147,15 +143,7 @@ export function apiRoutes(db: Database, auth: Auth, config: Config) {
       )
       .orderBy(desc(testimonial.createdAt))
       .all();
-    return c.json(
-      rows.map((t) => ({
-        ...toPublic(t),
-        status: t.status,
-        tags: t.tags,
-        authorEmail: t.authorEmail,
-        source: t.source,
-      })),
-    );
+    return c.json(rows.map(toInboxItem));
   });
 
   api.patch("/testimonials/:id", async (c) => {
@@ -164,7 +152,7 @@ export function apiRoutes(db: Database, auth: Auth, config: Config) {
     const parsed = updateTestimonialSchema.safeParse(await c.req.json().catch(() => null));
     if (!parsed.success) return c.json({ error: parsed.error.issues[0]?.message ?? "Invalid input" }, 400);
     const [updated] = await db.update(testimonial).set(parsed.data).where(eq(testimonial.id, t.id)).returning();
-    return c.json({ ...toPublic(updated!), status: updated!.status, tags: updated!.tags });
+    return c.json(toInboxItem(updated!));
   });
 
   api.delete("/testimonials/:id", async (c) => {
@@ -173,6 +161,8 @@ export function apiRoutes(db: Database, auth: Auth, config: Config) {
     await db.delete(testimonial).where(eq(testimonial.id, t.id)).run();
     return c.body(null, 204);
   });
+
+  api.route("/", importRoutes(db));
 
   /* ---------- Static export ---------- */
 
