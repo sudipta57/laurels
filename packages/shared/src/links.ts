@@ -48,7 +48,7 @@ export interface TweetData {
 }
 
 /**
- * Reads the public oEmbed response for a post (publish.twitter.com/oembed).
+ * Reads the public oEmbed response for a post (publish.x.com/oembed).
  * The post text is the first <p> of the returned blockquote.
  */
 export function parseTweetOembed(data: { html?: unknown; author_name?: unknown; author_url?: unknown }): TweetData | null {

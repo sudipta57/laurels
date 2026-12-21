@@ -8,7 +8,7 @@ describe("link import", () => {
     const realFetch = globalThis.fetch;
     vi.stubGlobal("fetch", async (url: string | URL | Request, init?: RequestInit) => {
       const u = String(url);
-      if (u.startsWith("https://publish.twitter.com/oembed")) {
+      if (u.startsWith("https://publish.x.com/oembed")) {
         expect(u).toContain(encodeURIComponent("https://x.com/janemaker/status/123"));
         return Response.json({
           author_name: "Jane Maker",

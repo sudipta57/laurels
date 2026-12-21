@@ -19,7 +19,7 @@ const CHUNK = 5;
 const key = (name: string, text: string) => `${name.trim().toLowerCase()}\u0000${text.trim().toLowerCase()}`;
 
 async function fetchTweet(url: string) {
-  const endpoint = `https://publish.twitter.com/oembed?omit_script=1&dnt=true&url=${encodeURIComponent(url)}`;
+  const endpoint = `https://publish.x.com/oembed?omit_script=1&dnt=true&url=${encodeURIComponent(url)}`;
   try {
     const res = await fetch(endpoint, { signal: AbortSignal.timeout(8000), headers: { accept: "application/json" } });
     if (!res.ok) return null;
