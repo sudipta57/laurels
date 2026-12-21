@@ -20,7 +20,7 @@ Collect testimonials with one link, approve the best ones, and show them on your
 - **Static export**: download your wall as plain HTML or JSON.
 - **Sign-in**: email and password, plus GitHub and Google when configured.
 - **Video recording and photos** (optional): customers record up to 90 seconds in the browser; files go straight to your S3-compatible storage (R2, S3, MinIO). See [docs/self-hosting/storage.md](docs/self-hosting/storage.md).
-- **Imports**: paste an X post link (read automatically), LinkedIn/Product Hunt quotes, or a CSV export from another tool.
+- **Imports**: paste an X post link (read automatically), LinkedIn/Product Hunt quotes, or a CSV export from another tool. **Switching from Senja or Testimonial.to?** Their CSV exports are recognised: names, words, ratings, dates, photos and tags come over, people who didn't consent come in hidden, and you're told how many videos to download first.
 - **Alerts**: Slack and Discord messages for new testimonials.
 - **Browser extension**: right-click any praise on the web to save it ([apps/extension](apps/extension)).
 - **WordPress plugin**: `[laurels wall="your-slug"]`, or `[laurels wall="your-slug" widget="id"]` for a widget ([plugins/wordpress](plugins/wordpress)).
