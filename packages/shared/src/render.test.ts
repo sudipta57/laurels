@@ -1,0 +1,69 @@
+import { describe, expect, it } from "vitest";
+import { renderWall, sortForWall } from "./render.ts";
+import { wallSettingsSchema, type PublicTestimonial } from "./schemas.ts";
+
+const base: PublicTestimonial = {
+  id: "1",
+  authorName: "Priya",
+  authorRole: null,
+  authorCompany: null,
+  authorAvatarUrl: null,
+  text: "Great",
+  rating: 5,
+  videoUrl: null,
+  sourceUrl: null,
+  favourite: false,
+  createdAt: "2026-01-01T00:00:00.000Z",
+};
+const settings = wallSettingsSchema.parse({});
+
+describe("renderWall", () => {
+  it("escapes user content", () => {
+    const { html } = renderWall(
+      [{ ...base, authorName: `<img src=x onerror=alert(1)>`, text: `"><script>alert(1)</script>` }],
+      settings,
+      { badge: false },
+    );
+    expect(html).not.toContain("<script>");
+    expect(html).not.toContain("<img src=x");
+    expect(html).toContain("&lt;script&gt;");
+  });
+
+  it("only uses https avatar and source links", () => {
+    const { html } = renderWall(
+      [{ ...base, authorAvatarUrl: "javascript:alert(1)", sourceUrl: "http://insecure.example" }],
+      settings,
+      { badge: false },
+    );
+    expect(html).not.toContain("javascript:");
+    expect(html).not.toContain("insecure.example");
+  });
+
+  it("shows the badge only when asked", () => {
+    expect(renderWall([base], settings, { badge: true }).html).toContain("Made with");
+    expect(renderWall([base], settings, { badge: false }).html).not.toContain("Made with");
+  });
+
+  it("single layout shows one card, favourites first", () => {
+    const items = [base, { ...base, id: "2", text: "Favourite one", favourite: true }];
+    const { html } = renderWall(items, { ...settings, layout: "single" }, { badge: false });
+    expect(html).toContain("Favourite one");
+    expect(html.match(/class="lw-card"/g)).toHaveLength(1);
+  });
+
+  it("ignores an unsafe accent colour", () => {
+    const { html } = renderWall([base], { ...settings, accent: "red;}body{display:none" }, { badge: false });
+    expect(html).toContain("--lw-accent:#b7791f");
+  });
+});
+
+describe("sortForWall", () => {
+  it("puts favourites first, then newest", () => {
+    const sorted = sortForWall([
+      { ...base, id: "old", createdAt: "2026-01-01T00:00:00.000Z" },
+      { ...base, id: "new", createdAt: "2026-03-01T00:00:00.000Z" },
+      { ...base, id: "fav", createdAt: "2025-01-01T00:00:00.000Z", favourite: true },
+    ]);
+    expect(sorted.map((t) => t.id)).toEqual(["fav", "new", "old"]);
+  });
+});
