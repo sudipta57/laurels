@@ -2,6 +2,7 @@ import { Hono, type Context } from "hono";
 import { cors } from "hono/cors";
 import { testimonial, type Database } from "@laurels/db";
 import { parseVideoUrl, submissionSchema } from "@laurels/shared";
+import { sendAlerts } from "../alerts.ts";
 import type { Config } from "../config.ts";
 import { findProjectBySlug, loadWall, projectSettings } from "../data.ts";
 import { createRateLimiter } from "../ratelimit.ts";
@@ -11,6 +12,8 @@ import { EmbedPage, WallPage } from "../views/wall.tsx";
 
 export interface PublicDeps {
   clientIp: (c: Context) => string;
+  /** Keeps background work alive after the response (Workers: executionCtx.waitUntil). */
+  waitUntil: (c: Context, work: Promise<unknown>) => void;
 }
 
 const FIELDS = ["authorName", "authorEmail", "authorRole", "authorCompany", "text", "rating", "videoUrl", "consent"] as const;
@@ -73,6 +76,21 @@ export function publicRoutes(db: Database, config: Config, deps: PublicDeps) {
       .insert(testimonial)
       .values({ id: crypto.randomUUID(), projectId: p.id, source: "form", ...data })
       .run();
+
+    if (s.alerts.slackWebhookUrl || s.alerts.discordWebhookUrl) {
+      deps.waitUntil(
+        c,
+        sendAlerts(s.alerts, {
+          projectName: p.name,
+          authorName: data.authorName,
+          authorRole: data.authorRole,
+          authorCompany: data.authorCompany,
+          text: data.text,
+          rating: data.rating,
+          inboxUrl: `${config.publicUrl}/app/p/${p.id}/inbox`,
+        }),
+      );
+    }
     return c.redirect(`/c/${p.slug}/thanks`, 303);
   });
 

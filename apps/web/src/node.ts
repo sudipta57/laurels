@@ -28,6 +28,9 @@ const { app } = createApp(db, config, {
     }
     return getConnInfo(c).remote.address ?? "unknown";
   },
+  waitUntil: (_c, work) => {
+    work.catch((err: unknown) => console.error("[laurels] background task failed", err));
+  },
 });
 
 app.get("/widget.js", (c) => {

@@ -8,7 +8,10 @@ export const ORIGIN = "http://localhost:3000";
 export function makeTestApp(env: Record<string, string> = {}) {
   const db = createNodeDatabase(":memory:");
   const config = loadConfig({ PUBLIC_URL: ORIGIN, BETTER_AUTH_SECRET: "test-secret-test-secret-test-secret-1234", ...env });
-  const { app } = createApp(db, config, { clientIp: () => "127.0.0.1" });
+  const pending: Promise<unknown>[] = [];
+  const { app } = createApp(db, config, { clientIp: () => "127.0.0.1", waitUntil: (_c, work) => void pending.push(work) });
+  /** Waits for background work (alerts, emails) started by earlier requests. */
+  const flush = () => Promise.allSettled(pending.splice(0));
 
   async function req(path: string, init: { method?: string; json?: unknown; form?: Record<string, string>; cookie?: string; headers?: Record<string, string> } = {}) {
     const headers: Record<string, string> = { Origin: ORIGIN, ...init.headers };
@@ -37,5 +40,5 @@ export function makeTestApp(env: Record<string, string> = {}) {
     return (await res.json()) as { id: string; slug: string };
   }
 
-  return { app, db, req, signUp, createProject };
+  return { app, db, req, signUp, createProject, flush };
 }
