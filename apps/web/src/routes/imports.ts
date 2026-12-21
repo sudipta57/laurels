@@ -63,13 +63,13 @@ export function importRoutes(db: Database) {
         return;
       }
       seen.add(k);
-      toInsert.push(rowToTestimonial(p.id, row.data, parsed.data.status, "csv"));
+      toInsert.push(rowToTestimonial(p.id, row.data, parsed.data.status, parsed.data.source));
     });
 
     for (let i = 0; i < toInsert.length; i += CHUNK) {
       await db.insert(testimonial).values(toInsert.slice(i, i + CHUNK)).run();
     }
-    return c.json({ imported: toInsert.length, duplicates, errors: errors.slice(0, 50), failed: errors.length });
+    return c.json({ imported: toInsert.length, ids: toInsert.map((t) => t.id), duplicates, errors: errors.slice(0, 50), failed: errors.length });
   });
 
   /** One link: X posts are read automatically, other sites need the text pasted. */

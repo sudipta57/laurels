@@ -212,7 +212,7 @@ function InboxCard({
           <strong>{item.authorName}</strong>
           {meta && <span className="muted small"> · {meta}</span>}
           <div className="muted small">
-            {new Date(item.createdAt).toLocaleDateString()} · via {item.source}
+            {new Date(item.createdAt).toLocaleDateString()} · via {item.source === "mcp" ? "an AI app" : item.source}
             {item.formId && <> · {project.settings.forms.find((f) => f.id === item.formId)?.name ?? "a deleted form"}</>}
             {item.authorEmail && <> · {item.authorEmail}</>}
           </div>

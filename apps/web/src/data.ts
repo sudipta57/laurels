@@ -128,6 +128,7 @@ export async function formRatings(db: Database, projectId: string): Promise<Rati
 export function toInboxItem(t: Testimonial) {
   return {
     ...toPublic(t),
+    projectId: t.projectId,
     authorName: t.authorName,
     authorCompany: t.authorCompany,
     authorAvatarUrl: t.authorAvatarUrl,

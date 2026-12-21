@@ -21,7 +21,13 @@ import { loadStats } from "../stats.ts";
 import { importRoutes } from "./imports.ts";
 import { standaloneWallDocument } from "../views/export.ts";
 
-export type ApiEnv = { Variables: { user: User; authVia: "session" | "key" } };
+export type ApiEnv = { Variables: { user: User; authVia: "session" | "key" | "mcp" } };
+
+/**
+ * In-process callers that already know who the user is (the MCP server) pass the user
+ * on `env` under this key. A symbol can't arrive over HTTP, so this is unreachable from outside.
+ */
+export const INTERNAL_USER = Symbol("laurels.internalUser");
 
 export function apiRoutes(
   db: Database,
@@ -35,6 +41,12 @@ export function apiRoutes(
 
   // Everything here needs a signed-in user: a browser session or a personal API key.
   api.use("*", async (c, next) => {
+    const internal = (c.env as Record<symbol, unknown> | undefined)?.[INTERNAL_USER] as User | undefined;
+    if (internal) {
+      c.set("user", internal);
+      c.set("authVia", "mcp");
+      return next();
+    }
     const authHeader = c.req.header("authorization");
     if (authHeader) {
       const keyUser = await userFromBearer(db, authHeader);
@@ -232,6 +244,12 @@ export function apiRoutes(
       .orderBy(desc(testimonial.createdAt))
       .all();
     return c.json(rows.map(toInboxItem));
+  });
+
+  api.get("/testimonials/:id", async (c) => {
+    const found = await requireTestimonial(c, db, c.req.param("id"), "viewer");
+    if (found instanceof Response) return found;
+    return c.json(toInboxItem(found.t));
   });
 
   api.patch("/testimonials/:id", async (c) => {
