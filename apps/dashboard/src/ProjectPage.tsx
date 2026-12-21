@@ -151,6 +151,9 @@ function InboxTab({ project, publicUrl, badge }: { project: Project; publicUrl: 
   );
 }
 
+/** How the inbox names where a testimonial came from. */
+const SOURCE_LABELS: Record<string, string> = { mcp: "an AI app", appstore: "the App Store", googleplay: "Google Play" };
+
 function InboxCard({
   item,
   project,
@@ -212,7 +215,7 @@ function InboxCard({
           <strong>{item.authorName}</strong>
           {meta && <span className="muted small"> · {meta}</span>}
           <div className="muted small">
-            {new Date(item.createdAt).toLocaleDateString()} · via {item.source === "mcp" ? "an AI app" : item.source}
+            {new Date(item.createdAt).toLocaleDateString()} · via {SOURCE_LABELS[item.source] ?? item.source}
             {item.formId && <> · {project.settings.forms.find((f) => f.id === item.formId)?.name ?? "a deleted form"}</>}
             {item.authorEmail && <> · {item.authorEmail}</>}
           </div>

@@ -237,9 +237,11 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
 .spacer { flex: 1; }
 .notice { background: var(--ok-soft); border: 1px solid #B7DDC3; color: var(--ok); padding: 11px 15px; border-radius: 12px; }
 .import-panel { margin-bottom: 16px; display: flex; flex-direction: column; gap: 16px; }
-.import-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.import-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.import-head .segmented { min-width: 0; }
 .segmented { display: inline-flex; background: var(--sand); border-radius: 999px; padding: 3px; }
-.segmented button { font: inherit; font-size: 0.875rem; font-weight: 600; border: 0; background: transparent; padding: 7px 14px; border-radius: 999px; cursor: pointer; color: var(--body); }
+.segmented button { font: inherit; font-size: 0.875rem; font-weight: 600; border: 0; background: transparent; padding: 7px 14px; border-radius: 999px; cursor: pointer; color: var(--body); white-space: nowrap; }
+@media (max-width: 420px) { .segmented button { padding: 7px 10px; font-size: 0.8125rem; } }
 .segmented button.active { background: var(--ink); color: #fff; }
 .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .mapping { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
