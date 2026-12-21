@@ -9,7 +9,7 @@ Collect testimonials with one link, approve the best ones, and show them on your
 ## What works today
 
 - **Collection form** (`/c/<slug>`, plus extra forms at `/c/<slug>/<form>`): one step at a time on any phone. Optional welcome page, star rating, private feedback for low ratings (never shown publicly), up to five extra questions, video recorded in the browser or a YouTube/Loom link, photo, website and social links, and a choice to share with or without a name. Works without JavaScript, with spam protection (honeypot and rate limit).
-- **Form options**: auto-approve, auto-tags, pause, and a thank-you email to the customer.
+- **Form options**: auto-approve, auto-tags, pause, a thank-you email to the customer, and an optional thank-you reward (a coupon on the thank-you page or by email) for everyone who answers, private feedback included. Testimonials given for a reward are labelled wherever they're shown.
 - **Inbox**: approve, hide, favourite, tag, highlight the best words, delete; private feedback kept separate.
 - **Wall and widgets**: the wall page plus up to 20 widgets per project, each with its own template and testimonials. Eleven templates: masonry, carousel, marquee, list, pull quotes, single, hero quote, rating badge ("4.9 ★ from 120 testimonials"), avatar strip, company logos and a toast popup. Highlighted words, source icons (X, LinkedIn, G2…), initials or an opt-in Gravatar photo when there's none, light or dark, accent colour, live preview. Choose testimonials automatically by tag, form, rating or type (new ones appear on their own), or pick them by hand.
 - **Public wall page** (`/w/<slug>`): server-rendered with the average rating, so search engines can index it.
