@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BRAND, DEFAULT_ACCENT, faviconDataUrl, fontFaceCss, logoSvg } from "./brand.ts";
+import { BRAND, DEFAULT_ACCENT, faviconDataUrl, fontFaceCss, logoSvg, readableOn } from "./brand.ts";
 import { projectSettingsSchema } from "./schemas.ts";
 
 describe("brand", () => {
@@ -21,5 +21,15 @@ describe("brand", () => {
     expect(logoSvg({ bg: false })).not.toContain("<rect");
     expect(faviconDataUrl()).toMatch(/^data:image\/svg\+xml,%3Csvg/);
     expect(decodeURIComponent(faviconDataUrl())).toContain('xmlns="http://www.w3.org/2000/svg"');
+  });
+});
+
+describe("readableOn", () => {
+  it("picks white on dark colours and ink on light ones", () => {
+    expect(readableOn(BRAND.teal)).toBe("#ffffff");
+    expect(readableOn("#000000")).toBe("#ffffff");
+    expect(readableOn("#FFD400")).toBe(BRAND.ink);
+    expect(readableOn(BRAND.coral)).toBe(BRAND.ink);
+    expect(readableOn("nope")).toBe("#ffffff");
   });
 });

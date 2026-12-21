@@ -51,3 +51,17 @@ export function logoSvg(opts: { size?: number; bg?: boolean; leaf?: string; tile
 export function faviconDataUrl(): string {
   return `data:image/svg+xml,${encodeURIComponent(logoSvg({ size: 64 }).replace('aria-hidden="true" focusable="false"', 'xmlns="http://www.w3.org/2000/svg"'))}`;
 }
+
+/** White or ink, whichever reads better on the given #rrggbb background (WCAG contrast). */
+export function readableOn(hex: string): string {
+  const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex);
+  if (!m) return "#ffffff";
+  const lin = (v: string) => {
+    const c = parseInt(v, 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  const L = 0.2126 * lin(m[1]!) + 0.7152 * lin(m[2]!) + 0.0722 * lin(m[3]!);
+  const onWhite = 1.05 / (L + 0.05);
+  const onInk = (L + 0.05) / 0.0533;
+  return onWhite >= onInk ? "#ffffff" : BRAND.ink;
+}
