@@ -187,9 +187,15 @@ export const importRowsSchema = z.object({
 export const importLinkSchema = z.object({
   url: httpsUrl,
   status: importStatusSchema,
+  /** Where the import came from, shown in the inbox. */
+  via: z.enum(["dashboard", "extension"]).default("dashboard"),
   /** Needed for sites we can't read automatically (LinkedIn, Product Hunt, others). */
   text: optionalText(5000),
   authorName: optionalText(80),
   authorRole: optionalText(80),
   authorCompany: optionalText(80),
+});
+
+export const createKeySchema = z.object({
+  name: z.string().trim().min(1, "Give the key a name").max(60),
 });

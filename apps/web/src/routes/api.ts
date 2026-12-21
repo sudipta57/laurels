@@ -1,7 +1,8 @@
 import { and, count, desc, eq, sql } from "drizzle-orm";
 import { Hono } from "hono";
-import { project, testimonial, type Database, type User } from "@laurels/db";
+import { apiKey, project, testimonial, type Database, type User } from "@laurels/db";
 import {
+  createKeySchema,
   createProjectSchema,
   defaultProjectSettings,
   projectSettingsSchema,
@@ -10,23 +11,71 @@ import {
   updateTestimonialSchema,
 } from "@laurels/shared";
 import { sendAlerts } from "../alerts.ts";
+import { createKey, userFromBearer } from "../apikeys.ts";
 import type { Auth } from "../auth.ts";
 import type { Config } from "../config.ts";
 import { findOwnedProject, loadWall, projectSettings, toInboxItem, toPublic } from "../data.ts";
 import { importRoutes } from "./imports.ts";
 import { standaloneWallDocument } from "../views/export.ts";
 
-export type ApiEnv = { Variables: { user: User } };
+export type ApiEnv = { Variables: { user: User; authVia: "session" | "key" } };
 
 export function apiRoutes(db: Database, auth: Auth, config: Config) {
   const api = new Hono<ApiEnv>();
 
-  // Everything here needs a signed-in user.
+  // Everything here needs a signed-in user: a browser session or a personal API key.
   api.use("*", async (c, next) => {
+    const authHeader = c.req.header("authorization");
+    if (authHeader) {
+      const keyUser = await userFromBearer(db, authHeader);
+      if (!keyUser) return c.json({ error: "Invalid API key" }, 401);
+      c.set("user", keyUser);
+      c.set("authVia", "key");
+      return next();
+    }
     const result = await auth.api.getSession({ headers: c.req.raw.headers });
     if (!result) return c.json({ error: "Not signed in" }, 401);
     c.set("user", result.user as User);
+    c.set("authVia", "session");
     await next();
+  });
+
+  /* ---------- API keys (managed from a browser session only) ---------- */
+
+  api.use("/keys/*", async (c, next) => {
+    if (c.get("authVia") !== "session") return c.json({ error: "Manage API keys from the dashboard." }, 403);
+    await next();
+  });
+  api.use("/keys", async (c, next) => {
+    if (c.get("authVia") !== "session") return c.json({ error: "Manage API keys from the dashboard." }, 403);
+    await next();
+  });
+
+  api.get("/keys", async (c) => {
+    const rows = await db
+      .select({ id: apiKey.id, name: apiKey.name, prefix: apiKey.prefix, createdAt: apiKey.createdAt, lastUsedAt: apiKey.lastUsedAt })
+      .from(apiKey)
+      .where(eq(apiKey.userId, c.get("user").id))
+      .orderBy(desc(apiKey.createdAt))
+      .all();
+    return c.json(rows);
+  });
+
+  api.post("/keys", async (c) => {
+    const parsed = createKeySchema.safeParse(await c.req.json().catch(() => null));
+    if (!parsed.success) return c.json({ error: parsed.error.issues[0]?.message ?? "Invalid input" }, 400);
+    const existing = await db.select({ n: count() }).from(apiKey).where(eq(apiKey.userId, c.get("user").id)).get();
+    if ((existing?.n ?? 0) >= 20) return c.json({ error: "You can have up to 20 keys. Delete one first." }, 400);
+    const { token, key } = await createKey(db, c.get("user").id, parsed.data.name);
+    return c.json({ id: key.id, name: key.name, prefix: key.prefix, createdAt: key.createdAt, token }, 201);
+  });
+
+  api.delete("/keys/:id", async (c) => {
+    await db
+      .delete(apiKey)
+      .where(and(eq(apiKey.id, c.req.param("id")), eq(apiKey.userId, c.get("user").id)))
+      .run();
+    return c.body(null, 204);
   });
 
   const ownedProject = (id: string, userId: string) => findOwnedProject(db, id, userId);
