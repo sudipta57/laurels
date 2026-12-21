@@ -2,6 +2,7 @@ import { AuthPage } from "./AuthPage.tsx";
 import { authClient, navigate, useConfig, usePath } from "./lib.ts";
 import { ProjectPage } from "./ProjectPage.tsx";
 import { ProjectsPage } from "./ProjectsPage.tsx";
+import { SettingsPage } from "./SettingsPage.tsx";
 
 export function App() {
   const { data: session, isPending } = authClient.useSession();
@@ -20,6 +21,9 @@ export function App() {
           <span aria-hidden="true">🌿</span> Laurels
         </a>
         <div className="topbar-right">
+          <a className="small" href="/app/settings" onClick={(e) => (e.preventDefault(), navigate("/app/settings"))}>
+            Account
+          </a>
           <span className="muted small">{session.user.email}</span>
           <button className="btn ghost small" onClick={() => authClient.signOut()}>
             Sign out
@@ -27,7 +31,9 @@ export function App() {
         </div>
       </header>
       <main className="content">
-        {match ? (
+        {path.replace(/\/$/, "") === "/app/settings" ? (
+          <SettingsPage />
+        ) : match ? (
           <ProjectPage key={match[1]} id={match[1]!} tab={(match[2] as "inbox" | "wall" | "share") ?? "inbox"} config={config} />
         ) : (
           <ProjectsPage />
