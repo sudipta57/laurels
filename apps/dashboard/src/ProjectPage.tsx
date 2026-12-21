@@ -43,16 +43,19 @@ export function ProjectPage({ id, tab, config }: { id: string; tab: Tab; config:
 
 /* ---------- Inbox ---------- */
 
-const FILTERS: { key: TestimonialStatus | "all"; label: string }[] = [
+type InboxFilter = TestimonialStatus | "all" | "private";
+
+const FILTERS: { key: InboxFilter; label: string }[] = [
   { key: "pending", label: "New" },
   { key: "approved", label: "Approved" },
   { key: "hidden", label: "Hidden" },
+  { key: "private", label: "Private feedback" },
   { key: "all", label: "All" },
 ];
 
 function InboxTab({ project }: { project: Project }) {
   const [items, setItems] = useState<InboxItem[] | null>(null);
-  const [filter, setFilter] = useState<TestimonialStatus | "all">("pending");
+  const [filter, setFilter] = useState<InboxFilter>("pending");
   const [error, setError] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
 
@@ -78,11 +81,16 @@ function InboxTab({ project }: { project: Project }) {
   }
 
   const counts = useMemo(() => {
-    const c: Record<string, number> = { all: items?.length ?? 0, pending: 0, approved: 0, hidden: 0 };
-    for (const t of items ?? []) c[t.status] = (c[t.status] ?? 0) + 1;
+    const c: Record<string, number> = { all: items?.length ?? 0, pending: 0, approved: 0, hidden: 0, private: 0 };
+    for (const t of items ?? []) {
+      const k = t.kind === "feedback" ? "private" : t.status;
+      c[k] = (c[k] ?? 0) + 1;
+    }
     return c;
   }, [items]);
-  const visible = (items ?? []).filter((t) => filter === "all" || t.status === filter);
+  const visible = (items ?? []).filter((t) =>
+    filter === "all" ? true : filter === "private" ? t.kind === "feedback" : t.kind !== "feedback" && t.status === filter,
+  );
 
   return (
     <>
@@ -160,10 +168,32 @@ function InboxCard({
             {item.authorEmail && <> · {item.authorEmail}</>}
           </div>
         </div>
-        <span className={`status ${item.status}`}>{item.status === "pending" ? "new" : item.status}</span>
+        {item.kind === "feedback" ? (
+          <span className="status private">private</span>
+        ) : (
+          <span className={`status ${item.status}`}>{item.status === "pending" ? "new" : item.status}</span>
+        )}
       </header>
       {item.rating ? <div className="stars" aria-label={`${item.rating} out of 5`}>{"★".repeat(item.rating)}</div> : null}
       <p className="quote">{item.text}</p>
+      {item.answers.length > 0 && (
+        <dl className="answers">
+          {item.answers.map((a, i) => (
+            <div key={i}>
+              <dt>{a.question}</dt>
+              <dd>{a.answer}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {(item.anonymous || item.authorWebsite || item.authorX || item.authorLinkedin) && (
+        <div className="inbox-links small">
+          {item.anonymous && <span className="muted">Shown on the wall without their name or photo</span>}
+          {item.authorWebsite && <a href={item.authorWebsite} target="_blank" rel="noreferrer nofollow">{item.authorWebsite.replace(/^https?:\/\//, "")} ↗</a>}
+          {item.authorX && <a href={`https://x.com/${item.authorX}`} target="_blank" rel="noreferrer nofollow">@{item.authorX} on X ↗</a>}
+          {item.authorLinkedin && <a href={item.authorLinkedin} target="_blank" rel="noreferrer nofollow">LinkedIn ↗</a>}
+        </div>
+      )}
       {item.videoUrl &&
         (isVideoFileUrl(item.videoUrl) ? (
           <video className="inbox-video" src={item.videoUrl} controls playsInline preload="metadata" />
@@ -171,16 +201,16 @@ function InboxCard({
           <a className="small" href={item.videoUrl} target="_blank" rel="noreferrer">▶ Video: {item.videoUrl}</a>
         ))}
       <div className="inbox-actions">
-        {item.status !== "approved" && <button className="btn small" onClick={() => onUpdate({ status: "approved" })}>Approve</button>}
-        {item.status !== "hidden" && <button className="btn secondary small" onClick={() => onUpdate({ status: "hidden" })}>Hide</button>}
-        <button
+        {item.kind !== "feedback" && item.status !== "approved" && <button className="btn small" onClick={() => onUpdate({ status: "approved" })}>Approve</button>}
+        {item.kind !== "feedback" && item.status !== "hidden" && <button className="btn secondary small" onClick={() => onUpdate({ status: "hidden" })}>Hide</button>}
+        {item.kind !== "feedback" && <button
           className={`btn ghost small ${item.favourite ? "fav" : ""}`}
           aria-pressed={item.favourite}
           onClick={() => onUpdate({ favourite: !item.favourite })}
           title="Favourites show first on your wall"
         >
           {item.favourite ? "★ Favourite" : "☆ Favourite"}
-        </button>
+        </button>}
         <input
           className="tags"
           value={tags}
@@ -196,8 +226,12 @@ function InboxCard({
             title="Download a 1200×630 image to post on X or LinkedIn"
             onClick={async () =>
               downloadBlob(
-                await renderShareCard(item, { accent: project.settings.wall.accent, projectName: project.name, badge: true }),
-                `testimonial-${slugify(item.authorName) || "card"}.png`,
+                await renderShareCard(
+                  // Anonymous testimonials never show the person's name or photo, on cards either.
+                  item.anonymous ? { ...item, authorName: "Verified customer", authorCompany: null, authorAvatarUrl: null } : item,
+                  { accent: project.settings.wall.accent, projectName: project.name, badge: true },
+                ),
+                `testimonial-${(!item.anonymous && slugify(item.authorName)) || "card"}.png`,
               )
             }
           >
