@@ -16,6 +16,12 @@ Collect testimonials with one link, approve the best ones, and show them on your
 - **Notion / iframe embed** (`/w/<slug>/embed`).
 - **Static export**: download your wall as plain HTML or JSON.
 - **Sign-in**: email and password, plus GitHub and Google when configured.
+- **Video recording and photos** (optional): customers record up to 90 seconds in the browser; files go straight to your S3-compatible storage (R2, S3, MinIO). See [docs/self-hosting/storage.md](docs/self-hosting/storage.md).
+- **Imports**: paste an X post link (read automatically), LinkedIn/Product Hunt quotes, or a CSV export from another tool.
+- **Alerts**: Slack and Discord messages for new testimonials.
+- **Browser extension**: right-click any praise on the web to save it ([apps/extension](apps/extension)).
+- **WordPress plugin**: `[laurels wall="your-slug"]` ([plugins/wordpress](plugins/wordpress)).
+- **API keys**: for the extension and your own scripts.
 
 ## Quick start
 
@@ -74,6 +80,7 @@ See [.env.example](.env.example). Key settings:
 | `GITHUB_CLIENT_ID` / `_SECRET`, `GOOGLE_CLIENT_ID` / `_SECRET` | Optional social sign-in |
 | `LAURELS_BADGE` | `on` or `off`: the "Made with Laurels" badge |
 | `TRUST_PROXY` | Set to `1` behind a reverse proxy, so rate limits use the real client IP |
+| `S3_*` | Optional photo and video uploads: see [storage docs](docs/self-hosting/storage.md) |
 
 ## License
 
