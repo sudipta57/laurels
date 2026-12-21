@@ -485,8 +485,24 @@ export const importLinkSchema = z.object({
   authorName: optionalText(80),
   authorRole: optionalText(80),
   authorCompany: optionalText(80),
+  /** The stars they gave on the review site, if any. */
+  rating: z.coerce.number().int().min(1).max(5).optional(),
+  /** When they wrote it (YYYY-MM-DD or a full date); never in the future. */
+  date: optionalText(40).refine((v) => v === undefined || (!Number.isNaN(Date.parse(v)) && Date.parse(v) <= Date.now() + 86_400_000), "That date doesn't look right"),
 });
 
 export const createKeySchema = z.object({
   name: z.string().trim().min(1, "Give the key a name").max(60),
+});
+
+/** Your own app's App Store reviews, read with your App Store Connect API key (used once, never stored). */
+export const importAppStoreSchema = z.object({
+  /** The app's App Store link or Apple ID. */
+  app: z.string().trim().min(1, "Paste your app's App Store link or Apple ID").max(300),
+  issuerId: optionalText(64),
+  keyId: z.string().trim().regex(/^[A-Z0-9]{8,16}$/, "The key ID is the 10 letters and numbers next to the key in App Store Connect"),
+  privateKey: z.string().trim().min(100, "Paste the whole .p8 file").max(4000),
+  status: importStatusSchema,
+  /** Leave out reviews below this many stars. */
+  minRating: z.coerce.number().int().min(1).max(5).default(4),
 });

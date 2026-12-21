@@ -9,6 +9,7 @@ import {
   importRowsSchema,
   parseTweetOembed,
   type ImportRow,
+  reviewSiteFor,
 } from "@laurels/shared";
 import { requireProject } from "../access.ts";
 import { toInboxItem } from "../data.ts";
@@ -41,35 +42,15 @@ export function importRoutes(db: Database) {
     const parsed = importRowsSchema.safeParse(await c.req.json().catch(() => null));
     if (!parsed.success) return c.json({ error: parsed.error.issues[0]?.message ?? "Invalid input" }, 400);
 
-    const existing = await db
-      .select({ authorName: testimonial.authorName, text: testimonial.text })
-      .from(testimonial)
-      .where(eq(testimonial.projectId, p.id))
-      .all();
-    const seen = new Set(existing.map((r) => key(r.authorName, r.text)));
-
-    const toInsert: NewTestimonial[] = [];
     const errors: { row: number; error: string }[] = [];
-    let duplicates = 0;
+    const rows: ImportRow[] = [];
     parsed.data.rows.forEach((raw, i) => {
       const row = importRowSchema.safeParse(raw);
-      if (!row.success) {
-        errors.push({ row: i + 1, error: row.error.issues.map((x) => `${x.path.join(".")}: ${x.message}`).join("; ") });
-        return;
-      }
-      const k = key(row.data.authorName, row.data.text);
-      if (seen.has(k)) {
-        duplicates++;
-        return;
-      }
-      seen.add(k);
-      toInsert.push(rowToTestimonial(p.id, row.data, parsed.data.status, parsed.data.source));
+      if (row.success) rows.push(row.data);
+      else errors.push({ row: i + 1, error: row.error.issues.map((x) => `${x.path.join(".")}: ${x.message}`).join("; ") });
     });
-
-    for (let i = 0; i < toInsert.length; i += CHUNK) {
-      await db.insert(testimonial).values(toInsert.slice(i, i + CHUNK)).run();
-    }
-    return c.json({ imported: toInsert.length, ids: toInsert.map((t) => t.id), duplicates, errors: errors.slice(0, 50), failed: errors.length });
+    const done = await insertImportRows(db, p.id, rows, parsed.data.status, parsed.data.source);
+    return c.json({ ...done, errors: errors.slice(0, 50), failed: errors.length });
   });
 
   /** One link: X posts are read automatically, other sites need the text pasted. */
@@ -100,7 +81,7 @@ export function importRoutes(db: Database) {
       };
     } else {
       if (!input.text || !input.authorName) {
-        const site = kind === "linkedin" ? "LinkedIn" : kind === "producthunt" ? "Product Hunt" : "this site";
+        const site = reviewSiteFor(input.url)?.name ?? "this site";
         return c.json({ error: `We can't read ${site} automatically. Paste the text and the author's name.`, needsText: true }, 422);
       }
       row = {
@@ -108,7 +89,8 @@ export function importRoutes(db: Database) {
         authorRole: input.authorRole,
         authorCompany: input.authorCompany,
         text: input.text,
-        createdAt: undefined,
+        rating: input.rating,
+        createdAt: input.date ? new Date(input.date).toISOString() : undefined,
       };
     }
 
@@ -127,6 +109,40 @@ export function importRoutes(db: Database) {
   });
 
   return app;
+}
+
+/**
+ * Adds rows to a project, skipping any whose name and words are already there
+ * (or appear twice in the same batch).
+ */
+export async function insertImportRows(
+  db: Database,
+  projectId: string,
+  rows: ImportRow[],
+  status: "approved" | "pending",
+  source: NewTestimonial["source"],
+): Promise<{ imported: number; ids: string[]; duplicates: number }> {
+  const existing = await db
+    .select({ authorName: testimonial.authorName, text: testimonial.text })
+    .from(testimonial)
+    .where(eq(testimonial.projectId, projectId))
+    .all();
+  const seen = new Set(existing.map((r) => key(r.authorName, r.text)));
+  const toInsert: NewTestimonial[] = [];
+  let duplicates = 0;
+  for (const row of rows) {
+    const k = key(row.authorName, row.text);
+    if (seen.has(k)) {
+      duplicates++;
+      continue;
+    }
+    seen.add(k);
+    toInsert.push(rowToTestimonial(projectId, row, status, source));
+  }
+  for (let i = 0; i < toInsert.length; i += CHUNK) {
+    await db.insert(testimonial).values(toInsert.slice(i, i + CHUNK)).run();
+  }
+  return { imported: toInsert.length, ids: toInsert.map((t) => t.id), duplicates };
 }
 
 function rowToTestimonial(

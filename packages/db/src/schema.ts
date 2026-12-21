@@ -273,7 +273,7 @@ export const testimonial = sqliteTable(
     text: text("text").notNull(),
     rating: integer("rating"),
     videoUrl: text("video_url"),
-    source: text("source", { enum: ["form", "link", "csv", "extension", "email", "mcp"] })
+    source: text("source", { enum: ["form", "link", "csv", "extension", "email", "mcp", "appstore", "googleplay"] })
       .notNull()
       .default("form"),
     sourceUrl: text("source_url"),

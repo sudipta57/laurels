@@ -12,6 +12,7 @@ import { emailDepsFromConfig, processDueEmails, type EmailDeps } from "./sales.t
 import { memberApiRoutes } from "./routes/members.ts";
 import { mcpRoutes } from "./mcp.ts";
 import { aiAppRoutes } from "./routes/aiapps.ts";
+import { appStoreImportRoutes } from "./routes/appstore.ts";
 import { webhookApiRoutes } from "./routes/webhooks.ts";
 import { createSecretBox } from "./secrets.ts";
 import { createWebhooks } from "./webhooks.ts";
@@ -24,7 +25,14 @@ import type { ClientMetadataResourceFetch } from "@better-auth/oauth-provider";
 export function createApp(
   db: Database,
   config: Config,
-  deps: PublicDeps & { email?: EmailDeps; webhookFetch?: typeof fetch; webhookRetryMs?: number; fetchClientMetadata?: ClientMetadataResourceFetch },
+  deps: PublicDeps & {
+    email?: EmailDeps;
+    webhookFetch?: typeof fetch;
+    webhookRetryMs?: number;
+    fetchClientMetadata?: ClientMetadataResourceFetch;
+    /** For importers that call other services (Apple's API); tests pass a fake. */
+    importFetch?: typeof fetch;
+  },
 ) {
   const auth = createAuth(db, config, { fetchClientMetadata: deps.fetchClientMetadata });
   const box = createSecretBox(config.authSecret);
@@ -73,7 +81,7 @@ export function createApp(
   );
   app.route("/", publicRoutes(db, config, deps, emit));
   app.route("/", salesPublicRoutes(db, box));
-  const api = apiRoutes(db, auth, config, [salesApiRoutes(db, config, box, email), webhookApiRoutes(db, config, box, hooks), memberApiRoutes(db, config), aiAppRoutes(db)], emit);
+  const api = apiRoutes(db, auth, config, [salesApiRoutes(db, config, box, email), webhookApiRoutes(db, config, box, hooks), memberApiRoutes(db, config), aiAppRoutes(db), appStoreImportRoutes(db, { fetch: deps.importFetch })], emit);
   app.route("/api", api);
   // Your own AI app (Claude, ChatGPT, Cursor…) reads and manages testimonials through the same API.
   app.route("/", mcpRoutes(api, db, config, auth));
