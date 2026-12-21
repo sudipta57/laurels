@@ -1,0 +1,54 @@
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { serve } from "@hono/node-server";
+import { getConnInfo } from "@hono/node-server/conninfo";
+import { serveStatic } from "@hono/node-server/serve-static";
+import { createNodeDatabase } from "@laurels/db/node";
+import { createApp } from "./app.ts";
+import { loadConfig } from "./config.ts";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const firstExisting = (...paths: string[]) => paths.map((p) => resolve(here, p)).find((p) => existsSync(p));
+
+// Built layout (dist/) first, then the source layout used by `pnpm dev`.
+const migrationsDir = firstExisting("migrations", "../../../packages/db/migrations");
+const dashboardDir = firstExisting("public/app", "../../dashboard/dist");
+const widgetFile = firstExisting("public/widget.js", "../../../packages/widget/dist/widget.js");
+
+const config = loadConfig(process.env);
+const db = createNodeDatabase(process.env.DATABASE_PATH ?? "./data/laurels.db", migrationsDir);
+const trustProxy = process.env.TRUST_PROXY === "1";
+
+const { app } = createApp(db, config, {
+  clientIp: (c) => {
+    if (trustProxy) {
+      const fwd = c.req.header("x-forwarded-for")?.split(",")[0]?.trim();
+      if (fwd) return fwd;
+    }
+    return getConnInfo(c).remote.address ?? "unknown";
+  },
+});
+
+app.get("/widget.js", (c) => {
+  if (!widgetFile) return c.text("// widget not built: run pnpm build", 404);
+  c.header("Content-Type", "application/javascript; charset=utf-8");
+  c.header("Cache-Control", "public, max-age=300");
+  c.header("Access-Control-Allow-Origin", "*");
+  return c.body(readFileSync(widgetFile, "utf8"));
+});
+
+if (dashboardDir) {
+  const indexHtml = resolve(dashboardDir, "index.html");
+  app.use("/app/*", serveStatic({ root: dashboardDir, rewriteRequestPath: (p) => p.replace(/^\/app/, "") }));
+  app.get("/app", (c) => c.redirect("/app/"));
+  // Single-page app: unknown /app paths load the dashboard.
+  app.get("/app/*", (c) => c.html(readFileSync(indexHtml, "utf8")));
+} else {
+  app.get("/app/*", (c) => c.text("Dashboard not built. In dev, open the Vite server (pnpm dev) instead.", 404));
+}
+
+const port = Number(process.env.PORT ?? 3000);
+serve({ fetch: app.fetch, port }, () => {
+  console.log(`[laurels] ready on ${config.publicUrl} (port ${port})`);
+});
