@@ -1,8 +1,10 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, isNotNull } from "drizzle-orm";
 import { project, testimonial, type Database, type Project, type Testimonial } from "@laurels/db";
 import {
   ANONYMOUS_NAME,
   projectSettingsSchema,
+  ratingSummary,
+  type RatingSummary,
   renderWall,
   selectForWall,
   type ProjectSettings,
@@ -82,6 +84,20 @@ export async function loadWall(db: Database, p: Project, opts: LoadWallOptions) 
   const rendered = renderWall(testimonials, look, { badge: opts.badge, float: opts.float, wallUrl: opts.wallUrl });
   /** approved: every approved testimonial (for exports); testimonials: the ones this wall shows. */
   return { settings, look, testimonials, approved: () => rows.map(toPublic), ...rendered };
+}
+
+/**
+ * Every star rating people left through the project's forms: approved or not, and
+ * private feedback too, so hiding low ratings can't raise the average shown to Google.
+ * Imports don't count (Google doesn't allow ratings gathered from other sites).
+ */
+export async function formRatings(db: Database, projectId: string): Promise<RatingSummary> {
+  const rows = await db
+    .select({ rating: testimonial.rating })
+    .from(testimonial)
+    .where(and(eq(testimonial.projectId, projectId), eq(testimonial.source, "form"), isNotNull(testimonial.rating)))
+    .all();
+  return ratingSummary(rows.filter((r) => r.rating !== null && r.rating >= 1 && r.rating <= 5));
 }
 
 export async function findOwnedProject(db: Database, id: string, userId: string): Promise<Project | undefined> {

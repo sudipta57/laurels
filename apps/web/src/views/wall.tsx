@@ -13,8 +13,11 @@ const WALL_PAGE_CSS = `
 .summary .n{font-size:.85rem;color:var(--muted)}
 `;
 
-function Summary(props: { summary: RatingSummary }) {
-  const { average, count } = props.summary;
+/** The rating shown under the title. With star ratings for Google on, it's the same rating Google gets. */
+function Summary(props: { summary: RatingSummary; ratings?: boolean }) {
+  const { average, rated } = props.summary;
+  const count = props.ratings ? rated : props.summary.count;
+  const unit = props.ratings ? "rating" : "testimonial";
   if (!count) return null;
   return (
     <div class="summary">
@@ -26,7 +29,7 @@ function Summary(props: { summary: RatingSummary }) {
           </span>
         )}
         <span class="n" style="display:block">
-          from {count} testimonial{count === 1 ? "" : "s"}
+          from {count} {unit}{count === 1 ? "" : "s"}
         </span>
       </span>
     </div>
@@ -42,16 +45,26 @@ export function WallPage(props: {
   css: string;
   accent: string;
   summary: RatingSummary;
+  /** Star ratings for Google: the JSON-LD, and the rating it describes (shown instead of the wall's own). */
+  richResults?: { jsonLd: string; summary: RatingSummary } | null;
 }) {
+  const rich = props.richResults;
   return (
-    <Layout title={`What people say about ${props.name}`} description={props.description} url={props.url} accent={props.accent} extraCss={props.css + WALL_PAGE_CSS}>
+    <Layout
+      title={`What people say about ${props.name}`}
+      description={props.description}
+      url={props.url}
+      accent={props.accent}
+      extraCss={props.css + WALL_PAGE_CSS}
+      jsonLd={rich?.jsonLd}
+    >
       <main class="page">
         <div class="wall-head">
           <div>
             <h1>
               What people say about <span class="quote">{props.name}</span>
             </h1>
-            <Summary summary={props.summary} />
+            {rich ? <Summary summary={rich.summary} ratings /> : <Summary summary={props.summary} />}
           </div>
           <a class="btn big" href={`/c/${props.slug}`}>Leave a testimonial</a>
         </div>

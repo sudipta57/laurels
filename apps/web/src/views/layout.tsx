@@ -87,6 +87,8 @@ export function Layout(props: {
   bodyStyle?: string;
   bodyClass?: string;
   noindex?: boolean;
+  /** Structured data for search engines, already escaped with jsonForScript(). */
+  jsonLd?: string;
   children: Child;
 }) {
   const accent = props.accent && /^#[0-9a-fA-F]{6}$/.test(props.accent) ? props.accent : undefined;
@@ -106,6 +108,7 @@ export function Layout(props: {
         {props.url && <meta property="og:url" content={props.url} />}
         {props.url && <link rel="canonical" href={props.url} />}
         <style>{raw(BASE_CSS + (accent ? `:root{--accent:${accent};--accent-ink:${readableOn(accent)}}` : "") + (props.extraCss ?? ""))}</style>
+        {props.jsonLd && <script type="application/ld+json">{raw(props.jsonLd)}</script>}
       </head>
       <body class={props.bodyClass} style={props.bodyStyle}>
         {props.children}

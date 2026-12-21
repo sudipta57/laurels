@@ -495,7 +495,7 @@ export interface RatingSummary {
   average: number | null;
 }
 
-export function ratingSummary(items: PublicTestimonial[]): RatingSummary {
+export function ratingSummary(items: Pick<PublicTestimonial, "rating">[]): RatingSummary {
   const ratings = items.map((t) => t.rating).filter((r): r is number => typeof r === "number" && r >= 1 && r <= 5);
   const average = ratings.length ? Math.round((ratings.reduce((a, b) => a + b, 0) / ratings.length) * 10) / 10 : null;
   return { count: items.length, rated: ratings.length, average };

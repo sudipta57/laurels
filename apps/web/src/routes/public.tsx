@@ -2,11 +2,11 @@ import { Hono, type Context } from "hono";
 import { cors } from "hono/cors";
 import { scheduledEmail, testimonial, type Database } from "@laurels/db";
 import { and, eq } from "drizzle-orm";
-import { parseVideoUrl, ratingSummary, usesBrandFonts, widgetFontCss, type FormSettings, type ProjectSettings, renderReadmeSvg, submissionSchema, UPLOAD_LIMITS, uploadKeyPattern, type UploadKind } from "@laurels/shared";
+import { jsonForScript, parseVideoUrl, ratingSummary, richResultsData, usesBrandFonts, widgetFontCss, type FormSettings, type ProjectSettings, renderReadmeSvg, submissionSchema, UPLOAD_LIMITS, uploadKeyPattern, type UploadKind } from "@laurels/shared";
 import { z } from "zod";
 import { sendAlerts } from "../alerts.ts";
 import type { Config } from "../config.ts";
-import { findProjectBySlug, loadWall, projectSettings } from "../data.ts";
+import { findProjectBySlug, formRatings, loadWall, projectSettings } from "../data.ts";
 import { createRateLimiter } from "../ratelimit.ts";
 import type { Storage } from "../storage.ts";
 import { CollectPage, NotFoundPage, PausedPage, ThanksPage, type FormErrors, type FormValues } from "../views/collect.tsx";
@@ -298,6 +298,10 @@ export function publicRoutes(db: Database, config: Config, deps: PublicDeps) {
     const p = await findProjectBySlug(db, c.req.param("slug"));
     if (!p) return c.html(<NotFoundPage />, 404);
     const wall = (await loadWall(db, p, { badge: config.badge }))!;
+    // Star ratings in Google: every rating left through the forms, and only when turned on.
+    const rich = wall.settings.richResults;
+    const formSummary = rich.type === "off" ? null : await formRatings(db, p.id);
+    const richData = formSummary && richResultsData(rich, p.name, formSummary);
     const first = wall.testimonials[0]?.text ?? `Testimonials for ${p.name}.`;
     const description = first.length > 155 ? `${first.slice(0, 152)}…` : first;
     c.header("Cache-Control", "public, max-age=60");
@@ -311,6 +315,7 @@ export function publicRoutes(db: Database, config: Config, deps: PublicDeps) {
         css={wall.css}
         accent={wall.settings.wall.accent}
         summary={ratingSummary(wall.testimonials)}
+        richResults={richData && formSummary ? { jsonLd: jsonForScript(richData), summary: formSummary } : null}
       />,
     );
   });
