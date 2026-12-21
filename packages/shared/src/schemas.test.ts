@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { importRowSchema, slugSchema, submissionSchema } from "./schemas.ts";
+import { formSettingsSchema, importRowSchema, slugSchema, submissionSchema } from "./schemas.ts";
 
 describe("importRowSchema", () => {
   it("keeps good data and quietly drops bad optional fields", () => {
@@ -39,5 +39,35 @@ describe("submissionSchema", () => {
   it("requires consent", () => {
     expect(submissionSchema.safeParse({ authorName: "A", text: "Nice one", consent: false }).success).toBe(false);
     expect(submissionSchema.safeParse({ authorName: "A", text: "Nice one", consent: true }).success).toBe(true);
+  });
+});
+
+describe("form settings", () => {
+  it("fills sensible defaults for every new option", () => {
+    const f = formSettingsSchema.parse({});
+    expect(f.privateFeedback).toMatchObject({ enabled: true, below: 3 });
+    expect(f.welcome.enabled).toBe(false);
+    expect(f.questions).toEqual([]);
+    expect(f.fields).toMatchObject({ role: true, company: true, photo: true, website: false });
+    expect(f.consent).toBe("simple");
+    expect(f).toMatchObject({ autoApprove: false, paused: false, confirmationEmail: false, autoTags: [] });
+  });
+
+  it("allows at most five extra questions", () => {
+    const q = (i: number) => ({ id: `q${i}`, prompt: `Question ${i}` });
+    expect(formSettingsSchema.safeParse({ questions: [1, 2, 3, 4, 5].map(q) }).success).toBe(true);
+    expect(formSettingsSchema.safeParse({ questions: [1, 2, 3, 4, 5, 6].map(q) }).success).toBe(false);
+  });
+});
+
+describe("submission extras", () => {
+  const ok = { authorName: "A", text: "Great stuff", consent: true };
+  it("cleans X handles and checks links", () => {
+    const s = submissionSchema.parse({ ...ok, authorX: "https://x.com/jack", authorWebsite: "https://acme.test", authorLinkedin: "https://www.linkedin.com/in/someone" });
+    expect(s).toMatchObject({ authorX: "jack", authorWebsite: "https://acme.test", share: "public" });
+    expect(submissionSchema.parse({ ...ok, authorX: "@jack" }).authorX).toBe("jack");
+    expect(submissionSchema.safeParse({ ...ok, authorWebsite: "javascript:alert(1)" }).success).toBe(false);
+    expect(submissionSchema.safeParse({ ...ok, authorLinkedin: "https://evil.test/in/x" }).success).toBe(false);
+    expect(submissionSchema.safeParse({ ...ok, authorX: "not a handle!" }).success).toBe(false);
   });
 });

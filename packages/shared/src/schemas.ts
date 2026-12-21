@@ -24,6 +24,17 @@ export const wallSettingsSchema = z.object({
 });
 export type WallSettings = z.infer<typeof wallSettingsSchema>;
 
+const tagSchema = z.string().trim().min(1).max(30);
+
+/** An extra question after the main one. Its answer is shown in the inbox, not on the wall. */
+export const formQuestionSchema = z.object({
+  id: z.string().regex(/^[a-z0-9]{1,16}$/),
+  prompt: z.string().trim().min(1).max(200),
+  tip: z.string().trim().max(300).default(""),
+  required: z.boolean().default(false),
+});
+export type FormQuestion = z.infer<typeof formQuestionSchema>;
+
 export const formSettingsSchema = z.object({
   heading: z.string().trim().max(120).default("Share your experience"),
   prompt: z
@@ -31,9 +42,49 @@ export const formSettingsSchema = z.object({
     .trim()
     .max(500)
     .default("What did you like most? How did it help you?"),
+  /** Shown under the main question to help people write something useful. Empty hides it. */
+  tip: z.string().trim().max(300).default("Name one thing you couldn't do before, or a result you can point to. Short is fine."),
   askRating: z.boolean().default(true),
   askVideo: z.boolean().default(true),
   thankYou: z.string().trim().max(300).default("Thank you! Your words mean a lot."),
+  /** An optional first page that says who is asking and why. */
+  welcome: z
+    .object({
+      enabled: z.boolean().default(false),
+      title: z.string().trim().max(120).default("Got two minutes?"),
+      message: z.string().trim().max(600).default("Your words help other people decide if we're right for them. This takes about two minutes."),
+    })
+    .default({ enabled: false, title: "Got two minutes?", message: "Your words help other people decide if we're right for them. This takes about two minutes." }),
+  questions: z.array(formQuestionSchema).max(5).default([]),
+  /** Low ratings go to a private feedback page instead of the testimonial question. */
+  privateFeedback: z
+    .object({
+      enabled: z.boolean().default(true),
+      /** Ratings at or below this go private. */
+      below: z.number().int().min(1).max(4).default(3),
+      title: z.string().trim().max(120).default("Sorry it wasn't great"),
+      message: z.string().trim().max(500).default("What could we do better? This goes privately to the team, never onto the wall."),
+    })
+    .default({ enabled: true, below: 3, title: "Sorry it wasn't great", message: "What could we do better? This goes privately to the team, never onto the wall." }),
+  /** Optional "about you" fields. */
+  fields: z
+    .object({
+      role: z.boolean().default(true),
+      company: z.boolean().default(true),
+      photo: z.boolean().default(true),
+      website: z.boolean().default(false),
+      x: z.boolean().default(false),
+      linkedin: z.boolean().default(false),
+    })
+    .default({ role: true, company: true, photo: true, website: false, x: false, linkedin: false }),
+  /** simple: one "you may share this" box. choice: public with name, public without name, or private. */
+  consent: z.enum(["simple", "choice"]).default("simple"),
+  autoApprove: z.boolean().default(false),
+  autoTags: z.array(tagSchema).max(5).default([]),
+  /** Stop taking new submissions. */
+  paused: z.boolean().default(false),
+  /** Email the customer a thank-you when they leave an email address. */
+  confirmationEmail: z.boolean().default(false),
 });
 export type FormSettings = z.infer<typeof formSettingsSchema>;
 
@@ -140,6 +191,11 @@ export const submissionSchema = z.object({
   rating: z.coerce.number().int().min(1).max(5).optional(),
   videoUrl: optionalText(300),
   consent: z.literal(true, { error: "Please allow us to share your testimonial" }),
+  /** With the "choice" consent: show the name, hide it, or keep it private. */
+  share: z.enum(["public", "anonymous", "private"]).default("public"),
+  authorWebsite: optionalText(200).pipe(z.url({ protocol: /^https?$/, error: "Please enter a full link, like https://example.com" }).optional()),
+  authorX: optionalText(40).transform((v) => v?.replace(/^@/, "").replace(/^https?:\/\/(www\.)?(x|twitter)\.com\//i, "")).pipe(z.string().regex(/^[A-Za-z0-9_]{1,15}$/, "That doesn't look like an X username").optional()),
+  authorLinkedin: optionalText(200).pipe(z.url({ protocol: /^https$/, hostname: /(^|\.)linkedin\.com$/, error: "Please paste your LinkedIn profile link" }).optional()),
 });
 export type Submission = z.infer<typeof submissionSchema>;
 
