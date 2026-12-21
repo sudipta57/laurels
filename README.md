@@ -23,6 +23,7 @@ Collect testimonials with one link, approve the best ones, and show them on your
 - **Imports**: paste an X post link (read automatically), LinkedIn/Product Hunt quotes, or a CSV export from another tool. **Switching from Senja or Testimonial.to?** Their CSV exports are recognised: names, words, ratings, dates, photos and tags come over, people who didn't consent come in hidden, and you're told how many videos to download first.
 - **Alerts**: Slack and Discord messages for new testimonials.
 - **Webhooks**: signed JSON for new responses and approvals, for Zapier, Make or your own code ([docs/integrations/webhooks.md](docs/integrations/webhooks.md)).
+- **Team**: invite people as admins, editors or viewers. Editors approve testimonials and change walls and forms; viewers only read; admins also handle the team, alerts, sale emails and webhooks.
 - **Browser extension**: right-click any praise on the web to save it ([apps/extension](apps/extension)).
 - **WordPress plugin**: `[laurels wall="your-slug"]`, or `[laurels wall="your-slug" widget="id"]` for a widget ([plugins/wordpress](plugins/wordpress)).
 - **API keys**: for the extension and your own scripts.
