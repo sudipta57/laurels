@@ -278,6 +278,8 @@ export const updateTestimonialSchema = z.object({
   status: testimonialStatusSchema.optional(),
   favourite: z.boolean().optional(),
   tags: z.array(z.string().trim().min(1).max(30)).max(10).optional(),
+  /** Words from the text to make stand out. The server checks they are in the text. */
+  highlights: z.array(z.string().min(1).max(300)).max(5).optional(),
 });
 
 /** A testimonial as it may be shown publicly (no email). */

@@ -226,6 +226,11 @@ export function apiRoutes(db: Database, auth: Auth, config: Config, extra?: Hono
     if (!t) return c.json({ error: "Not found" }, 404);
     const parsed = updateTestimonialSchema.safeParse(await c.req.json().catch(() => null));
     if (!parsed.success) return c.json({ error: parsed.error.issues[0]?.message ?? "Invalid input" }, 400);
+    const highlights = parsed.data.highlights;
+    if (highlights) {
+      if (highlights.some((h) => !h.trim() || !t.text.includes(h))) return c.json({ error: "Highlights must be words from the testimonial" }, 400);
+      parsed.data.highlights = [...new Set(highlights)];
+    }
     const [updated] = await db.update(testimonial).set(parsed.data).where(eq(testimonial.id, t.id)).returning();
     return c.json(toInboxItem(updated!));
   });

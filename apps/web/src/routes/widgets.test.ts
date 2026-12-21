@@ -1,4 +1,6 @@
+import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
+import { gravatarFor } from "../data.ts";
 import { makeTestApp } from "../test/harness.ts";
 
 type Settings = { wall: Record<string, unknown>; widgets: Record<string, unknown>[] };
@@ -93,5 +95,43 @@ describe("serving widgets", () => {
     expect((await get(t, `/api/public/walls/${p.slug}`)).body!.testimonials).toHaveLength(1);
     const exported = (await (await t.req(`/api/projects/${p.id}/export?format=json`, { cookie })).json()) as { testimonials: unknown[] };
     expect(exported.testimonials).toHaveLength(2);
+  });
+});
+
+describe("highlights and photos", () => {
+  async function one(extra: Record<string, unknown> = {}) {
+    const ctx = await setup();
+    const row = { authorName: "Ana Lee", authorEmail: " Ana@Example.test ", text: "Our signups went up the week after.", ...extra };
+    await ctx.t.req(`/api/projects/${ctx.p.id}/import/rows`, { json: { rows: [row] }, cookie: ctx.cookie });
+    const [item] = (await (await ctx.t.req(`/api/projects/${ctx.p.id}/testimonials`, { cookie: ctx.cookie })).json()) as { id: string }[];
+    const mark = (highlights: string[]) => ctx.t.req(`/api/testimonials/${item!.id}`, { method: "PATCH", json: { highlights }, cookie: ctx.cookie });
+    const wallHtml = async () => ((await (await ctx.t.req(`/api/public/walls/${ctx.p.slug}`)).json()) as { html: string }).html;
+    return { ...ctx, mark, wallHtml };
+  }
+
+  it("only take highlights that are words from the testimonial, and show them on the wall", async () => {
+    const { mark, wallHtml } = await one();
+    expect((await mark(["not in the text"])).status).toBe(400);
+    expect((await mark(["  "])).status).toBe(400);
+    const res = await mark(["signups went up", "signups went up"]);
+    expect(res.status).toBe(200);
+    expect(((await res.json()) as { highlights: string[] }).highlights).toEqual(["signups went up"]);
+    expect(await wallHtml()).toContain('Our <mark class="lw-hl">signups went up</mark> the week after.');
+  });
+
+  it("use Gravatar only when the wall turns it on, and never for anonymous testimonials", async () => {
+    const { patch, wallHtml } = await one();
+    expect(await wallHtml()).not.toContain("gravatar.com");
+    await patch({ wall: { gravatar: true } });
+    const hash = createHash("sha256").update("ana@example.test").digest("hex");
+    expect(await wallHtml()).toContain(`<img src="https://gravatar.com/avatar/${hash}?s=96&amp;d=blank"`);
+  });
+
+  it("never look up Gravatar for anonymous testimonials or people with a photo", async () => {
+    const t = { authorEmail: "a@b.test", authorAvatarUrl: null, anonymous: false };
+    expect(await gravatarFor(t)).toMatch(/^https:\/\/gravatar\.com\/avatar\/[0-9a-f]{64}\?s=96&d=blank$/);
+    expect(await gravatarFor({ ...t, anonymous: true })).toBeNull();
+    expect(await gravatarFor({ ...t, authorAvatarUrl: "https://cdn.test/a.jpg" })).toBeNull();
+    expect(await gravatarFor({ ...t, authorEmail: null })).toBeNull();
   });
 });

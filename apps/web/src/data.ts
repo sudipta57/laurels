@@ -28,7 +28,20 @@ export function toPublic(t: Testimonial): PublicTestimonial {
     sourceUrl: t.sourceUrl,
     favourite: t.favourite,
     createdAt: t.createdAt.toISOString(),
+    highlights: t.highlights,
   };
+}
+
+/**
+ * The person's Gravatar, or a blank image when they have none (the initials under it
+ * then show). Never for anonymous testimonials, or when there's a photo already.
+ */
+export async function gravatarFor(t: Pick<Testimonial, "authorEmail" | "authorAvatarUrl" | "anonymous">): Promise<string | null> {
+  const email = t.authorEmail?.trim().toLowerCase();
+  if (!email || t.anonymous || t.authorAvatarUrl) return null;
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(email));
+  const hash = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  return `https://gravatar.com/avatar/${hash}?s=96&d=blank`;
 }
 
 export async function findProjectBySlug(db: Database, slug: string): Promise<Project | undefined> {
@@ -57,7 +70,15 @@ export async function loadWall(db: Database, p: Project, opts: LoadWallOptions) 
     .where(and(eq(testimonial.projectId, p.id), eq(testimonial.status, "approved"), eq(testimonial.kind, "testimonial")))
     .orderBy(desc(testimonial.createdAt))
     .all();
-  const testimonials = selectForWall(rows, look).map(toPublic);
+  const chosen = selectForWall(rows, look);
+  const testimonials = await Promise.all(
+    chosen.map(async (t) => {
+      const pub = toPublic(t);
+      // Opt-in: a hash of the email ends up in the page, and visitors load the image from Gravatar.
+      if (look.gravatar) pub.gravatarUrl = await gravatarFor(t);
+      return pub;
+    }),
+  );
   const rendered = renderWall(testimonials, look, { badge: opts.badge, float: opts.float, wallUrl: opts.wallUrl });
   /** approved: every approved testimonial (for exports); testimonials: the ones this wall shows. */
   return { settings, look, testimonials, approved: () => rows.map(toPublic), ...rendered };
