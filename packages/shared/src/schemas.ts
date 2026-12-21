@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isDiscordWebhook, isSlackWebhook } from "./notify.ts";
 
 export const SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$/;
 const RESERVED = new Set(["app", "api", "admin", "new", "w", "c", "widget", "login", "static"]);
@@ -35,9 +36,24 @@ export const formSettingsSchema = z.object({
 });
 export type FormSettings = z.infer<typeof formSettingsSchema>;
 
+const webhook = (check: (u: string) => boolean, message: string) =>
+  z
+    .string()
+    .trim()
+    .max(300)
+    .refine((v) => v === "" || check(v), message)
+    .default("");
+
+export const alertSettingsSchema = z.object({
+  slackWebhookUrl: webhook(isSlackWebhook, "That isn't a Slack incoming webhook URL (https://hooks.slack.com/services/…)"),
+  discordWebhookUrl: webhook(isDiscordWebhook, "That isn't a Discord webhook URL (https://discord.com/api/webhooks/…)"),
+});
+export type AlertSettings = z.infer<typeof alertSettingsSchema>;
+
 export const projectSettingsSchema = z.object({
   wall: wallSettingsSchema.default(wallSettingsSchema.parse({})),
   form: formSettingsSchema.default(formSettingsSchema.parse({})),
+  alerts: alertSettingsSchema.default(alertSettingsSchema.parse({})),
 });
 export type ProjectSettings = z.infer<typeof projectSettingsSchema>;
 
@@ -54,6 +70,7 @@ export const updateProjectSchema = z.object({
     .object({
       wall: wallSettingsSchema.partial().optional(),
       form: formSettingsSchema.partial().optional(),
+      alerts: alertSettingsSchema.partial().optional(),
     })
     .optional(),
 });
