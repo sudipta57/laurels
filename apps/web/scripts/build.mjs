@@ -26,6 +26,7 @@ const copies = [
   ["../../packages/db/migrations", "migrations"],
   ["../dashboard/dist", "public/app"],
   ["../../packages/widget/dist/widget.js", "public/widget.js"],
+  ["public/assets", "public/assets"],
 ];
 for (const [from, to] of copies) {
   const src = resolve(root, from);

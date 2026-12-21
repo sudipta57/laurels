@@ -31,6 +31,12 @@ textarea{min-height:140px;resize:vertical}
 .check{display:flex;gap:10px;align-items:flex-start;font-weight:400}
 .check input{margin-top:4px}
 .hp{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}
+[hidden]{display:none!important}
+.recorder video{width:100%;aspect-ratio:16/9;background:#000;border-radius:10px;margin-bottom:8px}
+.rec-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn.secondary{background:#fff;color:var(--text);border:1px solid var(--border)}
+.btn:disabled{opacity:.6;cursor:default}
+.rec-live{color:var(--danger);font-weight:600}
 .top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:28px}
 .foot{margin-top:40px;color:var(--muted);font-size:.85rem;text-align:center}
 .foot a{color:inherit}

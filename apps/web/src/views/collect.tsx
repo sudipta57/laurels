@@ -1,4 +1,4 @@
-import type { FormSettings } from "@laurels/shared";
+import { MAX_VIDEO_SECONDS, type FormSettings } from "@laurels/shared";
 import { Layout } from "./layout.tsx";
 
 export type FormValues = Partial<Record<string, string>>;
@@ -11,7 +11,9 @@ export function CollectPage(props: {
   accent: string;
   values?: FormValues;
   errors?: FormErrors;
+  uploads?: { photo: boolean; video: boolean };
 }) {
+  const uploads = props.uploads ?? { photo: false, video: false };
   const v = props.values ?? {};
   const e = props.errors ?? {};
   const hasErrors = Object.keys(e).length > 0;
@@ -24,7 +26,15 @@ export function CollectPage(props: {
         <p class="lead">
           for <strong>{props.name}</strong>. {props.form.prompt}
         </p>
-        <form class="card" method="post" action={`/c/${props.slug}`} novalidate>
+        <form
+          class="card"
+          id="collect"
+          method="post"
+          action={`/c/${props.slug}`}
+          novalidate
+          data-uploads={`/c/${props.slug}/uploads`}
+          data-max-seconds={String(MAX_VIDEO_SECONDS)}
+        >
           {hasErrors && <div class="alert" role="alert">Please check the highlighted fields.</div>}
 
           {props.form.askRating && (
@@ -47,9 +57,25 @@ export function CollectPage(props: {
             {err("text")}
           </div>
 
+          {uploads.video && (
+            <div class="field recorder" id="recorder" hidden>
+              <label>Video <span class="hint">(optional, up to {MAX_VIDEO_SECONDS} seconds)</span></label>
+              <video id="rec-preview" playsinline muted hidden></video>
+              <div class="rec-controls">
+                <button type="button" class="btn secondary" id="rec-start">● Record a video</button>
+                <button type="button" class="btn secondary" id="rec-stop" hidden>■ Stop</button>
+                <button type="button" class="btn secondary" id="rec-redo" hidden>Record again</button>
+                <span class="hint" id="rec-status" aria-live="polite">
+                  {v.videoKey ? "Video attached ✓" : ""}
+                </span>
+              </div>
+              <input type="hidden" name="videoKey" id="videoKey" value={v.videoKey ?? ""} />
+            </div>
+          )}
+
           {props.form.askVideo && (
             <div class="field">
-              <label for="videoUrl">Video link <span class="hint">(optional, YouTube or Loom)</span></label>
+              <label for="videoUrl">{uploads.video ? "Or paste a video link" : "Video link"} <span class="hint">(optional, YouTube or Loom)</span></label>
               <input type="url" id="videoUrl" name="videoUrl" value={v.videoUrl ?? ""} placeholder="https://www.loom.com/share/…" />
               {err("videoUrl")}
             </div>
@@ -67,6 +93,15 @@ export function CollectPage(props: {
               {err("authorEmail")}
             </div>
           </div>
+          {uploads.photo && (
+            <div class="field" id="photo-field" hidden>
+              <label for="photo">Your photo <span class="hint">(optional)</span></label>
+              <input type="file" id="photo" accept="image/jpeg,image/png,image/webp" />
+              <span class="hint" id="photo-status" aria-live="polite">{v.photoKey ? "Photo attached ✓" : ""}</span>
+              <input type="hidden" name="photoKey" id="photoKey" value={v.photoKey ?? ""} />
+            </div>
+          )}
+
           <div class="row">
             <div class="field">
               <label for="authorRole">Role <span class="hint">(optional)</span></label>
@@ -91,8 +126,9 @@ export function CollectPage(props: {
             {err("consent")}
           </div>
 
-          <button class="btn" type="submit">Send testimonial</button>
+          <button class="btn" type="submit" id="submit">Send testimonial</button>
         </form>
+        {(uploads.photo || uploads.video) && <script src="/assets/collect.js" defer></script>}
         <p class="foot">Powered by <a href="https://laurels.dev" rel="noopener">Laurels</a></p>
       </main>
     </Layout>
