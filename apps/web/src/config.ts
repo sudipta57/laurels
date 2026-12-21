@@ -9,6 +9,13 @@ export interface Config {
   google?: { clientId: string; clientSecret: string };
   /** Photo and video uploads are on only when S3-compatible storage is configured. */
   storage?: StorageConfig;
+  /** The server's own email sender for sale emails (projects can bring their own Resend key). */
+  email?:
+    | { provider: "resend"; from: string; apiKey: string }
+    | { provider: "ses"; from: string; region: string; accessKeyId: string; secretAccessKey: string }
+    | { provider: "log"; from: string };
+  /** Sale emails per user per month through the server's sender. 0 = no limit. */
+  emailMonthlyCap: number;
 }
 
 type Env = Record<string, string | undefined>;
@@ -45,7 +52,25 @@ export function loadConfig(env: Env): Config {
             publicUrl: env.S3_PUBLIC_URL,
           }
         : undefined,
+    email: emailConfig(env),
+    emailMonthlyCap: Math.max(0, Number(env.EMAIL_MONTHLY_CAP ?? 50) || 0),
     github: pair(env.GITHUB_CLIENT_ID, env.GITHUB_CLIENT_SECRET),
     google: pair(env.GOOGLE_CLIENT_ID, env.GOOGLE_CLIENT_SECRET),
   };
+}
+
+function emailConfig(env: Env): Config["email"] {
+  const from = env.EMAIL_FROM ?? "";
+  switch (env.EMAIL_PROVIDER) {
+    case "resend":
+      return env.RESEND_API_KEY && from ? { provider: "resend", from, apiKey: env.RESEND_API_KEY } : undefined;
+    case "ses":
+      return env.SES_REGION && env.SES_ACCESS_KEY_ID && env.SES_SECRET_ACCESS_KEY && from
+        ? { provider: "ses", from, region: env.SES_REGION, accessKeyId: env.SES_ACCESS_KEY_ID, secretAccessKey: env.SES_SECRET_ACCESS_KEY }
+        : undefined;
+    case "log":
+      return { provider: "log", from: from || "laurels@localhost" };
+    default:
+      return undefined;
+  }
 }
