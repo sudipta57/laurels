@@ -1,4 +1,4 @@
-import { DEFAULT_ACCENT } from "./brand.ts";
+import { DEFAULT_ACCENT, readableOn } from "./brand.ts";
 import type { PublicTestimonial, WallSettings } from "./schemas.ts";
 import { isSafeMediaUrl, isVideoFileUrl } from "./uploads.ts";
 import { parseVideoUrl, videoEmbedUrl } from "./video.ts";
@@ -87,7 +87,7 @@ export function renderWall(
     ? items.map((t) => renderCard(t, settings)).join("\n")
     : `<p class="lw-empty">${escapeHtml(opts.emptyText ?? "No testimonials yet.")}</p>`;
 
-  const html = `<div class="lw-wall" data-layout="${settings.layout}" data-theme="${settings.theme}" style="--lw-accent:${accent}">
+  const html = `<div class="lw-wall" data-layout="${settings.layout}" data-theme="${settings.theme}" style="--lw-accent:${accent};--lw-accent-ink:${readableOn(accent)}">
 <div class="lw-items">
 ${body}
 </div>
@@ -98,36 +98,52 @@ ${opts.badge ? `<a class="lw-badge" href="${LAURELS_HOME}" target="_blank" rel="
 }
 
 export const WALL_CSS = `
-.lw-wall{--lw-bg:transparent;--lw-card:#ffffff;--lw-text:#1f2328;--lw-muted:#656d76;--lw-border:#e6e3dc;
-  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--lw-text);background:var(--lw-bg);
-  line-height:1.5;box-sizing:border-box}
+.lw-wall{--lw-bg:transparent;--lw-card:#FBF9F6;--lw-text:#101614;--lw-muted:#545B58;--lw-border:#E2DBD2;--lw-star:#F05A36;--lw-star-off:#EADFD8;
+  --lw-shadow:0 1px 2px rgba(16,22,20,.04),0 8px 24px rgba(16,22,20,.06);
+  font-family:var(--lw-font,inherit);color:var(--lw-text);background:var(--lw-bg);line-height:1.55;box-sizing:border-box;-webkit-font-smoothing:antialiased}
 .lw-wall *,.lw-wall *::before,.lw-wall *::after{box-sizing:inherit}
-.lw-wall[data-theme="dark"]{--lw-card:#1c1f24;--lw-text:#e9e7e2;--lw-muted:#9aa1a9;--lw-border:#2f343b}
+.lw-wall[data-theme="dark"]{--lw-card:#18223D;--lw-text:#F3EEE8;--lw-muted:#B9C4DA;--lw-border:#2A3A60;--lw-star:#FF8A6E;--lw-star-off:#33436A;
+  --lw-shadow:0 8px 24px rgba(0,0,0,.25)}
 .lw-items{display:block}
-.lw-wall[data-layout="grid"] .lw-items{columns:3 280px;column-gap:16px}
-.lw-wall[data-layout="grid"] .lw-card{break-inside:avoid;margin:0 0 16px}
-.lw-wall[data-layout="carousel"] .lw-items{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}
+.lw-wall[data-layout="grid"] .lw-items{columns:3 280px;column-gap:18px}
+.lw-wall[data-layout="grid"] .lw-card{break-inside:avoid;margin:0 0 18px}
+.lw-wall[data-layout="carousel"] .lw-items{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 4px 16px;scrollbar-width:thin}
 .lw-wall[data-layout="carousel"] .lw-card{flex:0 0 min(340px,85%);scroll-snap-align:start;margin:0}
-.lw-wall[data-layout="single"] .lw-items{max-width:640px;margin:0 auto}
-.lw-wall[data-layout="single"] .lw-card{margin:0;padding:28px}
-.lw-wall[data-layout="single"] .lw-text{font-size:1.2rem}
-.lw-card{background:var(--lw-card);border:1px solid var(--lw-border);border-radius:14px;padding:20px;
-  display:flex;flex-direction:column;gap:12px}
-.lw-stars{color:var(--lw-accent);letter-spacing:2px;font-size:15px}
-.lw-stars-off{color:var(--lw-border)}
-.lw-text{margin:0;white-space:pre-line;overflow-wrap:anywhere}
-.lw-video{position:relative;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#000}
+.lw-wall[data-layout="single"] .lw-items{max-width:720px;margin:0 auto}
+.lw-wall[data-layout="single"] .lw-card{margin:0;padding:36px;gap:18px}
+.lw-wall[data-layout="single"] .lw-text{font-family:var(--lw-quote-font,inherit);font-size:1.45rem;line-height:1.35}
+.lw-card{background:var(--lw-card);border:1px solid var(--lw-border);border-radius:20px;padding:22px;
+  display:flex;flex-direction:column;gap:14px;box-shadow:var(--lw-shadow)}
+.lw-stars{color:var(--lw-star);letter-spacing:2px;font-size:16px;line-height:1}
+.lw-stars-off{color:var(--lw-star-off)}
+.lw-text{margin:0;white-space:pre-line;overflow-wrap:anywhere;font-size:1rem}
+.lw-video{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000}
 .lw-video iframe,.lw-video video{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:contain;background:#000}
-.lw-author{display:flex;align-items:center;gap:10px;margin:0}
-.lw-avatar{width:40px;height:40px;border-radius:50%;object-fit:cover;flex:none}
+.lw-author{display:flex;align-items:center;gap:12px;margin:0}
+.lw-avatar{width:44px;height:44px;border-radius:50%;object-fit:cover;flex:none}
 .lw-initials{display:inline-flex;align-items:center;justify-content:center;font-weight:600;font-size:14px;
-  background:var(--lw-accent);color:#fff}
-.lw-who{display:flex;flex-direction:column;min-width:0;flex:1}
+  background:var(--lw-accent);color:var(--lw-accent-ink,#fff)}
+.lw-who{display:flex;flex-direction:column;min-width:0;flex:1;line-height:1.35}
 .lw-name{font-weight:600}
 .lw-meta{color:var(--lw-muted);font-size:.875rem}
-.lw-source{color:var(--lw-muted);text-decoration:none;font-size:1.1rem}
-.lw-source:hover{color:var(--lw-accent)}
-.lw-empty{color:var(--lw-muted);text-align:center;padding:24px}
-.lw-badge{display:inline-block;margin-top:12px;font-size:12px;color:var(--lw-muted);text-decoration:none}
+.lw-source{color:var(--lw-muted);text-decoration:none;font-size:1.1rem;width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%}
+.lw-source:hover{color:var(--lw-accent);background:rgba(127,127,127,.12)}
+.lw-empty{color:var(--lw-muted);text-align:center;padding:32px;border:1.5px dashed var(--lw-border);border-radius:20px}
+.lw-badge{display:inline-flex;align-items:center;gap:6px;margin-top:14px;font-size:12px;color:var(--lw-muted);text-decoration:none}
 .lw-badge:hover{color:var(--lw-accent)}
 `;
+
+export interface RatingSummary {
+  /** Testimonials on the wall. */
+  count: number;
+  /** How many of them carry a star rating. */
+  rated: number;
+  /** Average of the ratings, one decimal, or null when none are rated. */
+  average: number | null;
+}
+
+export function ratingSummary(items: PublicTestimonial[]): RatingSummary {
+  const ratings = items.map((t) => t.rating).filter((r): r is number => typeof r === "number" && r >= 1 && r <= 5);
+  const average = ratings.length ? Math.round((ratings.reduce((a, b) => a + b, 0) / ratings.length) * 10) / 10 : null;
+  return { count: items.length, rated: ratings.length, average };
+}

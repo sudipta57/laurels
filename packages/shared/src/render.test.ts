@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { renderWall, sortForWall } from "./render.ts";
+import { ratingSummary, renderWall, sortForWall } from "./render.ts";
 import { wallSettingsSchema, type PublicTestimonial } from "./schemas.ts";
 
 const base: PublicTestimonial = {
@@ -75,5 +75,16 @@ describe("sortForWall", () => {
       { ...base, id: "fav", createdAt: "2025-01-01T00:00:00.000Z", favourite: true },
     ]);
     expect(sorted.map((t) => t.id)).toEqual(["fav", "new", "old"]);
+  });
+});
+
+describe("ratingSummary", () => {
+  it("averages only the rated testimonials", () => {
+    const s = ratingSummary([{ ...base, rating: 5 }, { ...base, rating: 4 }, { ...base, rating: null }]);
+    expect(s).toEqual({ count: 3, rated: 2, average: 4.5 });
+  });
+  it("has no average when nothing is rated", () => {
+    expect(ratingSummary([{ ...base, rating: null }])).toEqual({ count: 1, rated: 0, average: null });
+    expect(ratingSummary([])).toEqual({ count: 0, rated: 0, average: null });
   });
 });
