@@ -6,6 +6,9 @@ import { parseVideoUrl, videoEmbedUrl } from "./video.ts";
 
 export const LAURELS_HOME = "https://laurels.dev";
 
+/** Shown instead of the name on anonymous testimonials. */
+export const ANONYMOUS_NAME = "Verified customer";
+
 export function escapeHtml(value: unknown): string {
   return String(value ?? "")
     .replace(/&/g, "&amp;")
@@ -237,12 +240,52 @@ const logos: LayoutRenderer = (items, s, ctx) => {
 </div>`;
 };
 
+/** "Marco Rossi" → "Marco R.", for small popups on product pages. */
+export function shortName(name: string): string {
+  const parts = name.trim().split(/\s+/);
+  if (name === ANONYMOUS_NAME || parts.length < 2) return name.trim();
+  return `${parts[0]} ${parts[parts.length - 1]![0]!.toUpperCase()}.`;
+}
+
+/** How long each toast stays, in seconds, and the wait before the first. */
+const TOAST_SECONDS = 7;
+const TOAST_DELAY = 2;
+
+/** Keyframes that show toast i of n during its own slice of the cycle. */
+function toastKeyframes(n: number): string {
+  const pct = (sec: number) => `${Math.round((sec / (n * TOAST_SECONDS)) * 10000) / 100}%`;
+  return `@keyframes lw-toast-${n}{0%{opacity:0;transform:translateY(12px);visibility:visible}${pct(0.5)}{opacity:1;transform:none}${pct(TOAST_SECONDS - 0.5)}{opacity:1;transform:none}${pct(TOAST_SECONDS)}{opacity:0;transform:translateY(12px);visibility:hidden}100%{opacity:0;visibility:hidden}}`;
+}
+
+/**
+ * Small popups in a corner of the page, one at a time. Floating and cycling happen
+ * only inside the embed widget (opts.float); elsewhere they show as a plain stack.
+ */
+const toast: LayoutRenderer = (items, s, ctx) => {
+  const list = items.slice(0, 10);
+  const n = list.length;
+  const close = ctx.opts.float ? `<button type="button" class="lw-toast-close" data-lw-close aria-label="Close testimonials">×</button>` : "";
+  const toasts = list
+    .map(
+      (t, i) => `<figure class="lw-toast" style="--lw-i:${i}">
+${renderAvatar(t)}
+<div class="lw-toast-body"><div class="lw-toast-head"><b>${escapeHtml(shortName(t.authorName))}</b>${s.showRating && t.rating ? renderStars(t.rating) : ""}</div><blockquote class="lw-toast-text">“${escapeHtml(shortQuote(t, 110, s.showHighlights))}”</blockquote></div>
+${close}</figure>`,
+    )
+    .join("\n");
+  if (!ctx.opts.float) return `<div class="lw-toasts">${toasts}</div>`;
+  const motion = n > 1 ? `<style>${toastKeyframes(n)}.lw-toasts .lw-toast{animation:lw-toast-${n} ${n * TOAST_SECONDS}s linear calc(${TOAST_DELAY}s + var(--lw-i) * ${TOAST_SECONDS}s) infinite both}</style>` : "";
+  return `<div class="lw-toasts" data-count="${n}">${motion}${toasts}</div>`;
+};
+
 export interface RenderWallOptions {
   badge: boolean;
   /** Shown when there is nothing to display. */
   emptyText?: string;
   /** The public wall page. The rating badge and avatar strip link to it. */
   wallUrl?: string;
+  /** Inside the embed widget: the toast template floats in the corner of the page. */
+  float?: boolean;
 }
 
 interface LayoutContext {
@@ -262,6 +305,7 @@ const LAYOUTS: Partial<Record<WallLayout, LayoutRenderer>> = {
   badge,
   avatars,
   logos,
+  toast,
 };
 
 /**
@@ -277,12 +321,15 @@ export function renderWall(
   opts: RenderWallOptions,
 ): { html: string; css: string } {
   const accent = /^#[0-9a-fA-F]{6}$/.test(settings.accent) ? settings.accent : DEFAULT_ACCENT;
+  const float = !!opts.float && settings.layout === "toast";
+  // A popup with nothing to say shouldn't appear at all.
+  if (float && !testimonials.length) return { html: "", css: WALL_CSS };
   const render = LAYOUTS[settings.layout] ?? cards;
   const body = testimonials.length
     ? render(testimonials, settings, { opts })
     : `<p class="lw-empty">${escapeHtml(opts.emptyText ?? "No testimonials yet.")}</p>`;
 
-  const html = `<div class="lw-wall" data-layout="${settings.layout}" data-theme="${settings.theme}" style="--lw-accent:${accent};--lw-accent-ink:${readableOn(accent)}">
+  const html = `<div class="lw-wall" data-layout="${settings.layout}" data-theme="${settings.theme}"${float ? " data-float" : ""} style="--lw-accent:${accent};--lw-accent-ink:${readableOn(accent)}">
 ${body}
 ${opts.badge ? `<a class="lw-badge" href="${LAURELS_HOME}" target="_blank" rel="noopener">Made with <strong>Laurels</strong></a>` : ""}
 </div>`;
@@ -404,7 +451,34 @@ a.lw-rating:hover,a.lw-rating:focus-visible{box-shadow:inset 0 0 0 1.5px var(--l
 .lw-logo{font-family:${DISPLAY_FONT};font-weight:700;font-size:1.3rem;letter-spacing:-.02em;color:var(--lw-muted);white-space:nowrap}
 `;
 
-export const WALL_CSS = BASE_CSS + CARD_LAYOUTS_CSS + MARQUEE_CSS + HERO_CSS + QUOTES_CSS + SUMMARY_CSS;
+const TOAST_CSS = `
+.lw-toasts{display:flex;flex-direction:column;gap:12px;max-width:380px}
+.lw-toast{margin:0;display:flex;align-items:flex-start;gap:12px;padding:14px 16px 14px 14px;border-radius:16px;background:#fff;color:#101614;
+  box-shadow:0 10px 30px rgba(16,22,20,.14),0 0 0 1px rgba(16,22,20,.04)}
+.lw-wall[data-theme="dark"] .lw-toast{background:#1D2B4F;color:#F3EEE8;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.lw-toast .lw-avatar{width:40px;height:40px}
+.lw-toast-body{min-width:0;font-size:.875rem;line-height:1.45}
+.lw-toast-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.lw-toast .lw-stars{font-size:13px;letter-spacing:1px}
+.lw-toast-text{margin:2px 0 0;overflow-wrap:anywhere}
+.lw-wall[data-float]{position:fixed;left:20px;bottom:20px;z-index:2147483000;width:min(380px,calc(100vw - 40px))}
+.lw-wall[data-float] .lw-toasts{display:grid}
+.lw-wall[data-float] .lw-toast{grid-area:1/1;align-self:end;position:relative;padding-right:40px}
+.lw-wall[data-float] .lw-toasts:hover .lw-toast{animation-play-state:paused}
+.lw-wall[data-float] .lw-toasts[data-count="1"] .lw-toast,.lw-wall[data-float] .lw-badge{animation:lw-toast-in .5s ease-out ${TOAST_DELAY}s both}
+@keyframes lw-toast-in{from{opacity:0;transform:translateY(12px)}}
+.lw-wall[data-float] .lw-badge{margin-top:8px;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.9);color:#545B58}
+.lw-toast-close{position:absolute;top:8px;right:8px;width:28px;height:28px;border:0;border-radius:50%;background:transparent;
+  color:#545B58;font:inherit;font-size:18px;line-height:1;cursor:pointer}
+.lw-toast-close:hover,.lw-toast-close:focus-visible{background:rgba(127,127,127,.15);color:#101614}
+.lw-wall[data-theme="dark"] .lw-toast-close{color:#B9C4DA}
+@media (prefers-reduced-motion:reduce){
+  .lw-wall[data-float] .lw-toast,.lw-wall[data-float] .lw-badge{animation:none!important}
+  .lw-wall[data-float] .lw-toast:not(:first-of-type){display:none}
+}
+`;
+
+export const WALL_CSS = BASE_CSS + CARD_LAYOUTS_CSS + MARQUEE_CSS + HERO_CSS + QUOTES_CSS + SUMMARY_CSS + TOAST_CSS;
 
 export interface RatingSummary {
   /** Testimonials on the wall. */

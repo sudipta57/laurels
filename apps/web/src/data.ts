@@ -1,6 +1,7 @@
 import { and, desc, eq } from "drizzle-orm";
 import { project, testimonial, type Database, type Project, type Testimonial } from "@laurels/db";
 import {
+  ANONYMOUS_NAME,
   projectSettingsSchema,
   renderWall,
   selectForWall,
@@ -17,7 +18,7 @@ export function toPublic(t: Testimonial): PublicTestimonial {
   // Anonymous testimonials keep the words and role but drop anything that identifies the person.
   return {
     id: t.id,
-    authorName: t.anonymous ? "Verified customer" : t.authorName,
+    authorName: t.anonymous ? ANONYMOUS_NAME : t.authorName,
     authorRole: t.authorRole,
     authorCompany: t.anonymous ? null : t.authorCompany,
     authorAvatarUrl: t.anonymous ? null : t.authorAvatarUrl,

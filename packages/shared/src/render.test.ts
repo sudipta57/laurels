@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { WALL_CSS, highlightText, ratingSummary, renderWall, shortQuote, sortForWall } from "./render.ts";
+import { WALL_CSS, highlightText, ratingSummary, renderWall, shortName, shortQuote, sortForWall } from "./render.ts";
 import { wallSettingsSchema, type PublicTestimonial } from "./schemas.ts";
 
 const base: PublicTestimonial = {
@@ -183,8 +183,38 @@ describe("templates", () => {
     expect(render("logos", [base])).toContain('<p class="lw-empty">');
   });
 
+  it("toast: a plain stack on pages, short names and quotes", () => {
+    const html = render("toast", [{ ...base, authorName: "Marco Rossi", text: "Set up our wall in five minutes." }]);
+    expect(html).toContain("<b>Marco R.</b>");
+    expect(html).toContain('<blockquote class="lw-toast-text">“Set up our wall in five minutes.”</blockquote>');
+    expect(html).not.toContain("data-float");
+    expect(html).not.toContain("data-lw-close");
+  });
+
+  it("toast: floats and takes turns inside the widget, with a close button", () => {
+    const settingsToast = wallSettingsSchema.parse({ layout: "toast" });
+    const html = renderWall(many(3), settingsToast, { badge: false, float: true }).html;
+    expect(html).toContain('class="lw-wall" data-layout="toast" data-theme="light" data-float');
+    expect(html).toContain("@keyframes lw-toast-3{");
+    expect(html).toContain("animation:lw-toast-3 21s linear calc(2s + var(--lw-i) * 7s) infinite both");
+    expect(html).toContain('<button type="button" class="lw-toast-close" data-lw-close aria-label="Close testimonials">×</button>');
+    // Nothing to show: no empty popup.
+    expect(renderWall([], settingsToast, { badge: true, float: true }).html).toBe("");
+    // Other templates never float.
+    expect(renderWall(many(2), wallSettingsSchema.parse({ layout: "grid" }), { badge: false, float: true }).html).not.toContain("data-float");
+  });
+
   it("stops every animation for people who prefer less motion", () => {
     expect(WALL_CSS).toMatch(/@media \(prefers-reduced-motion:reduce\)\{[^@]*\.lw-track\{animation:none\}/);
+  });
+});
+
+describe("shortName", () => {
+  it("keeps the first name and the last initial", () => {
+    expect(shortName("Marco Rossi")).toBe("Marco R.");
+    expect(shortName("Ana María de la luz")).toBe("Ana L.");
+    expect(shortName("Cher")).toBe("Cher");
+    expect(shortName("Verified customer")).toBe("Verified customer");
   });
 });
 
