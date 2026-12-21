@@ -9,3 +9,4 @@ export * from "./uploads.ts";
 export * from "./readme-svg.ts";
 export * from "./select.ts";
 export * from "./source-icons.ts";
+export * from "./rich-results.ts";

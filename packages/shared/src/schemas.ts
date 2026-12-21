@@ -176,6 +176,48 @@ export const extraFormSchema = formSettingsSchema.extend({
 });
 export type ExtraForm = z.infer<typeof extraFormSchema>;
 
+/** App categories Google accepts for software rich results. */
+export const SOFTWARE_CATEGORIES = [
+  "BusinessApplication",
+  "DeveloperApplication",
+  "DesignApplication",
+  "EducationalApplication",
+  "FinanceApplication",
+  "HealthApplication",
+  "LifestyleApplication",
+  "CommunicationApplication",
+  "MultimediaApplication",
+  "SecurityApplication",
+  "UtilitiesApplication",
+  "GameApplication",
+  "EntertainmentApplication",
+  "ShoppingApplication",
+  "TravelApplication",
+  "SportsApplication",
+  "SocialNetworkingApplication",
+  "BrowserApplication",
+  "HomeApplication",
+  "ReferenceApplication",
+] as const;
+
+/**
+ * Star ratings in Google results (JSON-LD on the wall page). Google shows them for a
+ * product or an app, not for a company or local business that collects its own reviews.
+ */
+export const richResultsSchema = z.object({
+  /** off, or what the testimonials are about. */
+  type: z.enum(["off", "product", "software"]).default("off"),
+  /** The name people search for. Empty: the project's name. */
+  name: z.string().trim().max(120).default(""),
+  /** software: the cheapest plan's price; 0 when there's a free plan. */
+  price: z.number().min(0).max(1_000_000).default(0),
+  currency: z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/, "Use a three-letter currency code, like USD").default("USD"),
+  category: z.enum(SOFTWARE_CATEGORIES).default("BusinessApplication"),
+  /** software: where it runs, for example "Web" or "Windows, macOS". */
+  os: z.string().trim().max(60).default("Web"),
+});
+export type RichResultsSettings = z.infer<typeof richResultsSchema>;
+
 export const projectSettingsSchema = z.object({
   wall: wallSettingsSchema.default(wallSettingsSchema.parse({})),
   form: formSettingsSchema.default(formSettingsSchema.parse({})),
@@ -192,6 +234,7 @@ export const projectSettingsSchema = z.object({
     .refine((ws) => new Set(ws.map((w) => w.id)).size === ws.length, "Duplicate widget id"),
   alerts: alertSettingsSchema.default(alertSettingsSchema.parse({})),
   sales: salesSettingsSchema.default(salesSettingsSchema.parse({})),
+  richResults: richResultsSchema.default(richResultsSchema.parse({})),
 });
 export type ProjectSettings = z.infer<typeof projectSettingsSchema>;
 
@@ -212,6 +255,7 @@ export const updateProjectSchema = z.object({
       form: settingsPatch,
       alerts: settingsPatch,
       sales: settingsPatch,
+      richResults: settingsPatch,
       forms: z.array(z.unknown()).optional(),
       widgets: z.array(z.unknown()).optional(),
     })

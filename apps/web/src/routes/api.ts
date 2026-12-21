@@ -165,6 +165,7 @@ export function apiRoutes(db: Database, auth: Auth, config: Config, extra?: Hono
       widgets: parsed.data.settings?.widgets ?? current.widgets,
       alerts: { ...current.alerts, ...parsed.data.settings?.alerts },
       sales: { ...current.sales, ...parsed.data.settings?.sales },
+      richResults: { ...current.richResults, ...parsed.data.settings?.richResults },
     });
     if (!merged.success) return c.json({ error: merged.error.issues[0]?.message ?? "Invalid settings" }, 400);
     const settings = merged.data;
