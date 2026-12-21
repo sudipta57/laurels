@@ -316,3 +316,21 @@ fieldset.field.plain legend { font-weight: 600; font-size: 0.9rem; padding: 0; m
 .hook.off { opacity: 0.7; }
 .hook-url { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .secret-once { padding: 12px 14px; border-radius: 14px; background: var(--coral-soft, #FFE3DA); }
+
+/* Team */
+.role-pill { display: inline-block; vertical-align: middle; font-family: var(--sans, inherit); font-size: 0.75rem; font-weight: 600; letter-spacing: 0; padding: 3px 10px; border-radius: 999px; background: var(--sand); color: var(--body); }
+h1 .role-pill { font-size: 0.8rem; margin-left: 6px; }
+.team-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.team-list li { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 14px 0; border-top: 1px solid var(--line); }
+.team-list li:first-child { border-top: 0; }
+.team-list li > div:first-child { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.team-actions { display: flex; gap: 6px; align-items: center; flex: none; }
+.team-actions select { width: auto; padding: 6px 10px; }
+.role-choice { align-items: flex-start; }
+.role-choice input { margin-top: 3px; }
+fieldset.readonly { border: 0; padding: 0; margin: 0; min-width: 0; }
+fieldset.readonly:disabled { opacity: 0.85; }
+.readonly-note { margin: 0; }
+.center-card { display: flex; justify-content: center; padding: 40px 0; }
+.invite-card { max-width: 520px; width: 100%; }
+.invite-card h1 { margin: 0; }

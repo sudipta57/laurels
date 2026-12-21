@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ANONYMOUS_NAME, formSettingsSchema, isSafeMediaUrl, isVideoFileUrl, type TestimonialStatus, type Widget } from "@laurels/shared";
-import { api, navigate, type AppConfig, type InboxItem, type Project } from "./lib.ts";
+import { api, can, navigate, type AppConfig, type InboxItem, type Project } from "./lib.ts";
 import { AlertsCard } from "./AlertsCard.tsx";
 import { WebhooksCard } from "./WebhooksCard.tsx";
 import { CopyField } from "./CopyField.tsx";
@@ -10,10 +10,11 @@ import { SalesTab } from "./SalesTab.tsx";
 import { downloadBlob, renderShareCard } from "./shareCard.ts";
 import { slugify } from "./lib.ts";
 import { NumbersTab } from "./NumbersTab.tsx";
+import { TeamTab } from "./TeamTab.tsx";
 import { RichResultsCard } from "./RichResultsCard.tsx";
 import { WallEditor } from "./WallEditor.tsx";
 
-type Tab = "inbox" | "numbers" | "wall" | "share" | "sales";
+type Tab = "inbox" | "numbers" | "wall" | "share" | "sales" | "team";
 
 export function ProjectPage({ id, tab, config }: { id: string; tab: Tab; config: AppConfig }) {
   const [project, setProject] = useState<Project | null>(null);
@@ -30,8 +31,10 @@ export function ProjectPage({ id, tab, config }: { id: string; tab: Tab; config:
     <>
       <div className="page-head">
         <div>
-          <p className="muted small">{{ inbox: "Inbox", numbers: "Numbers", wall: "Wall & widgets", share: "Collect & share", sales: "Sale emails" }[tab]}</p>
-          <h1>{project.name}</h1>
+          <p className="muted small">{{ inbox: "Inbox", numbers: "Numbers", wall: "Wall & widgets", share: "Collect & share", sales: "Sale emails", team: "Team" }[tab]}</p>
+          <h1>
+            {project.name} {project.role !== "owner" && <span className="role-pill">{project.role[0]!.toUpperCase() + project.role.slice(1)}</span>}
+          </h1>
           <a className="muted small" href={`${config.publicUrl}/w/${project.slug}`} target="_blank" rel="noreferrer">
             {config.publicUrl.replace(/^https?:\/\//, "")}/w/{project.slug} ↗
           </a>
@@ -41,7 +44,15 @@ export function ProjectPage({ id, tab, config }: { id: string; tab: Tab; config:
       {tab === "numbers" && <NumbersTab project={project} />}
       {tab === "wall" && <WallTab project={project} config={config} onSaved={setProject} />}
       {tab === "share" && <ShareTab project={project} config={config} onSaved={setProject} />}
-      {tab === "sales" && <SalesTab project={project} onSaved={setProject} />}
+      {tab === "sales" &&
+        (can(project, "admin") ? (
+          <SalesTab project={project} onSaved={setProject} />
+        ) : (
+          <div className="card empty">
+            <p className="muted">Sale emails are set up by the project's admins.</p>
+          </div>
+        ))}
+      {tab === "team" && <TeamTab project={project} />}
     </>
   );
 }
@@ -107,7 +118,7 @@ function InboxTab({ project }: { project: Project }) {
           </button>
         ))}
         <span className="spacer" />
-        {!importing && (
+        {!importing && can(project, "editor") && (
           <button className="btn secondary small" onClick={() => setImporting(true)}>
             Import
           </button>
@@ -242,7 +253,7 @@ function InboxCard({
         ) : (
           <a className="small" href={item.videoUrl} target="_blank" rel="noreferrer">▶ Video: {item.videoUrl}</a>
         ))}
-      <div className="inbox-actions">
+      {can(project, "editor") && <div className="inbox-actions">
         {item.kind !== "feedback" && item.status !== "approved" && <button className="btn small" onClick={() => onUpdate({ status: "approved" })}>Approve</button>}
         {item.kind !== "feedback" && item.status !== "hidden" && <button className="btn secondary small" onClick={() => onUpdate({ status: "hidden" })}>Hide</button>}
         {item.kind !== "feedback" && <button
@@ -303,7 +314,7 @@ function InboxCard({
           </button>
         )}
         <button className="btn ghost small danger" onClick={onDelete}>Delete</button>
-      </div>
+      </div>}
     </article>
   );
 }
@@ -360,9 +371,11 @@ function WallTab({ project, config, onSaved }: { project: Project; config: AppCo
         {widgets.map((w) => (
           <button key={w.id} className={`chip ${widgetId === w.id ? "active" : ""}`} onClick={() => setWidgetId(w.id)}>{w.name}</button>
         ))}
-        {widgets.length < 20 && <button className="chip" onClick={addWidget}>+ New widget</button>}
+        {widgets.length < 20 && can(project, "editor") && <button className="chip" onClick={addWidget}>+ New widget</button>}
       </div>
       {error && <div className="alert">{error}</div>}
+      {!can(project, "editor") && <ReadOnlyNote />}
+      <fieldset className="readonly" disabled={!can(project, "editor")}>
       <WallEditor
         key={widgetId ?? "wall"}
         project={project}
@@ -373,8 +386,14 @@ function WallTab({ project, config, onSaved }: { project: Project; config: AppCo
         onDeleted={() => setWidgetId(null)}
       />
       {widgetId === null && <RichResultsCard project={project} config={config} onSaved={onSaved} />}
+      </fieldset>
     </div>
   );
+}
+
+/** For viewers: the settings below are shown, not changeable. */
+function ReadOnlyNote() {
+  return <p className="muted small readonly-note">You're a viewer: you can look around, but only editors and admins can change things.</p>;
 }
 
 /* ---------- Collect & share ---------- */
@@ -412,7 +431,7 @@ function ShareTab({ project, config, onSaved }: { project: Project; config: AppC
           {project.settings.forms.map((f) => (
             <button key={f.id} className={`chip ${formId === f.id ? "active" : ""}`} onClick={() => setFormId(f.id)}>{f.name}</button>
           ))}
-          {project.settings.forms.length < 10 && <button className="chip" onClick={addForm}>+ New form</button>}
+          {project.settings.forms.length < 10 && can(project, "editor") && <button className="chip" onClick={addForm}>+ New form</button>}
         </div>
         {error && <div className="alert">{error}</div>}
         <p className="muted small">
@@ -439,9 +458,12 @@ function ShareTab({ project, config, onSaved }: { project: Project; config: AppC
       </section>
 
       <div className="stack">
-        <FormEditor key={formId ?? "main"} project={project} formId={formId} onSaved={onSaved} onDeleted={() => setFormId(null)} />
-        <AlertsCard project={project} onSaved={onSaved} />
-        <WebhooksCard project={project} />
+        {!can(project, "editor") && <ReadOnlyNote />}
+        <fieldset className="readonly" disabled={!can(project, "editor")}>
+          <FormEditor key={formId ?? "main"} project={project} formId={formId} onSaved={onSaved} onDeleted={() => setFormId(null)} />
+        </fieldset>
+        {can(project, "admin") && <AlertsCard project={project} onSaved={onSaved} />}
+        {can(project, "admin") && <WebhooksCard project={project} />}
       </div>
     </div>
   );

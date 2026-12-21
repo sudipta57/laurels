@@ -33,6 +33,7 @@ export function ProjectsPage() {
               onClick={(e) => (e.preventDefault(), navigate(`/app/p/${p.id}`))}
             >
               <strong>{p.name}</strong>
+              {p.role !== "owner" && <span className="role-pill">{p.role[0]!.toUpperCase() + p.role.slice(1)}</span>}
               <span className="muted small">/{p.slug}</span>
               <span className="small">
                 {p.counts?.total ?? 0} testimonials

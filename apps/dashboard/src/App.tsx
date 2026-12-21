@@ -3,10 +3,11 @@ import { AuthPage } from "./AuthPage.tsx";
 import { authClient, navigate, useConfig, usePath } from "./lib.ts";
 import { Logo } from "./Logo.tsx";
 import { ProjectPage } from "./ProjectPage.tsx";
+import { InvitePage } from "./InvitePage.tsx";
 import { ProjectsPage } from "./ProjectsPage.tsx";
 import { SettingsPage } from "./SettingsPage.tsx";
 
-type Tab = "inbox" | "numbers" | "wall" | "share" | "sales";
+type Tab = "inbox" | "numbers" | "wall" | "share" | "sales" | "team";
 
 const TABS: { key: Tab; label: string; icon: ReactNode }[] = [
   { key: "inbox", label: "Inbox", icon: <path d="M3 13h4l2 3h6l2-3h4M5 5h14l2 8v6H3v-6z" /> },
@@ -14,6 +15,7 @@ const TABS: { key: Tab; label: string; icon: ReactNode }[] = [
   { key: "wall", label: "Wall & widgets", icon: <path d="M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z" /> },
   { key: "share", label: "Collect & share", icon: <path d="M15 8a3 3 0 1 0-3-3M9 15a3 3 0 1 0 3 3M18 16a3 3 0 1 0 0-6M6 12a3 3 0 1 0 0 6M8.6 13.5l6.8 3M15.4 7.5l-6.8 3" /> },
   { key: "sales", label: "Sale emails", icon: <path d="M3 6h18v12H3zM3 7l9 6 9-6" /> },
+  { key: "team", label: "Team", icon: <path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 6.5M18.5 14.5A6.5 6.5 0 0 1 21.5 20" /> },
 ];
 
 function Icon({ children }: { children: ReactNode }) {
@@ -47,9 +49,10 @@ export function App() {
   if (!session) return <AuthPage config={config} />;
 
   const clean = path.replace(/\/$/, "");
-  const match = path.match(/^\/app\/p\/([^/]+)(?:\/(inbox|numbers|wall|share|sales))?\/?$/);
+  const match = path.match(/^\/app\/p\/([^/]+)(?:\/(inbox|numbers|wall|share|sales|team))?\/?$/);
   const tab = ((match?.[2] as Tab | undefined) ?? "inbox") satisfies Tab;
   const onSettings = clean === "/app/settings";
+  const inviteToken = clean.match(/^\/app\/invite\/([A-Za-z0-9_-]+)$/)?.[1];
 
   return (
     <div className="shell">
@@ -81,7 +84,7 @@ export function App() {
         </div>
       </aside>
       <main className="content">
-        {onSettings ? <SettingsPage /> : match ? <ProjectPage key={match[1]} id={match[1]!} tab={tab} config={config} /> : <ProjectsPage />}
+        {inviteToken ? <InvitePage token={inviteToken} myEmail={session.user.email} /> : onSettings ? <SettingsPage /> : match ? <ProjectPage key={match[1]} id={match[1]!} tab={tab} config={config} /> : <ProjectsPage />}
       </main>
     </div>
   );

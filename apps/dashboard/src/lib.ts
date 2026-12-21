@@ -31,10 +31,20 @@ export interface AppConfig {
   providers: ("github" | "google")[];
 }
 
+export type ProjectRole = "owner" | "admin" | "editor" | "viewer";
+const RANK: Record<ProjectRole, number> = { viewer: 1, editor: 2, admin: 3, owner: 4 };
+
+/** Whether the signed-in user's role allows at least `need` (the server checks too). */
+export function can(p: Pick<Project, "role">, need: ProjectRole): boolean {
+  return RANK[p.role] >= RANK[need];
+}
+
 export interface Project {
   id: string;
   name: string;
   slug: string;
+  /** The signed-in user's role in this project. */
+  role: ProjectRole;
   settings: ProjectSettings;
   createdAt: string;
   counts?: { total: number; pending: number };
