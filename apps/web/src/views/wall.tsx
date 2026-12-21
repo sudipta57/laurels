@@ -78,6 +78,47 @@ export function WallPage(props: {
   );
 }
 
+const TESTIMONIAL_PAGE_CSS = `
+.one{max-width:760px;margin:0 auto}
+.one-top{margin:0 0 20px;font-size:.95rem}
+.one-top a{color:var(--muted);text-decoration:none}
+.one-top a:hover{color:var(--text);text-decoration:underline}
+.one-actions{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:28px}
+`;
+
+/** One testimonial on its own page, to link to from a post or an email. */
+export function TestimonialPage(props: {
+  name: string;
+  slug: string;
+  url: string;
+  authorName: string;
+  description: string;
+  html: string;
+  css: string;
+  accent: string;
+}) {
+  return (
+    <Layout
+      title={`${props.authorName} on ${props.name}`}
+      description={props.description}
+      url={props.url}
+      accent={props.accent}
+      extraCss={props.css + WALL_PAGE_CSS + TESTIMONIAL_PAGE_CSS}
+    >
+      <main class="page one">
+        <p class="one-top">
+          <a href={`/w/${props.slug}`}>← What people say about {props.name}</a>
+        </p>
+        {raw(props.html)}
+        <div class="one-actions">
+          <a class="btn" href={`/w/${props.slug}`}>See all testimonials</a>
+          <a class="btn secondary" href={`/c/${props.slug}`}>Leave a testimonial</a>
+        </div>
+      </main>
+    </Layout>
+  );
+}
+
 /** Bare wall for iframes (Notion and other tools that can't run scripts). */
 export function EmbedPage(props: { name: string; html: string; css: string }) {
   return (

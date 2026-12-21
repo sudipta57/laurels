@@ -3,6 +3,7 @@
  *
  *   <div data-laurels-wall="your-slug"></div>
  *   <div data-laurels-wall="your-slug" data-laurels-widget="widget-id"></div>
+ *   <div data-laurels-wall="your-slug" data-laurels-testimonial="testimonial-id"></div>
  *   <script src="https://laurels.dev/widget.js" async></script>
  *
  * The wall arrives already rendered (and escaped) by the server, then goes
@@ -34,11 +35,12 @@ interface WallResponse {
   function mount(el: HTMLElement): void {
     const slug = el.dataset.laurelsWall;
     const widget = el.dataset.laurelsWidget;
+    const one = el.dataset.laurelsTestimonial;
     const closed = `laurels-closed:${slug}:${widget ?? ""}`;
     if (!slug || el.dataset.laurelsMounted || store(closed)) return;
     el.dataset.laurelsMounted = "1";
 
-    const query = `?float=1${widget ? `&widget=${encodeURIComponent(widget)}` : ""}`;
+    const query = `?float=1${widget ? `&widget=${encodeURIComponent(widget)}` : ""}${one ? `&testimonial=${encodeURIComponent(one)}` : ""}`;
     fetch(`${origin}/api/public/walls/${encodeURIComponent(slug)}${query}`, { credentials: "omit" })
       .then((res) => (res.ok ? (res.json() as Promise<WallResponse>) : Promise.reject(new Error(String(res.status)))))
       .then((data) => {

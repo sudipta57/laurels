@@ -6,13 +6,13 @@ import { type WebhookEvent, jsonForScript, parseVideoUrl, ratingSummary, richRes
 import { z } from "zod";
 import { sendAlerts } from "../alerts.ts";
 import type { Config } from "../config.ts";
-import { findProjectBySlug, formRatings, loadWall, projectSettings } from "../data.ts";
+import { findProjectBySlug, formRatings, loadTestimonial, loadWall, projectSettings, TESTIMONIAL_ID } from "../data.ts";
 import { createRateLimiter } from "../ratelimit.ts";
-import { bump, isCountable, type CountKind } from "../stats.ts";
+import { bump, isCountable, SINGLE_TARGET, type CountKind } from "../stats.ts";
 import type { Storage } from "../storage.ts";
 import { CollectPage, NotFoundPage, PausedPage, ThanksPage, type FormErrors, type FormValues } from "../views/collect.tsx";
 import { HomePage } from "../views/home.tsx";
-import { EmbedPage, WallPage } from "../views/wall.tsx";
+import { EmbedPage, TestimonialPage, WallPage } from "../views/wall.tsx";
 
 export interface PublicDeps {
   clientIp: (c: Context) => string;
@@ -381,6 +381,40 @@ export function publicRoutes(
     return c.html(<EmbedPage name={p.name} html={wall.html} css={wall.css} />);
   });
 
+  /* ---------- One testimonial ---------- */
+
+  const testimonialUrl = (slug: string, id: string) => `${config.publicUrl}/w/${slug}/t/${id}`;
+
+  app.get("/w/:slug/t/:id", async (c) => {
+    const p = await findProjectBySlug(db, c.req.param("slug"));
+    const one = p && (await loadTestimonial(db, p, c.req.param("id"), { badge: config.badge }));
+    if (!p || !one) return c.html(<NotFoundPage />, 404);
+    count(c, p.id, "wall_view", SINGLE_TARGET);
+    const words = one.testimonial.text;
+    c.header("Cache-Control", "public, max-age=60");
+    return c.html(
+      <TestimonialPage
+        name={p.name}
+        slug={p.slug}
+        url={testimonialUrl(p.slug, one.testimonial.id)}
+        authorName={one.testimonial.authorName}
+        description={words.length > 155 ? `${words.slice(0, 152)}…` : words}
+        html={one.html}
+        css={one.css}
+        accent={one.look.accent}
+      />,
+    );
+  });
+
+  app.get("/w/:slug/t/:id/embed", async (c) => {
+    const p = await findProjectBySlug(db, c.req.param("slug"));
+    const one = p && (await loadTestimonial(db, p, c.req.param("id"), { badge: config.badge }));
+    if (!p || !one) return c.html(<NotFoundPage />, 404);
+    count(c, p.id, "embed_view", SINGLE_TARGET);
+    c.header("Cache-Control", "public, max-age=60");
+    return c.html(<EmbedPage name={p.name} html={one.html} css={one.css} />);
+  });
+
   /** An image for GitHub READMEs: ![What people say](…/w/slug/readme.svg) */
   app.get("/w/:slug/readme.svg", async (c) => {
     const p = await findProjectBySlug(db, c.req.param("slug"));
@@ -400,6 +434,26 @@ export function publicRoutes(
     const widget = widgetParam(c);
     // float=1 comes from the embed script: a toast floats over the host page.
     const float = c.req.query("float") === "1";
+    // ?testimonial=<id> shows just that one (approved) testimonial.
+    const one = c.req.query("testimonial");
+    if (one !== undefined) {
+      const single = p && TESTIMONIAL_ID.test(one) ? await loadTestimonial(db, p, one, { badge: config.badge }) : null;
+      if (!p || !single) return c.json({ error: "Not found" }, 404);
+      if (float) count(c, p.id, "embed_view", SINGLE_TARGET);
+      c.header("Cache-Control", "public, max-age=60");
+      return c.json({
+        name: p.name,
+        slug: p.slug,
+        url: testimonialUrl(p.slug, single.testimonial.id),
+        widget: null,
+        layout: single.look.layout,
+        settings: single.look,
+        fonts: widgetFontCss(`${config.publicUrl}/assets/fonts`),
+        testimonials: [single.testimonial],
+        html: single.html,
+        css: single.css,
+      });
+    }
     const wall = p && widget !== false ? await loadWall(db, p, { badge: config.badge, widget, float, wallUrl: wallUrl(p.slug) }) : null;
     if (!p || !wall) return c.json({ error: "Not found" }, 404);
     // The embed script asks with float=1: that's a view on a customer's site. Other API use isn't.

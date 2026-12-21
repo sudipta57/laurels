@@ -87,6 +87,28 @@ export async function loadWall(db: Database, p: Project, opts: LoadWallOptions) 
   return { settings, look, testimonials, approved: () => rows.map(toPublic), ...rendered };
 }
 
+/** Testimonial ids are UUIDs; anything else can't match one. */
+export const TESTIMONIAL_ID = /^[A-Za-z0-9-]{1,64}$/;
+
+/**
+ * One approved testimonial on its own, in the wall's look with the "single" template.
+ * Null when it doesn't exist, isn't approved, is private feedback or belongs to another project.
+ */
+export async function loadTestimonial(db: Database, p: Project, id: string, opts: { badge: boolean }) {
+  if (!TESTIMONIAL_ID.test(id)) return null;
+  const row = await db
+    .select()
+    .from(testimonial)
+    .where(and(eq(testimonial.id, id), eq(testimonial.projectId, p.id), eq(testimonial.status, "approved"), eq(testimonial.kind, "testimonial")))
+    .get();
+  if (!row) return null;
+  const settings = projectSettings(p);
+  const look = { ...settings.wall, layout: "single" as const };
+  const pub = toPublic(row);
+  if (look.gravatar) pub.gravatarUrl = await gravatarFor(row);
+  return { settings, look, testimonial: pub, ...renderWall([pub], look, { badge: opts.badge }) };
+}
+
 /**
  * Every star rating people left through the project's forms: approved or not, and
  * private feedback too, so hiding low ratings can't raise the average shown to Google.

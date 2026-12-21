@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayOf, lastDays, summarizeStats } from "./stats.ts";
+import { dayOf, lastDays, SINGLE_TARGET, summarizeStats } from "./stats.ts";
 
 describe("lastDays", () => {
   it("lists UTC days up to today, oldest first", () => {
@@ -48,5 +48,17 @@ describe("summarizeStats", () => {
     ]);
     expect(s.walls.map((w) => w.name)).toEqual(["Wall", "Badge", "A deleted widget"]);
     expect(s.totals.responseRate).toBeNull();
+  });
+
+  it("counts single-testimonial pages and embeds together, under their own name", () => {
+    const s = summarizeStats(
+      [
+        { day: "2026-03-01", kind: "wall_view", target: SINGLE_TARGET, count: 3 },
+        { day: "2026-03-01", kind: "embed_view", target: SINGLE_TARGET, count: 2 },
+      ],
+      settings,
+      days,
+    );
+    expect(s.walls.find((w) => w.id === SINGLE_TARGET)).toMatchObject({ name: "Single testimonials", pageViews: 3, embedViews: 2 });
   });
 });

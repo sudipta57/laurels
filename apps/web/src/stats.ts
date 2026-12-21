@@ -48,6 +48,12 @@ export interface StatsSummary {
   walls: { id: string; name: string; pageViews: number; embedViews: number }[];
 }
 
+/**
+ * Where views of single-testimonial pages and embeds are counted, all together.
+ * Widget ids are only letters and digits, so this can't clash with one.
+ */
+export const SINGLE_TARGET = "single-testimonials";
+
 const rate = (responses: number, views: number) => (views > 0 ? Math.round((responses / views) * 1000) / 10 : null);
 
 /** Turns the stored rows into what the dashboard shows. */
@@ -87,7 +93,7 @@ export function summarizeStats(rows: Row[], settings: Pick<ProjectSettings, "for
     totals: { formViews, responses, responseRate: rate(responses, formViews), wallViews, embedViews },
     series,
     forms: [...forms].map(([id, f]) => ({ id, name: formNames.get(id) ?? "A deleted form", ...f, responseRate: rate(f.responses, f.views) })),
-    walls: [...walls].map(([id, w]) => ({ id, name: wallNames.get(id) ?? "A deleted widget", ...w })),
+    walls: [...walls].map(([id, w]) => ({ id, name: wallNames.get(id) ?? (id === SINGLE_TARGET ? "Single testimonials" : "A deleted widget"), ...w })),
   };
 }
 
