@@ -44,3 +44,16 @@ export async function loadWall(db: Database, p: Project, badge: boolean) {
   const rendered = renderWall(testimonials, settings.wall, { badge });
   return { settings, testimonials, ...rendered };
 }
+
+export async function findOwnedProject(db: Database, id: string, userId: string): Promise<Project | undefined> {
+  return db
+    .select()
+    .from(project)
+    .where(and(eq(project.id, id), eq(project.ownerId, userId)))
+    .get();
+}
+
+/** The owner's view of a testimonial (includes private fields). */
+export function toInboxItem(t: Testimonial) {
+  return { ...toPublic(t), status: t.status, tags: t.tags, authorEmail: t.authorEmail, source: t.source };
+}
