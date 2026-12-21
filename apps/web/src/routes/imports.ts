@@ -132,10 +132,13 @@ function rowToTestimonial(
   status: "approved" | "pending",
   source: NewTestimonial["source"],
 ): NewTestimonial {
+  // Someone who didn't agree to be shown publicly is never shown: hidden, and tagged so the owner can tell why.
+  const noConsent = row.consent === false;
   return {
     id: crypto.randomUUID(),
     projectId,
-    status,
+    status: noConsent ? "hidden" : status,
+    tags: noConsent ? [...(row.tags ?? []), "no consent"].slice(0, 10) : (row.tags ?? []),
     source,
     authorName: row.authorName,
     authorEmail: row.authorEmail ?? null,

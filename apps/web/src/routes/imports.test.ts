@@ -79,3 +79,20 @@ describe("row import", () => {
     expect(inbox.find((x) => x.authorName === "Ann")?.createdAt).toBe(new Date("2025-05-01").toISOString());
   });
 });
+
+describe("switching from another tool", () => {
+  it("brings tags over, and keeps people who didn't consent hidden", async () => {
+    const t = makeTestApp();
+    const cookie = await t.signUp();
+    const p = await t.createProject(cookie);
+    const rows = [
+      { authorName: "Ana", text: "Great tool", tags: "launch, pricing", consent: "true" },
+      { authorName: "Kim", text: "Not for sharing", consent: "false" },
+    ];
+    const res = await t.req(`/api/projects/${p.id}/import/rows`, { json: { rows, status: "approved" }, cookie });
+    expect(await res.json()).toMatchObject({ imported: 2 });
+    const inbox = (await (await t.req(`/api/projects/${p.id}/testimonials`, { cookie })).json()) as { authorName: string; status: string; tags: string[] }[];
+    expect(inbox.find((i) => i.authorName === "Ana")).toMatchObject({ status: "approved", tags: ["launch", "pricing"] });
+    expect(inbox.find((i) => i.authorName === "Kim")).toMatchObject({ status: "hidden", tags: ["no consent"] });
+  });
+});

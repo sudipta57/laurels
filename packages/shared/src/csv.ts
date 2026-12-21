@@ -51,6 +51,8 @@ export const IMPORT_FIELDS = [
   "videoUrl",
   "sourceUrl",
   "createdAt",
+  "tags",
+  "consent",
 ] as const;
 export type ImportField = (typeof IMPORT_FIELDS)[number];
 
@@ -66,6 +68,8 @@ const ALIASES: Record<ImportField, string[]> = {
   videoUrl: ["video", "videourl", "videolink"],
   sourceUrl: ["url", "sourceurl", "link", "source", "permalink", "tweeturl"],
   createdAt: ["date", "createdat", "created", "submittedat", "submitted", "timestamp", "reviewdate"],
+  tags: ["tags", "tag", "labels", "label"],
+  consent: ["consentgiven", "consent", "permission", "canshare", "shareconsent"],
 };
 
 const normalise = (h: string) => h.toLowerCase().replace(/[^a-z]/g, "");
@@ -93,6 +97,31 @@ export function guessMapping(headers: string[]): ImportMapping {
 }
 
 export type ImportRowInput = Partial<Record<ImportField, string>>;
+
+/** Testimonial tools whose CSV exports we recognise, to help people switch. */
+export const SWITCH_SOURCES = {
+  senja: { name: "Senja", videoColumns: ["videompurl"] },
+  testimonialto: { name: "Testimonial.to", videoColumns: ["videourl"] },
+} as const;
+export type SwitchSource = keyof typeof SWITCH_SOURCES;
+
+/** Which tool a CSV export came from, by its column names. */
+export function detectExport(headers: string[]): SwitchSource | null {
+  const h = new Set(headers.map(normalise));
+  if (h.has("videompurl") || (h.has("attachments") && h.has("tagline"))) return "senja";
+  if (h.has("videourlnote") || h.has("consentgiven") || h.has("consentmode")) return "testimonialto";
+  return null;
+}
+
+/**
+ * Columns holding the old tool's video links. Those links stop working (Testimonial.to's
+ * expire after a day and may not be used for hosting; Senja's end with the account), so
+ * they're never imported. Counted, so people know how many videos to download first.
+ */
+export function oldToolVideoColumns(headers: string[], source: SwitchSource): number[] {
+  const wanted = new Set<string>(SWITCH_SOURCES[source].videoColumns);
+  return headers.map((x, i) => (wanted.has(normalise(x)) ? i : -1)).filter((i) => i >= 0);
+}
 
 /** Turns parsed CSV into raw rows using a mapping. Validation happens with importRowSchema. */
 export function applyMapping(rows: string[][], mapping: ImportMapping): ImportRowInput[] {

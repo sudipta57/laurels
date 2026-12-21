@@ -412,6 +412,28 @@ export const importRowSchema = z.object({
       const d = new Date(v);
       return Number.isNaN(d.getTime()) || d.getTime() > Date.now() + 86_400_000 ? undefined : d.toISOString();
     }),
+  /** "launch, pricing" or "launch;pricing". */
+  tags: z
+    .string()
+    .optional()
+    .transform((v) => {
+      const tags = [...new Set((v ?? "").split(/[,;|]/).map((t) => t.trim().slice(0, 30)).filter(Boolean))].slice(0, 10);
+      return tags.length ? tags : undefined;
+    })
+    .catch(undefined)
+    .optional(),
+  /** Whether the person agreed to be shown publicly. Only a clear "no" counts as no. */
+  consent: z
+    .string()
+    .optional()
+    .transform((v) => {
+      const s = (v ?? "").trim().toLowerCase();
+      if (/^(false|no|n|0|denied|declined|revoked|not given)$/.test(s)) return false;
+      if (/^(true|yes|y|1|given|granted)$/.test(s)) return true;
+      return undefined;
+    })
+    .catch(undefined)
+    .optional(),
 });
 export type ImportRow = z.infer<typeof importRowSchema>;
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { applyMapping, guessMapping, parseCsv } from "./csv.ts";
+import { applyMapping, detectExport, guessMapping, oldToolVideoColumns, parseCsv } from "./csv.ts";
+import { importRowSchema } from "./schemas.ts";
 
 describe("parseCsv", () => {
   it("handles quotes, commas and newlines inside fields", () => {
@@ -54,5 +55,37 @@ describe("applyMapping", () => {
       ...guessMapping(["name", "text", "rating"]),
     });
     expect(rows).toEqual([{ authorName: "Ann", text: "Great tool" }]);
+  });
+});
+
+describe("switching from another tool", () => {
+  // Column names from each tool's help pages, plus the usual ones around them.
+  const senja = ["name", "email", "tagline", "company", "avatar", "text", "rating", "date", "tags", "url", "attachments", "video_mp4_url"];
+  const testimonialTo = ["name", "email", "text", "rating", "submittedAt", "videoURL", "videoURLNote", "source", "consentGiven", "consentMode"];
+
+  it("recognises Senja and Testimonial.to exports by their columns", () => {
+    expect(detectExport(senja)).toBe("senja");
+    expect(detectExport(testimonialTo)).toBe("testimonialto");
+    expect(detectExport(["name", "text", "rating"])).toBeNull();
+  });
+
+  it("maps tags and consent, and finds the old tool's video columns", () => {
+    const m = guessMapping(testimonialTo);
+    expect(m.consent).toBe(8);
+    expect(m.createdAt).toBe(4);
+    expect(guessMapping(senja)).toMatchObject({ authorRole: 2, tags: 8, authorAvatarUrl: 4 });
+    expect(oldToolVideoColumns(senja, "senja")).toEqual([11]);
+    expect(oldToolVideoColumns(testimonialTo, "testimonialto")).toEqual([5]);
+  });
+});
+
+describe("importRowSchema extras", () => {
+  const row = { authorName: "Ana", text: "Great" };
+  it("splits tags and reads only a clear yes or no as consent", () => {
+    expect(importRowSchema.parse({ ...row, tags: "launch, pricing;launch|" }).tags).toEqual(["launch", "pricing"]);
+    expect(importRowSchema.parse({ ...row, tags: " " }).tags).toBeUndefined();
+    expect(importRowSchema.parse({ ...row, consent: "FALSE" }).consent).toBe(false);
+    expect(importRowSchema.parse({ ...row, consent: "yes" }).consent).toBe(true);
+    expect(importRowSchema.parse({ ...row, consent: "maybe" }).consent).toBeUndefined();
   });
 });
