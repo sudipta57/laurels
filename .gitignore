@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.turbo/
+data/
+*.db
+*.db-journal
+.env
+.env.*
+!.env.example
