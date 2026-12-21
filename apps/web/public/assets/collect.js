@@ -141,7 +141,7 @@
     const needPhoto = photoBlob && !$("photoKey")?.value;
     if (!needVideo && !needPhoto) return;
     e.preventDefault();
-    const button = $("submit");
+    const button = $("send");
     button.disabled = true;
     try {
       if (needVideo) {
@@ -153,7 +153,8 @@
         $("photo-status").textContent = "Photo uploaded ✓";
       }
       submitting = true;
-      form.submit();
+      // Native submit: a field named "submit" would otherwise shadow form.submit.
+      HTMLFormElement.prototype.submit.call(form);
     } catch (err) {
       button.disabled = false;
       alert(err.message || "Upload failed. Please try again.");

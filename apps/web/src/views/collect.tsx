@@ -126,7 +126,7 @@ export function CollectPage(props: {
             {err("consent")}
           </div>
 
-          <button class="btn" type="submit" id="submit">Send testimonial</button>
+          <button class="btn" type="submit" id="send">Send testimonial</button>
         </form>
         {(uploads.photo || uploads.video) && <script src="/assets/collect.js" defer></script>}
         <p class="foot">Powered by <a href="https://laurels.dev" rel="noopener">Laurels</a></p>
