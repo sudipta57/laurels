@@ -125,7 +125,26 @@ export const testimonial = sqliteTable(
   (t) => [index("testimonial_project_status_idx").on(t.projectId, t.status)],
 );
 
+/** Personal API keys (browser extension, scripts). Only a SHA-256 hash of the key is stored. */
+export const apiKey = sqliteTable(
+  "api_key",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    /** First characters of the key, shown so people can tell keys apart. */
+    prefix: text("prefix").notNull(),
+    hash: text("hash").notNull(),
+    lastUsedAt: integer("last_used_at", { mode: "timestamp_ms" }),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("api_key_hash_uq").on(t.hash), index("api_key_user_idx").on(t.userId)],
+);
+
 export type User = typeof user.$inferSelect;
+export type ApiKey = typeof apiKey.$inferSelect;
 export type Project = typeof project.$inferSelect;
 export type Testimonial = typeof testimonial.$inferSelect;
 export type NewTestimonial = typeof testimonial.$inferInsert;
