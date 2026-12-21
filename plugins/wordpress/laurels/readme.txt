@@ -1,0 +1,47 @@
+=== Laurels Testimonial Wall ===
+Contributors: laurels
+Tags: testimonials, reviews, social proof, wall of love, shortcode
+Requires at least: 6.3
+Tested up to: 6.9
+Requires PHP: 7.4
+Stable tag: 0.1.0
+License: GPLv2 or later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
+
+Show your Laurels testimonial wall on any page with one shortcode.
+
+== Description ==
+
+Laurels is an open-source testimonial wall: collect testimonials with one link, approve the best ones, and show them anywhere. Free forever, no caps, your data.
+
+This plugin adds a `[laurels]` shortcode that shows your wall. It works with laurels.dev or your own self-hosted Laurels server.
+
+* Grid, carousel or single-card layouts (set in your Laurels dashboard)
+* The wall is isolated from your theme's CSS, so it always looks right
+* The script loads once per page, asynchronously, and is under 1 KB
+
+== Installation ==
+
+1. Upload the `laurels` folder to `/wp-content/plugins/`, or install it from the Plugins screen.
+2. Activate the plugin.
+3. Go to Settings → Laurels and check the Laurels address (https://laurels.dev by default).
+4. Add `[laurels wall="your-slug"]` to any post or page.
+
+== Frequently Asked Questions ==
+
+= Where do I find my wall name? =
+
+In the Laurels dashboard, open your project and go to "Collect & share".
+
+= Can I use my own Laurels server? =
+
+Yes. Set its address in Settings → Laurels, or per wall: `[laurels wall="your-slug" url="https://reviews.example.com"]`.
+
+== External services ==
+
+This plugin loads the wall from your Laurels server (https://laurels.dev by default). When a page with the shortcode is viewed, the visitor's browser downloads `widget.js` and the wall's testimonials from that server. No data about your site or visitors is sent by the plugin itself. Laurels terms: https://laurels.dev/terms, privacy: https://laurels.dev/privacy.
+
+== Changelog ==
+
+= 0.1.0 =
+* First release: `[laurels]` shortcode and settings page.
