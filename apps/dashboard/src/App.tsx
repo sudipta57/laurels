@@ -85,7 +85,7 @@ export function App() {
         </div>
       </aside>
       <main className="content">
-        {inviteToken ? <InvitePage token={inviteToken} myEmail={session.user.email} /> : onSettings ? <SettingsPage /> : match ? <ProjectPage key={match[1]} id={match[1]!} tab={tab} config={config} /> : <ProjectsPage />}
+        {inviteToken ? <InvitePage token={inviteToken} myEmail={session.user.email} /> : onSettings ? <SettingsPage config={config} /> : match ? <ProjectPage key={match[1]} id={match[1]!} tab={tab} config={config} /> : <ProjectsPage />}
       </main>
     </div>
   );

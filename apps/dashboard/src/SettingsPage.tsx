@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { api, copy, navigate } from "./lib.ts";
+import { CopyField } from "./CopyField.tsx";
+import { api, copy, navigate, type AppConfig } from "./lib.ts";
 
 interface KeyRow {
   id: string;
@@ -9,7 +10,7 @@ interface KeyRow {
   lastUsedAt: string | null;
 }
 
-export function SettingsPage() {
+export function SettingsPage({ config }: { config: AppConfig }) {
   const [keys, setKeys] = useState<KeyRow[] | null>(null);
   const [name, setName] = useState("Chrome extension");
   const [newToken, setNewToken] = useState<string | null>(null);
@@ -49,11 +50,12 @@ export function SettingsPage() {
         </div>
       </div>
 
+      <div className="stack">
       <section className="card stack">
         <h2>API keys</h2>
         <p className="muted small">
-          Use a key to connect the Laurels browser extension, or to call the API from your own scripts. A key can read
-          and add testimonials in all your projects, so keep it private.
+          Use a key to connect the Laurels browser extension or your AI app, or to call the API from your own scripts.
+          A key can do everything you can in your projects, so keep it private.
         </p>
         {error && <div className="alert">{error}</div>}
 
@@ -103,6 +105,33 @@ export function SettingsPage() {
           </table>
         )}
       </section>
+
+      <AiAppsCard publicUrl={config.publicUrl} token={newToken} />
+      </div>
     </>
+  );
+}
+
+/** How to connect an AI app (Claude, ChatGPT, Cursor…) to the MCP server. */
+function AiAppsCard({ publicUrl, token }: { publicUrl: string; token: string | null }) {
+  const url = `${publicUrl}/mcp`;
+  const key = token ?? "YOUR_API_KEY";
+  const json = JSON.stringify({ mcpServers: { laurels: { url, headers: { Authorization: `Bearer ${key}` } } } }, null, 2);
+  return (
+    <section className="card stack">
+      <h2>Use with your AI app</h2>
+      <p className="muted small">
+        Ask Claude, ChatGPT, Cursor and other AI apps about your testimonials: find quotes for a page or a post, approve
+        new ones, add praise from an email, check your numbers. It runs on your AI app's own plan. Email addresses are
+        never shared with it, and it can only do what your role allows in each project.
+      </p>
+      <CopyField label="Server address (MCP)" value={url} />
+      <CopyField label="Claude Code" value={`claude mcp add --transport http laurels ${url} --header "Authorization: Bearer ${key}"`} multiline />
+      <CopyField label="Cursor, Windsurf and most other apps" value={json} multiline />
+      <p className="muted small">
+        {token ? "Your new key is filled in above." : "Create a key above and it's filled in here; otherwise replace YOUR_API_KEY with one."} In VS Code,
+        use the same address and header in <code>.vscode/mcp.json</code> under <code>servers</code>, with <code>"type": "http"</code>.
+      </p>
+    </section>
   );
 }
