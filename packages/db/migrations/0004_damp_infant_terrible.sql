@@ -1,0 +1,1 @@
+ALTER TABLE `testimonial` ADD `form_id` text;

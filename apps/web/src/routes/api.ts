@@ -161,6 +161,7 @@ export function apiRoutes(db: Database, auth: Auth, config: Config, extra?: Hono
     const merged = projectSettingsSchema.safeParse({
       wall: { ...current.wall, ...parsed.data.settings?.wall },
       form: { ...current.form, ...parsed.data.settings?.form },
+      forms: parsed.data.settings?.forms ?? current.forms,
       alerts: { ...current.alerts, ...parsed.data.settings?.alerts },
       sales: { ...current.sales, ...parsed.data.settings?.sales },
     });

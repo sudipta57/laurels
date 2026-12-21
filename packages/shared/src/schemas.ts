@@ -122,9 +122,30 @@ export const salesSettingsSchema = z.object({
 });
 export type SalesSettings = z.infer<typeof salesSettingsSchema>;
 
+const RESERVED_FORM_SLUGS = new Set(["thanks", "uploads"]);
+
+/** A second (third…) collection form, at /c/<project>/<slug>. */
+export const extraFormSchema = formSettingsSchema.extend({
+  id: z.string().regex(/^[a-z0-9]{1,16}$/),
+  name: z.string().trim().min(1, "Give the form a name").max(60),
+  slug: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(/^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/, "Use lowercase letters, numbers or dashes for the form's link")
+    .refine((s) => !RESERVED_FORM_SLUGS.has(s), "That link name is reserved"),
+});
+export type ExtraForm = z.infer<typeof extraFormSchema>;
+
 export const projectSettingsSchema = z.object({
   wall: wallSettingsSchema.default(wallSettingsSchema.parse({})),
   form: formSettingsSchema.default(formSettingsSchema.parse({})),
+  forms: z
+    .array(extraFormSchema)
+    .max(10)
+    .default([])
+    .refine((fs) => new Set(fs.map((f) => f.slug)).size === fs.length, "Two forms can't share a link")
+    .refine((fs) => new Set(fs.map((f) => f.id)).size === fs.length, "Duplicate form id"),
   alerts: alertSettingsSchema.default(alertSettingsSchema.parse({})),
   sales: salesSettingsSchema.default(salesSettingsSchema.parse({})),
 });
@@ -142,7 +163,7 @@ const settingsPatch = z.record(z.string(), z.unknown()).optional();
 export const updateProjectSchema = z.object({
   name: z.string().trim().min(1).max(80).optional(),
   settings: z
-    .object({ wall: settingsPatch, form: settingsPatch, alerts: settingsPatch, sales: settingsPatch })
+    .object({ wall: settingsPatch, form: settingsPatch, alerts: settingsPatch, sales: settingsPatch, forms: z.array(z.unknown()).optional() })
     .optional(),
 });
 

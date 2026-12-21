@@ -134,6 +134,8 @@ export const testimonial = sqliteTable(
     authorWebsite: text("author_website"),
     authorX: text("author_x"),
     authorLinkedin: text("author_linkedin"),
+    /** The extra form it came from (null: the project's main form). */
+    formId: text("form_id"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
