@@ -61,3 +61,16 @@ describe("projects and inbox", () => {
     expect(await bad.text()).toContain("Please add your name");
   });
 });
+
+describe("README image", () => {
+  it("serves an SVG of approved testimonials", async () => {
+    const t = makeTestApp();
+    const cookie = await t.signUp();
+    const p = await t.createProject(cookie);
+    await t.req(`/api/projects/${p.id}/import/rows`, { json: { rows: [{ authorName: "Ana", text: "Ships fast", rating: 5 }] }, cookie });
+    const res = await t.req(`/w/${p.slug}/readme.svg?count=1`);
+    expect(res.headers.get("content-type")).toContain("image/svg+xml");
+    expect(await res.text()).toContain("Ships fast");
+    expect((await t.req(`/w/nope-nope/readme.svg`)).status).toBe(404);
+  });
+});

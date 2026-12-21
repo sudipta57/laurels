@@ -2,7 +2,7 @@ import { Hono, type Context } from "hono";
 import { cors } from "hono/cors";
 import { scheduledEmail, testimonial, type Database } from "@laurels/db";
 import { and, eq } from "drizzle-orm";
-import { parseVideoUrl, submissionSchema, UPLOAD_LIMITS, uploadKeyPattern, type UploadKind } from "@laurels/shared";
+import { parseVideoUrl, renderReadmeSvg, submissionSchema, UPLOAD_LIMITS, uploadKeyPattern, type UploadKind } from "@laurels/shared";
 import { z } from "zod";
 import { sendAlerts } from "../alerts.ts";
 import type { Config } from "../config.ts";
@@ -205,6 +205,18 @@ export function publicRoutes(db: Database, config: Config, deps: PublicDeps) {
     const wall = await loadWall(db, p, config.badge);
     c.header("Cache-Control", "public, max-age=60");
     return c.html(<EmbedPage name={p.name} html={wall.html} css={wall.css} />);
+  });
+
+  /** An image for GitHub READMEs: ![What people say](…/w/slug/readme.svg) */
+  app.get("/w/:slug/readme.svg", async (c) => {
+    const p = await findProjectBySlug(db, c.req.param("slug"));
+    if (!p) return c.text("Not found", 404);
+    const wall = await loadWall(db, p, config.badge);
+    const count = Number(c.req.query("count") ?? 3) || 3;
+    c.header("Content-Type", "image/svg+xml; charset=utf-8");
+    c.header("Cache-Control", "public, max-age=3600");
+    c.header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'");
+    return c.body(renderReadmeSvg(wall.testimonials, { count, accent: wall.settings.wall.accent, badge: config.badge, name: p.name }));
   });
 
   /** Used by the embed widget, and open to anyone who wants the data (headless use). */
