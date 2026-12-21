@@ -1,0 +1,16 @@
+# Self-host Laurels with Docker Compose.
+#   1. cp .env.example .env   and set PUBLIC_URL and BETTER_AUTH_SECRET (openssl rand -base64 32)
+#   2. docker compose up -d
+#   3. open PUBLIC_URL/app/
+services:
+  laurels:
+    build: .
+    image: laurels:latest
+    restart: unless-stopped
+    ports: ["3000:3000"]
+    env_file: .env
+    environment:
+      DATABASE_PATH: /data/laurels.db
+    volumes: [laurels-data:/data]
+volumes:
+  laurels-data:

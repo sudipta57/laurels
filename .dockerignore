@@ -1,0 +1,13 @@
+**/node_modules
+**/dist
+**/dist-e2e
+.turbo
+data
+*.db
+.env
+.env.*
+!.env.example
+.git
+apps/extension
+plugins
+docs
