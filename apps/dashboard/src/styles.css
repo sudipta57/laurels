@@ -196,6 +196,19 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
 .copy-row textarea, .copy-row input { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.8rem; resize: vertical; background: var(--paper); }
 .row-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
 
+/* Form editor */
+.form-editor { gap: 0; }
+.form-editor .card-title { margin-bottom: 10px; }
+.fe-section { border-top: 1px solid var(--line); padding: 12px 0; }
+.fe-section summary { display: flex; justify-content: space-between; align-items: center; gap: 10px; cursor: pointer; font-weight: 600; list-style: none; min-height: 32px; }
+.fe-section summary::-webkit-details-marker { display: none; }
+.fe-section summary::after { content: "+"; font-size: 1.2rem; color: var(--muted); margin-left: 4px; }
+.fe-section[open] summary::after { content: "−"; }
+.fe-section summary > span:first-child { flex: 1; }
+.fe-section > .stack { padding-top: 10px; gap: 12px; }
+.fe-question { border: 1px solid var(--line); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 10px; background: #fff; }
+.form-editor > .btn { margin-top: 12px; }
+
 /* Import */
 .spacer { flex: 1; }
 .notice { background: var(--ok-soft); border: 1px solid #B7DDC3; color: var(--ok); padding: 11px 15px; border-radius: 12px; }

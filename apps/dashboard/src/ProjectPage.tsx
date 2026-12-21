@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { isSafeMediaUrl, isVideoFileUrl, type FormSettings, type TestimonialStatus, type WallSettings } from "@laurels/shared";
 import { api, copy, navigate, type AppConfig, type InboxItem, type Project } from "./lib.ts";
 import { AlertsCard } from "./AlertsCard.tsx";
+import { FormEditor } from "./FormEditor.tsx";
 import { ImportPanel } from "./ImportPanel.tsx";
 import { SalesTab } from "./SalesTab.tsx";
 import { downloadBlob, renderShareCard } from "./shareCard.ts";
@@ -302,24 +303,6 @@ function CopyField({ label, value, multiline }: { label: string; value: string; 
 function ShareTab({ project, config, onSaved }: { project: Project; config: AppConfig; onSaved: (p: Project) => void }) {
   const base = config.publicUrl;
   const snippet = `<div data-laurels-wall="${project.slug}"></div>\n<script src="${base}/widget.js" async></script>`;
-  const [form, setForm] = useState<FormSettings>(project.settings.form);
-  const [saved, setSaved] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const set = <K extends keyof FormSettings>(k: K, v: FormSettings[K]) => {
-    setForm((s) => ({ ...s, [k]: v }));
-    setSaved(false);
-  };
-
-  async function save() {
-    try {
-      onSaved(await api<Project>(`/projects/${project.id}`, { method: "PATCH", body: { settings: { form } } }));
-      setSaved(true);
-    } catch (e) {
-      setError((e as Error).message);
-    }
-  }
-
   return (
     <div className="split">
       <section className="card stack">
@@ -346,31 +329,7 @@ function ShareTab({ project, config, onSaved }: { project: Project; config: AppC
       </section>
 
       <div className="stack">
-        <aside className="card settings">
-          <h2>Collection form</h2>
-          <label className="field">
-            <span>Heading</span>
-            <input value={form.heading} maxLength={120} onChange={(e) => set("heading", e.target.value)} />
-          </label>
-          <label className="field">
-            <span>Question</span>
-            <textarea value={form.prompt} maxLength={500} rows={3} onChange={(e) => set("prompt", e.target.value)} />
-          </label>
-          <label className="field">
-            <span>Thank-you message</span>
-            <input value={form.thankYou} maxLength={300} onChange={(e) => set("thankYou", e.target.value)} />
-          </label>
-          <label className="check">
-            <input type="checkbox" checked={form.askRating} onChange={(e) => set("askRating", e.target.checked)} />
-            Ask for a star rating
-          </label>
-          <label className="check">
-            <input type="checkbox" checked={form.askVideo} onChange={(e) => set("askVideo", e.target.checked)} />
-            Ask for a video link
-          </label>
-          {error && <div className="alert">{error}</div>}
-          <button className="btn wide" onClick={save} disabled={saved}>{saved ? "Saved" : "Save form"}</button>
-        </aside>
+        <FormEditor project={project} onSaved={onSaved} />
         <AlertsCard project={project} onSaved={onSaved} />
       </div>
     </div>

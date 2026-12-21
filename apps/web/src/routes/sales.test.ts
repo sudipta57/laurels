@@ -152,7 +152,7 @@ describe("confirmation emails", () => {
     expect(mail.instance).toHaveLength(1);
     const msg = mail.instance[0]!;
     expect(msg.to).toBe("ana@example.test");
-    expect(msg.subject).toBe(`Thank you from ${p.name}`);
+    expect(msg.subject).toBe("Thank you from Acme");
     expect(msg.text).toContain("Hi Ana,");
     expect(msg.text).toContain("You made our day!");
     expect(msg.text).toContain(`/w/${p.slug}`);
