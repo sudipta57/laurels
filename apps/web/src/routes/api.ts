@@ -20,7 +20,7 @@ import { standaloneWallDocument } from "../views/export.ts";
 
 export type ApiEnv = { Variables: { user: User; authVia: "session" | "key" } };
 
-export function apiRoutes(db: Database, auth: Auth, config: Config) {
+export function apiRoutes(db: Database, auth: Auth, config: Config, extra?: Hono<ApiEnv>) {
   const api = new Hono<ApiEnv>();
 
   // Everything here needs a signed-in user: a browser session or a personal API key.
@@ -162,6 +162,7 @@ export function apiRoutes(db: Database, auth: Auth, config: Config) {
       wall: { ...current.wall, ...parsed.data.settings?.wall },
       form: { ...current.form, ...parsed.data.settings?.form },
       alerts: { ...current.alerts, ...parsed.data.settings?.alerts },
+      sales: { ...current.sales, ...parsed.data.settings?.sales },
     });
     const [updated] = await db
       .update(project)
@@ -233,6 +234,7 @@ export function apiRoutes(db: Database, auth: Auth, config: Config) {
   });
 
   api.route("/", importRoutes(db));
+  if (extra) api.route("/", extra);
 
   /* ---------- Static export ---------- */
 

@@ -1,19 +1,21 @@
 import { createNodeDatabase } from "@laurels/db/node";
 import { createApp } from "../app.ts";
 import { loadConfig } from "../config.ts";
+import type { EmailDeps } from "../sales.ts";
 import type { Storage } from "../storage.ts";
 
 export const ORIGIN = "http://localhost:3000";
 
 /** A fresh app with an in-memory database, plus helpers for signed-in requests. */
-export function makeTestApp(env: Record<string, string> = {}, opts: { storage?: Storage } = {}) {
+export function makeTestApp(env: Record<string, string> = {}, opts: { storage?: Storage; email?: EmailDeps } = {}) {
   const db = createNodeDatabase(":memory:");
   const config = loadConfig({ PUBLIC_URL: ORIGIN, BETTER_AUTH_SECRET: "test-secret-test-secret-test-secret-1234", ...env });
   const pending: Promise<unknown>[] = [];
-  const { app } = createApp(db, config, {
+  const { app, runEmailJob } = createApp(db, config, {
     clientIp: () => "127.0.0.1",
     waitUntil: (_c, work) => void pending.push(work),
     storage: opts.storage,
+    email: opts.email,
   });
   /** Waits for background work (alerts, emails) started by earlier requests. */
   const flush = () => Promise.allSettled(pending.splice(0));
@@ -45,7 +47,7 @@ export function makeTestApp(env: Record<string, string> = {}, opts: { storage?: 
     return (await res.json()) as { id: string; slug: string };
   }
 
-  return { app, db, req, signUp, createProject, flush };
+  return { app, db, req, signUp, createProject, flush, runEmailJob };
 }
 
 /** In-memory stand-in for S3: "uploads" are recorded with put(). */

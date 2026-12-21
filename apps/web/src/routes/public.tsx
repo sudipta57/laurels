@@ -1,6 +1,7 @@
 import { Hono, type Context } from "hono";
 import { cors } from "hono/cors";
-import { testimonial, type Database } from "@laurels/db";
+import { scheduledEmail, testimonial, type Database } from "@laurels/db";
+import { and, eq } from "drizzle-orm";
 import { parseVideoUrl, submissionSchema, UPLOAD_LIMITS, uploadKeyPattern, type UploadKind } from "@laurels/shared";
 import { z } from "zod";
 import { sendAlerts } from "../alerts.ts";
@@ -53,7 +54,21 @@ export function publicRoutes(db: Database, config: Config, deps: PublicDeps) {
     const p = await findProjectBySlug(db, c.req.param("slug"));
     if (!p) return c.html(<NotFoundPage />, 404);
     const s = projectSettings(p);
-    return c.html(<CollectPage name={p.name} slug={p.slug} form={s.form} accent={s.wall.accent} uploads={uploadsFor(s.form.askVideo)} />);
+    // Links in sale emails carry an opaque id (?r=…) so we can fill in the buyer's name and email.
+    const values: FormValues = {};
+    const r = c.req.query("r");
+    if (r && /^[0-9a-f-]{36}$/.test(r)) {
+      const sent = await db
+        .select({ toEmail: scheduledEmail.toEmail, toName: scheduledEmail.toName })
+        .from(scheduledEmail)
+        .where(and(eq(scheduledEmail.id, r), eq(scheduledEmail.projectId, p.id)))
+        .get();
+      if (sent) {
+        values.authorEmail = sent.toEmail;
+        if (sent.toName) values.authorName = sent.toName;
+      }
+    }
+    return c.html(<CollectPage name={p.name} slug={p.slug} form={s.form} accent={s.wall.accent} values={values} uploads={uploadsFor(s.form.askVideo)} />);
   });
 
   app.post("/c/:slug", async (c) => {

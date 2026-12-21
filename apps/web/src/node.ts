@@ -22,7 +22,7 @@ const config = loadConfig(process.env);
 const db = createNodeDatabase(process.env.DATABASE_PATH ?? "./data/laurels.db", migrationsDir);
 const trustProxy = process.env.TRUST_PROXY === "1";
 
-const { app } = createApp(db, config, {
+const { app, runEmailJob } = createApp(db, config, {
   storage: config.storage ? createS3Storage(config.storage) : undefined,
   clientIp: (c) => {
     if (trustProxy) {
@@ -57,6 +57,14 @@ if (dashboardDir) {
 } else {
   app.get("/app/*", (c) => c.text("Dashboard not built. In dev, open the Vite server (pnpm dev) instead.", 404));
 }
+
+// Sale emails: check for due ones every 5 minutes.
+const emailJob = () =>
+  runEmailJob()
+    .then((r) => (r.sent || r.failed) && console.log(`[laurels] sale emails: ${r.sent} sent, ${r.skipped} skipped, ${r.failed} failed`))
+    .catch((err: unknown) => console.error("[laurels] email job failed", err));
+setTimeout(emailJob, 10_000);
+setInterval(emailJob, 5 * 60_000);
 
 const port = Number(process.env.PORT ?? 3000);
 serve({ fetch: app.fetch, port }, () => {
