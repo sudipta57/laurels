@@ -127,3 +127,17 @@ input:focus, select:focus, textarea:focus, button:focus-visible { outline: 2px s
 .copy-row { display: flex; gap: 8px; align-items: flex-start; }
 .copy-row textarea { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.8rem; resize: vertical; }
 .row-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* Import */
+.spacer { flex: 1; }
+.notice { background: #dafbe1; border: 1px solid #aceebb; color: var(--ok); padding: 10px 14px; border-radius: 10px; }
+.import-panel { margin-bottom: 16px; display: flex; flex-direction: column; gap: 16px; }
+.import-head { display: flex; justify-content: space-between; align-items: center; }
+.segmented { display: inline-flex; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.segmented button { font: inherit; font-size: 0.9rem; border: 0; background: #fff; padding: 6px 14px; cursor: pointer; }
+.segmented button.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.mapping { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
+.preview-rows { display: flex; flex-direction: column; gap: 8px; }
+.preview-row { border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; background: var(--bg); }
+@media (max-width: 600px) { .two-col { grid-template-columns: 1fr; } }
