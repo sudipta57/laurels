@@ -37,9 +37,10 @@ export function buyerFromEvent(event: unknown): { eventId: string; buyer: Buyer 
   } else {
     return null;
   }
-  if (typeof email !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return null;
+  const clean = typeof email === "string" ? email.trim().toLowerCase() : "";
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean) || clean.length > 200) return null;
   return {
     eventId: e.id,
-    buyer: { email: email.trim().toLowerCase(), name: typeof name === "string" && name.trim() ? name.trim().slice(0, 80) : null },
+    buyer: { email: clean, name: typeof name === "string" && name.trim() ? name.trim().slice(0, 80) : null },
   };
 }
