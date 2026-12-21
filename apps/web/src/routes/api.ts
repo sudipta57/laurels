@@ -9,6 +9,7 @@ import {
   updateProjectSchema,
   updateTestimonialSchema,
 } from "@laurels/shared";
+import { sendAlerts } from "../alerts.ts";
 import type { Auth } from "../auth.ts";
 import type { Config } from "../config.ts";
 import { findOwnedProject, loadWall, projectSettings, toInboxItem, toPublic } from "../data.ts";
@@ -111,6 +112,7 @@ export function apiRoutes(db: Database, auth: Auth, config: Config) {
     const settings = projectSettingsSchema.parse({
       wall: { ...current.wall, ...parsed.data.settings?.wall },
       form: { ...current.form, ...parsed.data.settings?.form },
+      alerts: { ...current.alerts, ...parsed.data.settings?.alerts },
     });
     const [updated] = await db
       .update(project)
@@ -125,6 +127,25 @@ export function apiRoutes(db: Database, auth: Auth, config: Config) {
     if (!p) return c.json({ error: "Not found" }, 404);
     await db.delete(project).where(eq(project.id, p.id)).run();
     return c.body(null, 204);
+  });
+
+  /** Sends a sample alert so owners can check their Slack/Discord setup. */
+  api.post("/projects/:id/alerts/test", async (c) => {
+    const p = await ownedProject(c.req.param("id"), c.get("user").id);
+    if (!p) return c.json({ error: "Not found" }, 404);
+    const s = projectSettings(p);
+    if (!s.alerts.slackWebhookUrl && !s.alerts.discordWebhookUrl) {
+      return c.json({ error: "Add a Slack or Discord webhook URL and save first." }, 400);
+    }
+    const result = await sendAlerts(s.alerts, {
+      projectName: p.name,
+      authorName: "Laurels test",
+      authorRole: "This is a test alert",
+      text: "If you can read this, new testimonials will show up here.",
+      rating: 5,
+      inboxUrl: `${config.publicUrl}/app/p/${p.id}/inbox`,
+    });
+    return c.json(result);
   });
 
   /* ---------- Inbox ---------- */
