@@ -1,9 +1,13 @@
 import { createMcpHandler, McpServer, type AuthInfo } from "@modelcontextprotocol/server";
-import type { Database, User } from "@laurels/db";
+import { requireMcpAuth } from "@better-auth/mcp";
+import { user as userTable, type Database, type User } from "@laurels/db";
+import { eq } from "drizzle-orm";
 import { Hono, type Context } from "hono";
 import { cors } from "hono/cors";
 import { z } from "zod";
 import { userFromBearer } from "./apikeys.ts";
+import { MCP_SCOPE, mcpResource, type Auth } from "./auth.ts";
+import { hasConsent } from "./routes/aiapps.ts";
 import type { Config } from "./config.ts";
 import { INTERNAL_USER, type ApiEnv } from "./routes/api.ts";
 
@@ -278,8 +282,13 @@ interface McpAuthExtra {
   call: Call;
 }
 
-/** Mounts POST /mcp. Sign-in is a personal API key: `Authorization: Bearer lw_…`. */
-export function mcpRoutes(api: Hono<ApiEnv>, db: Database, config: Config) {
+/**
+ * Mounts POST /mcp. Two ways to sign in:
+ * - a personal API key (`Authorization: Bearer lw_…`), for apps where you paste a header;
+ * - an OAuth access token from Laurels' own OAuth server (Better Auth's mcp plugin), which
+ *   the Claude and ChatGPT apps get by sending the person through sign-in and consent.
+ */
+export function mcpRoutes(api: Hono<ApiEnv>, db: Database, config: Config, auth: Auth) {
   const handler = createMcpHandler(({ authInfo }) => {
     const extra = authInfo?.extra as McpAuthExtra | undefined;
     if (!extra) throw new Error("MCP request without a signed-in user");
@@ -298,10 +307,8 @@ export function mcpRoutes(api: Hono<ApiEnv>, db: Database, config: Config) {
     }),
   );
 
-  app.all("/mcp", async (c) => {
-    const header = c.req.header("authorization");
-    const user = await userFromBearer(db, header);
-    if (!user) return unauthorized(header ? "That API key isn't valid. Make a new one in Laurels under Account → API keys." : undefined);
+  /** Serves the request as `user`. */
+  const serve = (c: Context, request: Request, user: User, token: string, clientId: string, scopes: string[]) => {
     const call: Call = async (method, path, body) => {
       const res = await api.request(
         path,
@@ -312,8 +319,32 @@ export function mcpRoutes(api: Hono<ApiEnv>, db: Database, config: Config) {
       const json = await res.json().catch(() => null);
       return { ok: res.ok, status: res.status, body: json };
     };
-    const authInfo: AuthInfo = { token: header!.replace(/^Bearer\s+/i, ""), clientId: "laurels-api-key", scopes: ["laurels"], extra: { user, call } satisfies McpAuthExtra };
-    return handler.fetch(c.req.raw, { authInfo });
+    const authInfo: AuthInfo = { token, clientId, scopes, extra: { user, call } satisfies McpAuthExtra };
+    return handler.fetch(request, { authInfo });
+  };
+
+  app.all("/mcp", async (c) => {
+    const header = c.req.header("authorization");
+    const key = header?.match(/^Bearer\s+(lw_\S+)$/i)?.[1];
+    if (key) {
+      const user = await userFromBearer(db, header);
+      if (!user) return unauthorized("That API key isn't valid. Make a new one in Laurels under Account → API keys.");
+      return serve(c, c.req.raw, user, key, "laurels-api-key", [MCP_SCOPE]);
+    }
+    // Anything else is an OAuth access token (or nothing, which gets the challenge that starts sign-in).
+    return requireMcpAuth(
+      auth,
+      async (request, claims) => {
+        const user = claims.sub ? await db.select().from(userTable).where(eq(userTable.id, claims.sub)).get() : undefined;
+        if (!user) return unauthorized("This account no longer exists.");
+        const clientId = String(claims.azp ?? "");
+        // Disconnecting an app in Laurels takes effect now, not when its token runs out.
+        if (!clientId || !(await hasConsent(db, user.id, clientId))) return unauthorized("This app was disconnected from Laurels. Connect it again to continue.");
+        const scopes = typeof claims.scope === "string" ? claims.scope.split(" ") : [];
+        return serve(c, request, user, header!.replace(/^Bearer\s+/i, ""), clientId, scopes);
+      },
+      { resource: mcpResource(config), requiredScopes: [MCP_SCOPE] },
+    )(c.req.raw);
   });
 
   return app;

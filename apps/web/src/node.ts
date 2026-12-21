@@ -8,6 +8,7 @@ import { createNodeDatabase } from "@laurels/db/node";
 import { createApp } from "./app.ts";
 import { loadConfig } from "./config.ts";
 import { createS3Storage } from "./storage.ts";
+import { fetchClientMetadataResource } from "@better-auth/cimd/node";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const firstExisting = (...paths: string[]) => paths.map((p) => resolve(here, p)).find((p) => existsSync(p));
@@ -34,6 +35,8 @@ const { app, runEmailJob } = createApp(db, config, {
   waitUntil: (_c, work) => {
     work.catch((err: unknown) => console.error("[laurels] background task failed", err));
   },
+  // AI apps' client metadata documents: public addresses only, no redirects (Better Auth's own fetcher).
+  fetchClientMetadata: fetchClientMetadataResource,
 });
 
 app.get("/widget.js", (c) => {

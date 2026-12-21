@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { cors } from "hono/cors";
 import { csrf } from "hono/csrf";
 import { secureHeaders } from "hono/secure-headers";
 import type { Database } from "@laurels/db";
@@ -10,16 +11,22 @@ import { salesApiRoutes, salesPublicRoutes } from "./routes/sales.tsx";
 import { emailDepsFromConfig, processDueEmails, type EmailDeps } from "./sales.ts";
 import { memberApiRoutes } from "./routes/members.ts";
 import { mcpRoutes } from "./mcp.ts";
+import { aiAppRoutes } from "./routes/aiapps.ts";
 import { webhookApiRoutes } from "./routes/webhooks.ts";
 import { createSecretBox } from "./secrets.ts";
 import { createWebhooks } from "./webhooks.ts";
 import type { Testimonial } from "@laurels/db";
 import type { WebhookEvent } from "@laurels/shared";
 import type { Context } from "hono";
+import type { ClientMetadataResourceFetch } from "@better-auth/oauth-provider";
 
 /** Builds the whole app. Runtime-specific bits (database, IP lookup, static files) are passed in. */
-export function createApp(db: Database, config: Config, deps: PublicDeps & { email?: EmailDeps; webhookFetch?: typeof fetch; webhookRetryMs?: number }) {
-  const auth = createAuth(db, config);
+export function createApp(
+  db: Database,
+  config: Config,
+  deps: PublicDeps & { email?: EmailDeps; webhookFetch?: typeof fetch; webhookRetryMs?: number; fetchClientMetadata?: ClientMetadataResourceFetch },
+) {
+  const auth = createAuth(db, config, { fetchClientMetadata: deps.fetchClientMetadata });
   const box = createSecretBox(config.authSecret);
   const email = deps.email ?? emailDepsFromConfig(config);
   const hooks = createWebhooks(db, box, {
@@ -46,10 +53,16 @@ export function createApp(db: Database, config: Config, deps: PublicDeps & { ema
   // Blocks cross-site form posts (the collection form posts to its own origin).
   // Stripe webhooks and one-click unsubscribes come from other sites by design.
   const csrfCheck = csrf({ origin: config.trustedOrigins });
-  app.use("*", (c, next) => (c.req.path.startsWith("/webhooks/") || c.req.path.startsWith("/u/") ? next() : csrfCheck(c, next)));
+  // AI apps call the OAuth endpoints from their own servers (token, registration), with no Origin.
+  // Better Auth guards those itself.
+  const skipCsrf = (path: string) => path.startsWith("/webhooks/") || path.startsWith("/u/") || path.startsWith("/api/auth/oauth2/");
+  app.use("*", (c, next) => (skipCsrf(c.req.path) ? next() : csrfCheck(c, next)));
 
   app.get("/healthz", (c) => c.text("ok"));
   app.on(["GET", "POST"], "/api/auth/*", (c) => auth.handler(c.req.raw));
+  // OAuth discovery for AI apps: which server to sign in with, and how (RFC 9728, RFC 8414).
+  app.use("/.well-known/*", cors({ origin: "*", allowMethods: ["GET", "HEAD", "OPTIONS"] }));
+  app.on(["GET", "HEAD"], "/.well-known/*", (c) => auth.handler(c.req.raw));
   // What the dashboard needs before sign-in.
   app.get("/api/config", (c) =>
     c.json({
@@ -60,10 +73,10 @@ export function createApp(db: Database, config: Config, deps: PublicDeps & { ema
   );
   app.route("/", publicRoutes(db, config, deps, emit));
   app.route("/", salesPublicRoutes(db, box));
-  const api = apiRoutes(db, auth, config, [salesApiRoutes(db, config, box, email), webhookApiRoutes(db, config, box, hooks), memberApiRoutes(db, config)], emit);
+  const api = apiRoutes(db, auth, config, [salesApiRoutes(db, config, box, email), webhookApiRoutes(db, config, box, hooks), memberApiRoutes(db, config), aiAppRoutes(db)], emit);
   app.route("/api", api);
   // Your own AI app (Claude, ChatGPT, Cursor…) reads and manages testimonials through the same API.
-  app.route("/", mcpRoutes(api, db, config));
+  app.route("/", mcpRoutes(api, db, config, auth));
 
   /** Sends due sale emails. Node runs it on a timer; Workers from a cron trigger. */
   const runEmailJob = (now?: Date) => processDueEmails(db, config, box, email, now);

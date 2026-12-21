@@ -1,9 +1,47 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { account, session, user, verification, type Database } from "@laurels/db";
+import { jwt } from "better-auth/plugins";
+import { cimd } from "@better-auth/cimd";
+import { mcp } from "@better-auth/mcp";
+import type { ClientMetadataResourceFetch } from "@better-auth/oauth-provider";
+import {
+  account,
+  jwks,
+  oauthAccessToken,
+  oauthClient,
+  oauthClientAssertion,
+  oauthClientResource,
+  oauthConsent,
+  oauthRefreshToken,
+  oauthResource,
+  session,
+  user,
+  verification,
+  type Database,
+} from "@laurels/db";
 import type { Config } from "./config.ts";
 
-export function createAuth(db: Database, config: Config) {
+/** The scope AI apps ask for to use the MCP server: everything the person can do in their projects. */
+export const MCP_SCOPE = "laurels";
+/** Where AI apps send people to approve access. The dashboard serves it. */
+export const CONSENT_PAGE = "/app/oauth/consent";
+
+/** The MCP server's address, which OAuth tokens for it are bound to. */
+export const mcpResource = (config: Pick<Config, "publicUrl">) => `${config.publicUrl}/mcp`;
+
+/**
+ * Fetches an AI app's client metadata document (CIMD) without following redirects.
+ * Fine on Workers, which can't reach private networks; Node passes Better Auth's own
+ * version instead, which also refuses private addresses.
+ */
+export const fetchClientMetadataPlain: ClientMetadataResourceFetch = (input, init) => {
+  const url = new URL(input instanceof Request ? input.url : String(input));
+  if (url.protocol !== "https:") throw new Error("Client metadata must be served over https");
+  return fetch(url, { ...init, redirect: "manual" });
+};
+
+export function createAuth(db: Database, config: Config, opts: { fetchClientMetadata?: ClientMetadataResourceFetch } = {}) {
+  const scopes = ["openid", "profile", "offline_access", MCP_SCOPE];
   return betterAuth({
     baseURL: config.publicUrl,
     basePath: "/api/auth",
@@ -11,13 +49,46 @@ export function createAuth(db: Database, config: Config) {
     trustedOrigins: config.trustedOrigins,
     database: drizzleAdapter(db, {
       provider: "sqlite",
-      schema: { user, session, account, verification },
+      schema: {
+        user,
+        session,
+        account,
+        verification,
+        jwks,
+        oauthClient,
+        oauthResource,
+        oauthClientResource,
+        oauthRefreshToken,
+        oauthAccessToken,
+        oauthConsent,
+        oauthClientAssertion,
+      },
     }),
+    // Session JWTs would share the access tokens' signing key: nobody needs them, so they're off.
+    disabledPaths: ["/token"],
     emailAndPassword: { enabled: true, autoSignIn: true, minPasswordLength: 8 },
     socialProviders: {
       ...(config.github ? { github: config.github } : {}),
       ...(config.google ? { google: config.google } : {}),
     },
+    plugins: [
+      jwt({ disableSettingJwtHeader: true }),
+      // Makes Laurels the OAuth server AI apps (Claude, ChatGPT…) sign in through for the MCP server.
+      mcp({
+        loginPage: "/app/",
+        consentPage: CONSENT_PAGE,
+        resource: mcpResource(config),
+        scopes,
+        // No grace period for reusing a rotated refresh token.
+        refreshTokenReuseInterval: 0,
+        // Older AI apps register themselves (RFC 7591); newer ones use a metadata URL as their id (CIMD, below).
+        allowDynamicClientRegistration: true,
+        allowUnauthenticatedClientRegistration: true,
+        clientRegistrationDefaultApplicationType: "infer",
+        clientRegistrationDefaultScopes: scopes,
+      }),
+      cimd({ fetchClientMetadataResource: opts.fetchClientMetadata ?? fetchClientMetadataPlain, metadataProfile: "mcp-2026-07-28" }),
+    ],
   });
 }
 
