@@ -16,6 +16,8 @@ export interface Config {
     | { provider: "log"; from: string };
   /** Sale emails per user per month through the server's sender. 0 = no limit. */
   emailMonthlyCap: number;
+  /** Let webhooks post to private addresses and plain http (local testing only). */
+  webhooksAllowPrivate: boolean;
 }
 
 type Env = Record<string, string | undefined>;
@@ -35,6 +37,7 @@ export function loadConfig(env: Env): Config {
     publicUrl,
     authSecret: authSecret && authSecret !== "change-me" ? authSecret : "dev-only-insecure-secret-change-me-please",
     badge: (env.LAURELS_BADGE ?? "on") !== "off",
+    webhooksAllowPrivate: env.WEBHOOKS_ALLOW_PRIVATE === "1",
     trustedOrigins: [
       publicUrl,
       // The dashboard's Vite dev server.

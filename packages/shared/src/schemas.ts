@@ -277,6 +277,35 @@ export const updateProjectSchema = z.object({
     .optional(),
 });
 
+/* ---------- Webhooks ---------- */
+
+/** What webhooks can get: a new response (testimonial or private feedback), or a testimonial approved. */
+export const WEBHOOK_EVENTS = ["testimonial.created", "testimonial.approved"] as const;
+export type WebhookEvent = (typeof WEBHOOK_EVENTS)[number];
+
+const webhookUrl = z
+  .string()
+  .trim()
+  .max(500)
+  .refine((v) => {
+    try {
+      const u = new URL(v);
+      return u.protocol === "https:" || u.protocol === "http:";
+    } catch {
+      return false;
+    }
+  }, "Enter the full address, starting with https://");
+
+export const webhookInputSchema = z.object({
+  url: webhookUrl,
+  events: z.array(z.enum(WEBHOOK_EVENTS)).min(1, "Pick at least one event").default([...WEBHOOK_EVENTS]),
+});
+export const webhookPatchSchema = z.object({
+  url: webhookUrl.optional(),
+  events: z.array(z.enum(WEBHOOK_EVENTS)).min(1, "Pick at least one event").optional(),
+  enabled: z.boolean().optional(),
+});
+
 /** Secrets are set separately and never sent back to the browser. Empty string removes. */
 export const salesSecretsSchema = z.object({
   stripeWebhookSecret: z

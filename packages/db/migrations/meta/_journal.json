@@ -57,6 +57,13 @@
       "when": 1797875677439,
       "tag": "0007_neat_carlie_cooper",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1797876499250,
+      "tag": "0008_magenta_psynapse",
+      "breakpoints": true
     }
   ]
 }

@@ -237,5 +237,28 @@ export const dailyCount = sqliteTable(
   (t) => [primaryKey({ columns: [t.projectId, t.day, t.kind, t.target] })],
 );
 
+/** Webhooks: Laurels posts signed events to these URLs (Zapier, Make, your own code). */
+export const webhook = sqliteTable(
+  "webhook",
+  {
+    id: text("id").primaryKey(),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => project.id, { onDelete: "cascade" }),
+    url: text("url").notNull(),
+    /** JSON: the events it gets, e.g. ["testimonial.created"]. */
+    events: text("events", { mode: "json" }).$type<string[]>().notNull(),
+    /** The signing secret, encrypted. Shown once, when the webhook is made. */
+    secret: text("secret").notNull(),
+    enabled: integer("enabled", { mode: "boolean" }).notNull().default(true),
+    /** How the last delivery went: an HTTP status, "timeout" or "network error". */
+    lastStatus: text("last_status"),
+    lastAt: integer("last_at", { mode: "timestamp_ms" }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("webhook_project_idx").on(t.projectId)],
+);
+export type Webhook = typeof webhook.$inferSelect;
+
 export type Testimonial = typeof testimonial.$inferSelect;
 export type NewTestimonial = typeof testimonial.$inferInsert;
