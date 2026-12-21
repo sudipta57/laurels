@@ -131,6 +131,19 @@ describe("templates", () => {
     expect(render("hero", [{ ...base, text }])).toMatch(/“Lots of setup[^”]*…”/);
   });
 
+  it("pull quotes: the highlighted phrase or a short start, with who said it", () => {
+    const html = render("quotes", [{ ...base, text: "Long intro. Best tool we bought this year.", highlights: ["Best tool we bought this year"] }, { ...base, id: "2", authorName: "Kim", text: "x ".repeat(200) }]);
+    expect(html).toContain('<blockquote class="lw-pq-text">“Best tool we bought this year”</blockquote>');
+    expect(html).toMatch(/<blockquote class="lw-pq-text">“(x ){20,}x…”<\/blockquote>/);
+    expect(html).toContain('<span class="lw-name">Kim</span>');
+  });
+
+  it("list: the same cards, stacked", () => {
+    const html = render("list", many(3));
+    expect(html.match(/class="lw-card"/g)).toHaveLength(3);
+    expect(WALL_CSS).toContain('.lw-wall[data-layout="list"] .lw-items{display:flex;flex-direction:column');
+  });
+
   it("stops every animation for people who prefer less motion", () => {
     expect(WALL_CSS).toMatch(/@media \(prefers-reduced-motion:reduce\)\{[^@]*\.lw-track\{animation:none\}/);
   });

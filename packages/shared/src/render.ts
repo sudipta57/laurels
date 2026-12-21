@@ -165,6 +165,17 @@ const hero: LayoutRenderer = (items, s) => {
 </figure>`;
 };
 
+/** Short, punchy quotes in a grid: each shows its highlighted phrase, or the start of the text. */
+const quotes: LayoutRenderer = (items, s) =>
+  `<div class="lw-pqs">${items
+    .map(
+      (t) => `<figure class="lw-pq">
+<blockquote class="lw-pq-text">“${escapeHtml(shortQuote(t, 160, s.showHighlights))}”</blockquote>
+${renderAuthor(t)}
+</figure>`,
+    )
+    .join("\n")}</div>`;
+
 export interface RenderWallOptions {
   badge: boolean;
   /** Shown when there is nothing to display. */
@@ -184,6 +195,7 @@ const LAYOUTS: Partial<Record<WallLayout, LayoutRenderer>> = {
   single: (items, s, ctx) => cards(items.slice(0, 1), s, ctx),
   marquee,
   hero,
+  quotes,
 };
 
 /**
@@ -222,7 +234,7 @@ const BASE_CSS = `
 .lw-wall *,.lw-wall *::before,.lw-wall *::after{box-sizing:inherit}
 .lw-wall[data-theme="dark"]{--lw-card:#18223D;--lw-soft:#1D2B4F;--lw-text:#F3EEE8;--lw-body:#D5DCEA;--lw-muted:#B9C4DA;--lw-border:#2A3A60;--lw-chip:#3A4B75;
   --lw-star:#FF8A6E;--lw-star-off:#33436A;--lw-hl-bg:rgba(255,138,110,.34);--lw-ring:#121C36}
-.lw-card{background:var(--lw-card);border:1px solid var(--lw-border);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.lw-card{margin:0;background:var(--lw-card);border:1px solid var(--lw-border);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:12px}
 .lw-card-top{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:20px}
 .lw-stars{color:var(--lw-star);letter-spacing:2px;font-size:15px;line-height:1}
 .lw-stars-off{color:var(--lw-star-off)}
@@ -258,6 +270,7 @@ const CARD_LAYOUTS_CSS = `
 .lw-wall[data-layout="grid"] .lw-card{break-inside:avoid;margin:0 0 16px}
 .lw-wall[data-layout="carousel"] .lw-items{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 14px;scrollbar-width:thin}
 .lw-wall[data-layout="carousel"] .lw-card{flex:0 0 min(320px,85%);scroll-snap-align:start}
+.lw-wall[data-layout="list"] .lw-items{display:flex;flex-direction:column;gap:12px;max-width:680px}
 .lw-wall[data-layout="single"] .lw-items{max-width:720px;margin:0 auto}
 .lw-wall[data-layout="single"] .lw-card{padding:32px;gap:18px}
 .lw-wall[data-layout="single"] .lw-text{font-family:${QUOTE_FONT};font-style:italic;font-size:1.6rem;line-height:1.3}
@@ -296,7 +309,13 @@ const HERO_CSS = `
 .lw-hero-by b{color:var(--lw-text)}
 `;
 
-export const WALL_CSS = BASE_CSS + CARD_LAYOUTS_CSS + MARQUEE_CSS + HERO_CSS;
+const QUOTES_CSS = `
+.lw-pqs{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:32px 28px}
+.lw-pq{margin:0;padding-top:16px;border-top:2px solid var(--lw-star);display:flex;flex-direction:column;justify-content:space-between;gap:16px}
+.lw-pq-text{margin:0;font-family:${QUOTE_FONT};font-style:italic;font-size:1.55rem;line-height:1.2;overflow-wrap:anywhere}
+`;
+
+export const WALL_CSS = BASE_CSS + CARD_LAYOUTS_CSS + MARQUEE_CSS + HERO_CSS + QUOTES_CSS;
 
 export interface RatingSummary {
   /** Testimonials on the wall. */
