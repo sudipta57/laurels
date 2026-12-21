@@ -10,8 +10,12 @@ describe("brand assets", () => {
   });
 });
 
-export const brandColours = [BRAND.ivory, BRAND.navy, BRAND.coral, BRAND.ink];
-export const readDashboardCss = () => readFileSync(new URL("../../dashboard/src/styles.css", import.meta.url), "utf8");
+describe("dashboard styles", () => {
+  it("use the same brand colours as the shared tokens", () => {
+    const css = readFileSync(new URL("../../dashboard/src/styles.css", import.meta.url), "utf8").toUpperCase();
+    for (const c of [BRAND.ivory, BRAND.navy, BRAND.navyDark, BRAND.coral, BRAND.star, BRAND.ink, BRAND.muted]) expect(css).toContain(c.toUpperCase());
+  });
+});
 
 describe("landing page", () => {
   it("renders the hero, the labelled example wall and the comparison", async () => {
