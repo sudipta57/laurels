@@ -39,7 +39,7 @@ export function FormEditor({ project, formId, onSaved, onDeleted }: { project: P
     setForm((s) => ({ ...s, [k]: v }));
     setSaved(false);
   };
-  const patch = <K extends "welcome" | "privateFeedback" | "fields">(k: K, v: Partial<FormSettings[K]>) => set(k, { ...form[k], ...v });
+  const patch = <K extends "welcome" | "privateFeedback" | "fields" | "reward">(k: K, v: Partial<FormSettings[K]>) => set(k, { ...form[k], ...v });
   const setQuestion = (i: number, v: Partial<FormQuestion>) => set("questions", form.questions.map((q, n) => (n === i ? { ...q, ...v } : q)));
 
   async function save() {
@@ -228,6 +228,44 @@ export function FormEditor({ project, formId, onSaved, onDeleted }: { project: P
           />
         </label>
         <Toggle checked={form.paused} onChange={(v) => set("paused", v)}>Pause the form (stop taking new testimonials)</Toggle>
+      </Section>
+
+      <Section title="Thank-you reward" hint={form.reward.enabled ? "On" : "Off"}>
+        <Toggle checked={form.reward.enabled} onChange={(v) => patch("reward", { enabled: v })}>
+          Give everyone who answers a thank-you, like a coupon
+        </Toggle>
+        {form.reward.enabled && (
+          <>
+            <label className="field">
+              <span>What they get</span>
+              <input value={form.reward.message} maxLength={200} onChange={(e) => patch("reward", { message: e.target.value })} />
+            </label>
+            <label className="field">
+              <span>Code <span className="muted">(optional)</span></span>
+              <input value={form.reward.code} maxLength={60} placeholder="THANKS20" onChange={(e) => patch("reward", { code: e.target.value })} />
+            </label>
+            <fieldset className="field plain">
+              <legend>How they get it</legend>
+              {(
+                [
+                  ["page", "On the thank-you page"],
+                  ["email", "By email (only people who leave their address)"],
+                  ["both", "Both"],
+                ] as const
+              ).map(([value, text]) => (
+                <label key={value} className="check">
+                  <input type="radio" name="reward-delivery" checked={form.reward.delivery === value} onChange={() => patch("reward", { delivery: value })} />
+                  <span>{text}</span>
+                </label>
+              ))}
+            </fieldset>
+            <p className="muted small">
+              The form says so up front, and everyone gets it, private feedback included: rewarding only good reviews isn't allowed. Testimonials
+              given for it say “Got a thank-you reward” wherever they're shown, as Google and consumer law require. Emails use your email
+              allowance.
+            </p>
+          </>
+        )}
       </Section>
 
       {error && <div className="alert">{error}</div>}

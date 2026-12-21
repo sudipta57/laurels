@@ -68,7 +68,7 @@ function InboxTab({ project }: { project: Project }) {
   }, [project.id]);
   useEffect(load, [load]);
 
-  async function update(item: InboxItem, patch: Partial<Pick<InboxItem, "status" | "favourite" | "tags" | "highlights">>) {
+  async function update(item: InboxItem, patch: Partial<Pick<InboxItem, "status" | "favourite" | "tags" | "highlights" | "rewarded">>) {
     setItems((prev) => prev?.map((t) => (t.id === item.id ? { ...t, ...patch } : t)) ?? null);
     try {
       await api(`/testimonials/${item.id}`, { method: "PATCH", body: patch });
@@ -148,7 +148,7 @@ function InboxCard({
 }: {
   item: InboxItem;
   project: Project;
-  onUpdate: (p: Partial<Pick<InboxItem, "status" | "favourite" | "tags" | "highlights">>) => void;
+  onUpdate: (p: Partial<Pick<InboxItem, "status" | "favourite" | "tags" | "highlights" | "rewarded">>) => void;
   onDelete: () => void;
 }) {
   const [tags, setTags] = useState(item.tags.join(", "));
@@ -226,9 +226,10 @@ function InboxCard({
           ))}
         </dl>
       )}
-      {(item.anonymous || item.authorWebsite || item.authorX || item.authorLinkedin) && (
+      {(item.anonymous || item.rewarded || item.authorWebsite || item.authorX || item.authorLinkedin) && (
         <div className="inbox-links small">
           {item.anonymous && <span className="muted">Shown on the wall without their name or photo</span>}
+          {item.rewarded && <span className="muted">Got a thank-you reward: walls say so</span>}
           {item.authorWebsite && <a href={item.authorWebsite} target="_blank" rel="noreferrer nofollow">{item.authorWebsite.replace(/^https?:\/\//, "")} ↗</a>}
           {item.authorX && <a href={`https://x.com/${item.authorX}`} target="_blank" rel="noreferrer nofollow">@{item.authorX} on X ↗</a>}
           {item.authorLinkedin && <a href={item.authorLinkedin} target="_blank" rel="noreferrer nofollow">LinkedIn ↗</a>}
@@ -251,6 +252,16 @@ function InboxCard({
         >
           {item.favourite ? "★ Favourite" : "☆ Favourite"}
         </button>}
+        {item.kind !== "feedback" && item.source !== "form" && (
+          <button
+            className={`btn ghost small ${item.rewarded ? "fav" : ""}`}
+            aria-pressed={item.rewarded}
+            title="Did they get something for it, like a coupon or a free month? Walls then say so."
+            onClick={() => onUpdate({ rewarded: !item.rewarded })}
+          >
+            {item.rewarded ? "✓ Got a reward" : "Got a reward?"}
+          </button>
+        )}
         {item.kind !== "feedback" && (
           <button
             className="btn ghost small"
