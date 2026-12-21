@@ -157,3 +157,20 @@ ${opts.isPrivate ? "" : `<p style="margin:24px 0"><a href="${escapeHtml(opts.wal
 </body></html>`;
   return { subject, html, text };
 }
+
+/** An invitation to help with a project. No unsubscribe link: it's a one-off sent at a person's request. */
+export function inviteEmail(opts: { projectName: string; inviter: string | null; role: string; link: string }) {
+  const who = opts.inviter ? `${opts.inviter} invited you` : "You're invited";
+  const can = { admin: "manage everything, including the team", editor: "approve testimonials and change walls and forms", viewer: "read testimonials and numbers" }[opts.role] ?? "help";
+  const subject = `${who} to ${opts.projectName} on Laurels`;
+  const line = `${who} to help with ${opts.projectName} on Laurels as ${opts.role === "admin" ? "an admin" : `a ${opts.role}`}: you can ${can}.`;
+  const text = [line, "", `Accept: ${opts.link}`, "", "Sign in or create an account with this email address to accept. If you weren't expecting this, ignore it."].join("\n");
+  const html = `<!doctype html><html><body style="margin:0;padding:24px;background:#F3EEE8;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#101614;line-height:1.5">
+<div style="max-width:520px;margin:0 auto;background:#fff;border:1px solid #E2DBD2;border-radius:20px;padding:28px">
+<p style="margin:0 0 16px">${escapeHtml(line)}</p>
+<p style="margin:24px 0"><a href="${escapeHtml(opts.link)}" style="display:inline-block;background:#1D2B4F;color:#fff;text-decoration:none;font-weight:600;padding:14px 24px;border-radius:999px">Accept the invitation</a></p>
+<p style="margin:0;color:#545B58;font-size:14px">Sign in or create an account with this email address to accept. If you weren't expecting this, ignore it.</p>
+</div>
+</body></html>`;
+  return { subject, html, text };
+}

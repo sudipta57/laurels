@@ -1,9 +1,9 @@
 import { and, count, eq, gte, lte, sql } from "drizzle-orm";
-import { emailOptout, project, scheduledEmail, testimonial, type Database, type Project } from "@laurels/db";
+import { emailOptout, project, projectMember, scheduledEmail, testimonial, user, type Database, type Project } from "@laurels/db";
 import type { FormSettings } from "@laurels/shared";
 import type { Config } from "./config.ts";
 import { projectSettings } from "./data.ts";
-import { confirmationEmail, formatFrom, logSender, resendSender, sesSender, testimonialRequestEmail, type EmailSender } from "./email.ts";
+import { confirmationEmail, formatFrom, inviteEmail, logSender, resendSender, sesSender, testimonialRequestEmail, type EmailSender } from "./email.ts";
 import type { SecretBox } from "./secrets.ts";
 import type { Buyer } from "./stripe.ts";
 
@@ -129,6 +129,25 @@ export async function processDueEmails(
     const settings = projectSettings(p);
     const s = settings.sales;
     const isThanks = e.kind === "thanks";
+    const isInvite = e.kind === "invite";
+
+    // An invitation to join the project's team: only while it's still open.
+    let invite: { role: string; link: string; inviter: string | null } | null = null;
+    if (isInvite) {
+      const m = e.sourceEventId
+        ? await db
+            .select({ role: projectMember.role, token: projectMember.inviteToken, inviter: user.name })
+            .from(projectMember)
+            .leftJoin(user, eq(user.id, projectMember.invitedBy))
+            .where(and(eq(projectMember.id, e.sourceEventId), eq(projectMember.projectId, p.id)))
+            .get()
+        : undefined;
+      if (!m?.token) {
+        await mark("skipped", "The invitation was accepted or taken back");
+        continue;
+      }
+      invite = { role: m.role, link: `${config.publicUrl}/app/invite/${m.token}`, inviter: m.inviter ?? null };
+    }
 
     // A thank-you belongs to one response: use the form it came from, and its reward.
     let thanks: { form: FormSettings; isPrivate: boolean; reward: { message: string; code: string } | null } | null = null;
@@ -148,7 +167,7 @@ export async function processDueEmails(
         continue;
       }
       thanks = { form, isPrivate, reward: rewardByEmail ? { message: form.reward.message, code: form.reward.code } : null };
-    } else if (!s.enabled) {
+    } else if (!isInvite && !s.enabled) {
       await mark("skipped", "Sale emails are turned off");
       continue;
     }
@@ -160,7 +179,7 @@ export async function processDueEmails(
       await mark("skipped", "Unsubscribed");
       continue;
     }
-    if (!isThanks && (await hasTestimonialFrom(db, p.id, e.toEmail))) {
+    if (!isThanks && !isInvite && (await hasTestimonialFrom(db, p.id, e.toEmail))) {
       await mark("skipped", "Already left a testimonial");
       continue;
     }
@@ -187,7 +206,9 @@ export async function processDueEmails(
       continue;
     }
 
-    const email = thanks
+    const email = invite
+      ? inviteEmail({ projectName: p.name, inviter: invite.inviter, role: invite.role, link: invite.link })
+      : thanks
       ? confirmationEmail({
           projectName: p.name,
           firstName: e.toName?.split(/\s+/)[0] ?? null,

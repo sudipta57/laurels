@@ -8,6 +8,7 @@ import { apiRoutes } from "./routes/api.ts";
 import { publicRoutes, type PublicDeps } from "./routes/public.tsx";
 import { salesApiRoutes, salesPublicRoutes } from "./routes/sales.tsx";
 import { emailDepsFromConfig, processDueEmails, type EmailDeps } from "./sales.ts";
+import { memberApiRoutes } from "./routes/members.ts";
 import { webhookApiRoutes } from "./routes/webhooks.ts";
 import { createSecretBox } from "./secrets.ts";
 import { createWebhooks } from "./webhooks.ts";
@@ -58,7 +59,7 @@ export function createApp(db: Database, config: Config, deps: PublicDeps & { ema
   );
   app.route("/", publicRoutes(db, config, deps, emit));
   app.route("/", salesPublicRoutes(db, box));
-  app.route("/api", apiRoutes(db, auth, config, [salesApiRoutes(db, config, box, email), webhookApiRoutes(db, config, box, hooks)], emit));
+  app.route("/api", apiRoutes(db, auth, config, [salesApiRoutes(db, config, box, email), webhookApiRoutes(db, config, box, hooks), memberApiRoutes(db, config)], emit));
 
   /** Sends due sale emails. Node runs it on a timer; Workers from a cron trigger. */
   const runEmailJob = (now?: Date) => processDueEmails(db, config, box, email, now);
