@@ -1,6 +1,10 @@
 import { DEFAULT_ACCENT } from "./brand.ts";
 import { escapeHtml, REWARD_LABEL, sortForWall } from "./render.ts";
 import type { PublicTestimonial } from "./schemas.ts";
+import { iconShapes } from "./icons.ts";
+
+/** The Lucide star, 15px across once scaled. */
+const STAR = iconShapes("star");
 
 /** Wraps text to lines of about `width` characters, at most `maxLines` (last one gets "…"). */
 export function wrapText(text: string, width: number, maxLines: number): string[] {
@@ -47,7 +51,10 @@ export function renderReadmeSvg(items: PublicTestimonial[], opts: { count: numbe
     const parts = [`<rect x="${PAD}" y="${top}" width="${W - PAD * 2}" height="${h}" rx="12" class="card"/>`];
     if (t.rating) {
       ty += 4;
-      parts.push(`<text x="${PAD + 20}" y="${ty + 10}" class="stars">${"★".repeat(t.rating)}<tspan class="off">${"★".repeat(5 - t.rating)}</tspan></text>`);
+      for (let i = 0; i < 5; i++) {
+        const cls = i < t.rating ? "stars" : "stars off";
+        parts.push(`<g class="${cls}" transform="translate(${PAD + 20 + i * 17} ${ty - 2}) scale(0.625)">${STAR}</g>`);
+      }
       ty += 22;
     }
     for (const l of lines) {
@@ -71,7 +78,7 @@ text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-
 .card{fill:#ffffff;stroke:#e6e3dc}
 .text{font-size:15px;fill:#1f2328}
 .who{font-size:13px;fill:#656d76;font-weight:600}
-.stars{font-size:15px;fill:${accent};letter-spacing:2px}
+.stars{fill:${accent}}
 .off{fill:#e6e3dc}
 .badge{font-size:11px;fill:#8b949e}
 @media (prefers-color-scheme:dark){.card{fill:#161b22;stroke:#30363d}.text{fill:#e6edf3}.who{fill:#8b949e}.off{fill:#30363d}}

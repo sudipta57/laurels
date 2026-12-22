@@ -1,10 +1,14 @@
 import { DEFAULT_ACCENT, readableOn } from "./brand.ts";
+import { iconCssUrl, iconSvg } from "./icons.ts";
 import type { PublicTestimonial, WallLayout, WallSettings } from "./schemas.ts";
 import { SOURCE_ICONS, sourceFor } from "./source-icons.ts";
 import { isSafeMediaUrl, isVideoFileUrl } from "./uploads.ts";
 import { parseVideoUrl, videoEmbedUrl } from "./video.ts";
 
 export const LAURELS_HOME = "https://laurels.dev";
+
+/** The Lucide star, drawn in the star colour through a CSS mask. */
+const STAR_MASK = iconCssUrl("star", { filled: true, strokeWidth: 1.5 });
 
 /** Shown with every testimonial given for a reward (Google and the FTC require it), and a shorter form for small spaces. */
 export const REWARD_LABEL = "Got a thank-you reward";
@@ -47,9 +51,14 @@ export function sortForWall(items: PublicTestimonial[]): PublicTestimonial[] {
   });
 }
 
+/** Five stars, the first `on` of them filled in. Each star is a span the stylesheet draws, so a wall stays small. */
+function starRow(on = 5): string {
+  return Array.from({ length: 5 }, (_, i) => `<span class="lw-star${i < on ? "" : " lw-star-off"}"></span>`).join("");
+}
+
 function renderStars(rating: number): string {
   const r = Math.max(0, Math.min(5, Math.round(rating)));
-  return `<div class="lw-stars" role="img" aria-label="${r} out of 5 stars">${"★".repeat(r)}<span class="lw-stars-off">${"★".repeat(5 - r)}</span></div>`;
+  return `<div class="lw-stars" role="img" aria-label="${r} out of 5 stars">${starRow(r)}</div>`;
 }
 
 /** One of four tints for initials, always the same for the same name. */
@@ -202,7 +211,7 @@ ${rewardLine(t)}
 /** Stars filled to the exact average, for example 4.6. */
 function starMeter(average: number): string {
   const pct = Math.round((Math.max(0, Math.min(5, average)) / 5) * 1000) / 10;
-  return `<span class="lw-meter" role="img" aria-label="${average.toFixed(1)} out of 5 stars"><span aria-hidden="true">★★★★★</span><span class="lw-meter-on" style="width:${pct}%" aria-hidden="true">★★★★★</span></span>`;
+  return `<span class="lw-meter" role="img" aria-label="${average.toFixed(1)} out of 5 stars"><span class="lw-meter-off" aria-hidden="true">${starRow(0)}</span><span class="lw-meter-on" style="width:${pct}%" aria-hidden="true">${starRow()}</span></span>`;
 }
 
 function captionText(s: WallSettings, fallback: string, count: number): string {
@@ -217,7 +226,7 @@ function linkOrBox(cls: string, inner: string, ctx: LayoutContext): string {
     : `<div class="${cls}">${inner}</div>`;
 }
 
-/** "4.9 ★★★★★ from 120 testimonials". */
+/** "4.9", five stars, "from 120 testimonials". */
 const badge: LayoutRenderer = (items, s, ctx) => {
   const { count, average } = ratingSummary(items);
   const many = count === 1 ? "testimonial" : "testimonials";
@@ -284,7 +293,7 @@ function toastKeyframes(n: number): string {
 const toast: LayoutRenderer = (items, s, ctx) => {
   const list = items.slice(0, 10);
   const n = list.length;
-  const close = ctx.opts.float ? `<button type="button" class="lw-toast-close" data-lw-close aria-label="Close testimonials">×</button>` : "";
+  const close = ctx.opts.float ? `<button type="button" class="lw-toast-close" data-lw-close aria-label="Close testimonials">${iconSvg("close", { size: "18px" })}</button>` : "";
   const toasts = list
     .map(
       (t, i) => `<figure class="lw-toast" style="--lw-i:${i}">
@@ -375,8 +384,10 @@ const BASE_CSS = `
   --lw-star:#FF8A6E;--lw-star-off:#33436A;--lw-hl-bg:rgba(255,138,110,.34);--lw-ring:#121C36}
 .lw-card{margin:0;background:var(--lw-card);border:1px solid var(--lw-border);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:12px}
 .lw-card-top{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:20px}
-.lw-stars{color:var(--lw-star);letter-spacing:2px;font-size:15px;line-height:1}
-.lw-stars-off{color:var(--lw-star-off)}
+.lw-stars{display:flex;gap:2px;color:var(--lw-star);font-size:15px;line-height:1}
+.lw-star{display:inline-block;flex:none;width:1em;height:1em;background:currentColor;-webkit-mask:${STAR_MASK} center/contain no-repeat;mask:${STAR_MASK} center/contain no-repeat}
+.lw-star-off{color:var(--lw-star-off)}
+@media (forced-colors:active){.lw-star{forced-color-adjust:none;background:CanvasText}.lw-star-off{background:GrayText}}
 .lw-text{margin:0;white-space:pre-line;overflow-wrap:anywhere;font-size:.9375rem;line-height:1.55}
 .lw-video{position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000}
 .lw-video iframe,.lw-video video{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:contain;background:#000}
@@ -459,7 +470,8 @@ const QUOTES_CSS = `
 `;
 
 const SUMMARY_CSS = `
-.lw-meter{position:relative;display:inline-block;color:var(--lw-star-off);letter-spacing:2px;line-height:1;white-space:nowrap;font-size:15px}
+.lw-meter{position:relative;display:inline-block;width:max-content;max-width:100%;line-height:1;font-size:15px;vertical-align:middle}
+.lw-meter-off,.lw-meter-on{display:flex;gap:2px}
 .lw-meter-on{position:absolute;left:0;top:0;bottom:0;overflow:hidden;color:var(--lw-star)}
 a.lw-rating,a.lw-strip{text-decoration:none;color:inherit}
 .lw-rating{display:inline-flex;align-items:center;gap:14px;padding:14px 18px;border-radius:16px;background:var(--lw-soft);color:var(--lw-text)}
@@ -489,7 +501,7 @@ const TOAST_CSS = `
 .lw-toast .lw-avatar{width:40px;height:40px}
 .lw-toast-body{min-width:0;font-size:.875rem;line-height:1.45}
 .lw-toast-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.lw-toast .lw-stars{font-size:13px;letter-spacing:1px}
+.lw-toast .lw-stars{font-size:13px;gap:1px}
 .lw-toast-text{margin:2px 0 0;overflow-wrap:anywhere}
 .lw-wall[data-float]{position:fixed;left:20px;bottom:20px;z-index:2147483000;width:min(380px,calc(100% - 40px))}
 .lw-wall[data-float] .lw-toasts{display:grid}
@@ -499,7 +511,7 @@ const TOAST_CSS = `
 @keyframes lw-toast-in{from{opacity:0;transform:translateY(12px)}}
 .lw-wall[data-float] .lw-badge{margin-top:8px;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.9);color:#545B58}
 .lw-toast-close{position:absolute;top:8px;right:8px;width:28px;height:28px;border:0;border-radius:50%;background:transparent;
-  color:#545B58;font:inherit;font-size:18px;line-height:1;cursor:pointer}
+  color:#545B58;padding:0;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
 .lw-toast-close:hover,.lw-toast-close:focus-visible{background:rgba(127,127,127,.15);color:#101614}
 .lw-wall[data-theme="dark"] .lw-toast-close{color:#B9C4DA}
 @media (prefers-reduced-motion:reduce){

@@ -16,3 +16,4 @@ export * from "./ask.ts";
 export * from "./builders.ts";
 export * from "./connections.ts";
 export * from "./setup.ts";
+export * from "./icons.ts";

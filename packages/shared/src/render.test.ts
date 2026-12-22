@@ -70,6 +70,15 @@ describe("renderWall", () => {
     expect(none).toContain('<span class="lw-initials">P</span></span>');
   });
 
+  it("draws star ratings with the star icon, faint for the stars not given", () => {
+    const html = renderWall([{ ...base, rating: 3 }], settings, { badge: false }).html;
+    expect(html).toContain('<div class="lw-stars" role="img" aria-label="3 out of 5 stars">');
+    expect(html.match(/class="lw-star"/g)).toHaveLength(3);
+    expect(html.match(/class="lw-star lw-star-off"/g)).toHaveLength(2);
+    expect(html).not.toContain("★");
+    expect(WALL_CSS).toMatch(/\.lw-star\{[^}]*mask:url\("data:image\/svg\+xml,/);
+  });
+
   it("shows a source icon named after the site, unless turned off", () => {
     const item = { ...base, sourceUrl: "https://x.com/someone/status/1" };
     const html = renderWall([item], settings, { badge: false }).html;
@@ -197,7 +206,7 @@ describe("templates", () => {
     expect(html).toContain('class="lw-wall" data-layout="toast" data-theme="light" data-float');
     expect(html).toContain("@keyframes lw-toast-3{");
     expect(html).toContain("animation:lw-toast-3 21s linear calc(2s + var(--lw-i) * 7s) infinite both");
-    expect(html).toContain('<button type="button" class="lw-toast-close" data-lw-close aria-label="Close testimonials">×</button>');
+    expect(html).toMatch(/<button type="button" class="lw-toast-close" data-lw-close aria-label="Close testimonials"><svg [^>]*aria-hidden="true"[^>]*><path d="M18 6 6 18"\/>/);
     // Nothing to show: no empty popup.
     expect(renderWall([], settingsToast, { badge: true, float: true }).html).toBe("");
     // Other templates never float.
