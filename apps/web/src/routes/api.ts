@@ -24,6 +24,7 @@ import { requireProject, requireTestimonial, type Role } from "../access.ts";
 import { loadWall, projectSettings, toInboxItem, toPublic } from "../data.ts";
 import { loadStats } from "../stats.ts";
 import { importRoutes } from "./imports.ts";
+import { planProjectCleanup, planUploadCleanup, type Cleanup, type MediaDeps } from "../media.ts";
 import { standaloneWallDocument } from "../views/export.ts";
 
 export type ApiEnv = { Variables: { user: User; authVia: "session" | "key" | "mcp" } };
@@ -41,7 +42,11 @@ export function apiRoutes(
   extra: Hono<ApiEnv>[] = [],
   /** Tells webhooks about a testimonial event (once per testimonial for a list), in the background. */
   emit: (c: Context, type: WebhookEvent, t: Testimonial | Testimonial[]) => void = () => {},
+  /** Uploaded files to delete with what shows them, after the response. */
+  media?: { deps: MediaDeps; later: (c: Context, work: Promise<unknown>) => void },
 ) {
+  /** Deletes the planned files in the background, once the rows are gone. */
+  const clean = (c: Context, run: Cleanup) => media?.later(c, run());
   const api = new Hono<ApiEnv>();
 
   // Everything here needs a signed-in user: a browser session or a personal API key.
@@ -216,7 +221,10 @@ export function apiRoutes(
   api.delete("/projects/:id", async (c) => {
     const a = await requireProject(c, db, c.req.param("id"), "owner");
     if (a instanceof Response) return a;
+    // Plan first: the project's own bucket details go with it.
+    const files = media ? await planProjectCleanup(db, media.deps, a.p.id) : null;
     await db.delete(project).where(eq(project.id, a.p.id)).run();
+    if (files) clean(c, files);
     return c.body(null, 204);
   });
 
@@ -279,7 +287,11 @@ export function apiRoutes(
     const targets = forPublic ? rows.filter((t) => t.kind === "testimonial") : rows;
 
     if (action === "delete") {
-      if (targets.length) await db.delete(testimonial).where(and(eq(testimonial.projectId, a.p.id), inArray(testimonial.id, targets.map((t) => t.id)))).run();
+      if (targets.length) {
+        const files = media ? await planUploadCleanup(db, media.deps, a.p.id, targets) : null;
+        await db.delete(testimonial).where(and(eq(testimonial.projectId, a.p.id), inArray(testimonial.id, targets.map((t) => t.id)))).run();
+        if (files) clean(c, files);
+      }
       return c.json({ changed: targets.length, skipped: ids.length - targets.length });
     }
 
@@ -339,7 +351,9 @@ export function apiRoutes(
     const found = await requireTestimonial(c, db, c.req.param("id"), "editor");
     if (found instanceof Response) return found;
     const t = found.t;
+    const files = media ? await planUploadCleanup(db, media.deps, t.projectId, [t]) : null;
     await db.delete(testimonial).where(eq(testimonial.id, t.id)).run();
+    if (files) clean(c, files);
     return c.body(null, 204);
   });
 

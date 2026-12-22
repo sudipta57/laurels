@@ -15,6 +15,8 @@ export interface Storage {
   presignPut(key: string, contentType: string, size: number, expiresInSeconds?: number): Promise<string>;
   /** Size and type of a stored file, or null if it isn't there. */
   head(key: string): Promise<{ size: number; contentType: string } | null>;
+  /** Removes a stored file. A file that isn't there counts as removed. */
+  delete(key: string): Promise<void>;
   publicUrl(key: string): string;
 }
 
@@ -48,6 +50,11 @@ export function createS3Storage(cfg: StorageConfig, fetchImpl: typeof fetch = fe
         size: Number(res.headers.get("content-length") ?? "0"),
         contentType: (res.headers.get("content-type") ?? "").split(";")[0]!.trim(),
       };
+    },
+    async delete(key) {
+      const res = await fetchImpl(await client.sign(objectUrl(key), { method: "DELETE" }));
+      // S3 answers 204 whether or not the file existed; some services say 404 for a missing one.
+      if (!res.ok && res.status !== 404) throw new Error(`Storage said ${res.status} when deleting ${key}`);
     },
     publicUrl(key) {
       return `${cfg.publicUrl.replace(/\/+$/, "")}/${key}`;

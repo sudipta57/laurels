@@ -17,6 +17,7 @@ import { mcpRoutes } from "./mcp.ts";
 import { aiAppRoutes } from "./routes/aiapps.ts";
 import { appStoreImportRoutes } from "./routes/appstore.ts";
 import { webhookApiRoutes } from "./routes/webhooks.ts";
+import { planOwnerCleanup, type MediaDeps } from "./media.ts";
 import { createSecretBox } from "./secrets.ts";
 import { formatFrom } from "./email.ts";
 import { createWebhooks } from "./webhooks.ts";
@@ -49,8 +50,15 @@ export function createApp(
         if (!res.ok) throw new Error(res.error);
       }
     : undefined;
-  const auth = createAuth(db, config, { fetchClientMetadata: deps.fetchClientMetadata, sendEmail: sendAuthEmail });
   const box = createSecretBox(config.authSecret, config.encryptionKey);
+  /** For deleting uploaded files along with what shows them. */
+  const media: MediaDeps = { box, server: deps.storage, fetch: deps.storageFetch };
+  const auth = createAuth(db, config, {
+    fetchClientMetadata: deps.fetchClientMetadata,
+    sendEmail: sendAuthEmail,
+    // Deleting an account deletes the projects it owns, and so their uploaded files.
+    beforeDeleteUser: (userId) => planOwnerCleanup(db, media, userId),
+  });
   const hooks = createWebhooks(db, box, {
     fetch: deps.webhookFetch,
     allowPrivate: config.webhooksAllowPrivate,
@@ -97,7 +105,7 @@ export function createApp(
   );
   app.route("/", publicRoutes(db, config, deps, emit, box));
   app.route("/", salesPublicRoutes(db, box));
-  const api = apiRoutes(db, auth, config, [salesApiRoutes(db, config, box, email), webhookApiRoutes(db, config, box, hooks), memberApiRoutes(db, config), askRoutes(db, config, box, email, deps.waitUntil), connectionRoutes(db, config, box, email, { storage: deps.storage, fetch: deps.storageFetch }), aiAppRoutes(db), appStoreImportRoutes(db, { fetch: deps.importFetch })], emit);
+  const api = apiRoutes(db, auth, config, [salesApiRoutes(db, config, box, email), webhookApiRoutes(db, config, box, hooks), memberApiRoutes(db, config), askRoutes(db, config, box, email, deps.waitUntil), connectionRoutes(db, config, box, email, { storage: deps.storage, fetch: deps.storageFetch }), aiAppRoutes(db), appStoreImportRoutes(db, { fetch: deps.importFetch })], emit, { deps: media, later: deps.waitUntil });
   app.route("/api", api);
   // Your own AI app (Claude, ChatGPT, Cursor…) reads and manages testimonials through the same API.
   app.route("/", mcpRoutes(api, db, config, auth));

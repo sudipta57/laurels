@@ -129,7 +129,7 @@ export function DeleteAccountCard() {
             ? "The projects you own"
             : owned.length === 0
               ? "No projects: you don't own any"
-              : `${owned.length === 1 ? "Your project" : `Your ${owned.length} projects`} (${owned.map((p) => p.name).join(", ")}), with every testimonial, form, wall and setting, for everyone on ${owned.length === 1 ? "its team" : "their teams"}`}
+              : `${owned.length === 1 ? "Your project" : `Your ${owned.length} projects`} (${owned.map((p) => p.name).join(", ")}), with every testimonial, uploaded photo and video, form, wall and setting, for everyone on ${owned.length === 1 ? "its team" : "their teams"}`}
         </li>
         <li>Your API keys and connected AI apps</li>
         <li>Your place on teams you joined (those projects stay)</li>

@@ -44,7 +44,18 @@ export const fetchClientMetadataPlain: ClientMetadataResourceFetch = (input, ini
   return fetch(url, { ...init, redirect: "manual" });
 };
 
-export function createAuth(db: Database, config: Config, opts: { fetchClientMetadata?: ClientMetadataResourceFetch; sendEmail?: SendAuthEmail } = {}) {
+export function createAuth(
+  db: Database,
+  config: Config,
+  opts: {
+    fetchClientMetadata?: ClientMetadataResourceFetch;
+    sendEmail?: SendAuthEmail;
+    /** Runs while the account and its projects still exist; returns what to do once they're gone. */
+    beforeDeleteUser?: (userId: string) => Promise<() => Promise<void>>;
+  } = {},
+) {
+  /** Work for after each deletion in progress, by user id. */
+  const afterDelete = new Map<string, () => Promise<void>>();
   const scopes = ["openid", "profile", "offline_access", MCP_SCOPE];
   return betterAuth({
     baseURL: config.publicUrl,
@@ -88,7 +99,21 @@ export function createAuth(db: Database, config: Config, opts: { fetchClientMeta
         : {}),
     },
     // People can delete their own account; projects they own, their keys and team places go with it.
-    user: { deleteUser: { enabled: true } },
+    user: {
+      deleteUser: {
+        enabled: true,
+        ...(opts.beforeDeleteUser && {
+          beforeDelete: async (user: { id: string }) => {
+            afterDelete.set(user.id, await opts.beforeDeleteUser!(user.id));
+          },
+          afterDelete: async (user: { id: string }) => {
+            const run = afterDelete.get(user.id);
+            afterDelete.delete(user.id);
+            await run?.();
+          },
+        }),
+      },
+    },
     socialProviders: {
       ...(config.github ? { github: config.github } : {}),
       ...(config.google ? { google: config.google } : {}),

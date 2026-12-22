@@ -71,7 +71,7 @@ function DeleteProjectCard({ project }: { project: Project }) {
     <section className="card stack danger-zone">
       <h2>Delete this project</h2>
       <p className="small">
-        This deletes {project.name} for good: every testimonial, form, wall, widget and setting, its numbers and its connections, for everyone on the team.
+        This deletes {project.name} for good: every testimonial with its uploaded photos and videos, every form, wall, widget and setting, its numbers and its connections, for everyone on the team.
         Its links and embeds stop working.
       </p>
       <p className="muted small">Want to keep the testimonials? Download them first from Collect &amp; share.</p>

@@ -143,6 +143,28 @@ describe("storage connection", () => {
     expect((await api("/storage", { method: "DELETE" })).status).toBe(204);
     expect((await api("/storage", { method: "DELETE" })).status).toBe(404);
   });
+
+  it("deletes a project's uploads from whichever storage holds them", async () => {
+    const { t, cookie, p, api, s3, server } = await setup();
+    const slot = async (kind: string, contentType: string) =>
+      (await (await t.req(`/c/${p.slug}/uploads`, { json: { kind, contentType, size: 500 } })).json()) as { key: string; uploadUrl: string };
+
+    // A photo from before the project had its own bucket, then a video after.
+    const photo = await slot("photo", "image/jpeg");
+    server.put(photo.key, 500, "image/jpeg");
+    expect((await t.req(`/c/${p.slug}`, { form: { authorName: "Ana", text: "Great tool, really.", consent: "true", photoKey: photo.key } })).status).toBe(303);
+    expect((await api("/storage", { method: "PUT", json: bucket })).status).toBe(200);
+    const video = await slot("video", "video/webm");
+    await s3.fetchImpl(new Request(video.uploadUrl, { method: "PUT", headers: { "content-type": "video/webm" }, body: "x".repeat(500) }));
+    expect((await t.req(`/c/${p.slug}`, { form: { authorName: "Bo", text: "Recorded a video for you!", consent: "true", videoKey: video.key } })).status).toBe(303);
+    expect(s3.objects.has(video.key)).toBe(true);
+
+    // The bucket's details go with the project, so the files are worked out first.
+    expect((await t.req(`/api/projects/${p.id}`, { method: "DELETE", cookie })).status).toBe(204);
+    await t.flush();
+    expect(s3.objects.has(video.key)).toBe(false);
+    expect(server.has(photo.key)).toBe(false);
+  });
 });
 
 describe("email connection", () => {

@@ -22,4 +22,22 @@ describe("S3 storage", () => {
   it("builds public URLs", () => {
     expect(storage.publicUrl("p1/photo/a.jpg")).toBe("https://media.example.com/p1/photo/a.jpg");
   });
+
+  it("deletes with a signed request; a file already gone is fine, a refusal is not", async () => {
+    const seen: Request[] = [];
+    const answering = (status: number) =>
+      createS3Storage(
+        { endpoint: "https://s3.test", bucket: "b", region: "auto", accessKeyId: "AKIDEXAMPLE", secretAccessKey: "secret", publicUrl: "https://pub.test" },
+        (async (input: RequestInfo | URL, init?: RequestInit) => {
+          seen.push(input instanceof Request ? input : new Request(input, init));
+          return new Response(null, { status });
+        }) as typeof fetch,
+      );
+    await answering(204).delete("p1/photo/a b.jpg");
+    expect(seen[0]!.method).toBe("DELETE");
+    expect(seen[0]!.url).toBe("https://s3.test/b/p1/photo/a%20b.jpg");
+    expect(seen[0]!.headers.get("authorization")).toMatch(/^AWS4-HMAC-SHA256 /);
+    await expect(answering(404).delete("p1/photo/x.jpg")).resolves.toBeUndefined();
+    await expect(answering(403).delete("p1/photo/x.jpg")).rejects.toThrow("403");
+  });
 });

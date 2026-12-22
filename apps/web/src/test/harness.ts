@@ -60,7 +60,8 @@ export function fakeStorage() {
   const storage: Storage = {
     presignPut: async (key, contentType, size) => `https://storage.test/${key}?type=${encodeURIComponent(contentType)}&size=${size}`,
     head: async (key) => objects.get(key) ?? null,
+    delete: async (key) => void objects.delete(key),
     publicUrl: (key) => `https://media.test/${key}`,
   };
-  return { storage, put: (key: string, size: number, contentType: string) => objects.set(key, { size, contentType }) };
+  return { storage, put: (key: string, size: number, contentType: string) => objects.set(key, { size, contentType }), has: (key: string) => objects.has(key) };
 }
