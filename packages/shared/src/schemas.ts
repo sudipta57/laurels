@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { DEFAULT_ACCENT } from "./brand.ts";
 import { askSettingsSchema } from "./ask.ts";
+import { setupSettingsSchema } from "./setup.ts";
 import { isDiscordWebhook, isSlackWebhook } from "./notify.ts";
 
 export const SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$/;
@@ -253,10 +254,17 @@ export const projectSettingsSchema = z.object({
   richResults: richResultsSchema.default(richResultsSchema.parse({})),
   /** The last "ask by email" message, to start the next one from. */
   ask: askSettingsSchema.default(askSettingsSchema.parse({})),
+  /** The "Get started" guide: hidden or not, and steps ticked by hand. */
+  setup: setupSettingsSchema.default(setupSettingsSchema.parse({})),
 });
 export type ProjectSettings = z.infer<typeof projectSettingsSchema>;
 
 export const defaultProjectSettings = (): ProjectSettings => projectSettingsSchema.parse({});
+
+/** Whether the main form differs from the one every project starts with, or there's a second form. */
+export function formChanged(settings: Pick<ProjectSettings, "form" | "forms">): boolean {
+  return settings.forms.length > 0 || JSON.stringify(settings.form) !== JSON.stringify(formSettingsSchema.parse({}));
+}
 
 export const createProjectSchema = z.object({
   name: z.string().trim().min(1).max(80),
@@ -275,6 +283,7 @@ export const updateProjectSchema = z.object({
       sales: settingsPatch,
       richResults: settingsPatch,
       ask: settingsPatch,
+      setup: settingsPatch,
       forms: z.array(z.unknown()).optional(),
       widgets: z.array(z.unknown()).optional(),
     })

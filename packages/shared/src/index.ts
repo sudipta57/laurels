@@ -15,3 +15,4 @@ export * from "./inbox.ts";
 export * from "./ask.ts";
 export * from "./builders.ts";
 export * from "./connections.ts";
+export * from "./setup.ts";
