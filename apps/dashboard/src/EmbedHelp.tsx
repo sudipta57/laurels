@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { GUIDES_URL, iframeCode, SITE_BUILDERS } from "@laurels/shared";
 import { CopyField } from "./CopyField.tsx";
+import { External } from "./icons.tsx";
 
 /** Remembered, so Collect & share and every widget open on the same builder. */
 const KEY = "laurels:site-builder";
@@ -56,7 +57,7 @@ export function EmbedHelp({ slug, publicUrl, widgetId }: { slug: string; publicU
       />
       {builder.iframeFallback && <CopyField label="If the wall doesn't show: iframe code" value={iframeCode(link)} multiline />}
       <a className="small" href={GUIDES_URL + builder.guide} target="_blank" rel="noreferrer">
-        {builder.id === "html" ? "More ways to embed" : `Full guide for ${builder.name}`} ↗
+        {builder.id === "html" ? "More ways to embed" : `Full guide for ${builder.name}`}<External />
       </a>
     </div>
   );

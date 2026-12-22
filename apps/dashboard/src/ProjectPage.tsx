@@ -10,6 +10,8 @@ import { ConnectionsTab, useConnections } from "./ConnectionsTab.tsx";
 import { RichResultsCard } from "./RichResultsCard.tsx";
 import { WallEditor } from "./WallEditor.tsx";
 import { LoadError, lazyPage } from "./lazyPage.tsx";
+import { External } from "./icons.tsx";
+import { Plus } from "lucide-react";
 
 // Tabs that download when first opened.
 const InboxTab = lazyPage(() => import("./InboxTab.tsx").then((m) => m.InboxTab));
@@ -40,7 +42,7 @@ export function ProjectPage({ id, tab, config }: { id: string; tab: Tab; config:
             {project.name} {project.role !== "owner" && <span className="role-pill">{project.role[0]!.toUpperCase() + project.role.slice(1)}</span>}
           </h1>
           <a className="muted small" href={`${config.publicUrl}/w/${project.slug}`} target="_blank" rel="noreferrer">
-            {config.publicUrl.replace(/^https?:\/\//, "")}/w/{project.slug} ↗
+            {config.publicUrl.replace(/^https?:\/\//, "")}/w/{project.slug}<External />
           </a>
         </div>
       </div>
@@ -108,7 +110,7 @@ function WallTab({ project, config, onSaved }: { project: Project; config: AppCo
         {widgets.map((w) => (
           <button key={w.id} className={`chip ${widgetId === w.id ? "active" : ""}`} onClick={() => leaveOk() && setWidgetId(w.id)}>{w.name}</button>
         ))}
-        {widgets.length < 20 && can(project, "editor") && <button className="chip" onClick={addWidget}>+ New widget</button>}
+        {widgets.length < 20 && can(project, "editor") && <button className="chip" onClick={addWidget}><Plus size={15} strokeWidth={2.5} aria-hidden="true" />New widget</button>}
       </div>
       {error && <div className="alert">{error}</div>}
       {!can(project, "editor") && <ReadOnlyNote />}
@@ -169,14 +171,14 @@ function ShareTab({ project, config, onSaved }: { project: Project; config: AppC
           {project.settings.forms.map((f) => (
             <button key={f.id} className={`chip ${formId === f.id ? "active" : ""}`} onClick={() => leaveOk() && setFormId(f.id)}>{f.name}</button>
           ))}
-          {project.settings.forms.length < 10 && can(project, "editor") && <button className="chip" onClick={addForm}>+ New form</button>}
+          {project.settings.forms.length < 10 && can(project, "editor") && <button className="chip" onClick={addForm}><Plus size={15} strokeWidth={2.5} aria-hidden="true" />New form</button>}
         </div>
         {error && <div className="alert">{error}</div>}
         <p className="muted small">
           {current ? "A separate form with its own questions, for a launch, an event or a different product." : "Send this link to happy customers."}
         </p>
         <CopyField label="Collection link" value={link} />
-        <a className="small" href={link} target="_blank" rel="noreferrer">Open the form ↗</a>
+        <a className="small" href={link} target="_blank" rel="noreferrer">Open the form<External /></a>
 
         <h2>2. Show</h2>
         <EmbedHelp slug={project.slug} publicUrl={base} />

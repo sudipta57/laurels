@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { CopyField } from "./CopyField.tsx";
 import { DeleteAccountCard, ProfileCard } from "./AccountCards.tsx";
 import { api, authClient, copy, formatDate, formatDateTime, navigate, useIsPhone, type AppConfig } from "./lib.ts";
+import { ArrowLeft } from "lucide-react";
 
 interface KeyRow {
   id: string;
@@ -48,7 +49,7 @@ export function SettingsPage({ config }: { config: AppConfig }) {
     <>
       <div className="page-head">
         <div>
-          <button className="link small" onClick={() => navigate("/app/")}>← All projects</button>
+          <button className="link small back-link" onClick={() => navigate("/app/")}><ArrowLeft size={15} aria-hidden="true" />All projects</button>
           <h1>Account</h1>
         </div>
         {phone && <button className="btn secondary small" onClick={() => authClient.signOut()}>Sign out</button>}

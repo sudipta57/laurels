@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { countsForRichResults, ratingSummary, type RichResultsSettings, type SOFTWARE_CATEGORIES } from "@laurels/shared";
 import { api, useUnsaved, type AppConfig, type InboxItem, type Project } from "./lib.ts";
+import { External } from "./icons.tsx";
 
 const CATEGORY_NAMES: Record<(typeof SOFTWARE_CATEGORIES)[number], string> = {
   BusinessApplication: "Business",
@@ -127,7 +128,7 @@ export function RichResultsCard({ project, config, onSaved }: { project: Project
               <span className="small">No star ratings yet. Google gets nothing until someone rates you through your form.</span>
             ) : (
               <span className="small">
-                Google gets <strong>{summary.average.toFixed(1)} ★</strong> from <strong>{summary.rated}</strong> rating{summary.rated === 1 ? "" : "s"}, and your wall
+                Google gets <strong>{summary.average.toFixed(1)} stars</strong> from <strong>{summary.rated}</strong> rating{summary.rated === 1 ? "" : "s"}, and your wall
                 page shows the same.
               </span>
             )}
@@ -138,7 +139,7 @@ export function RichResultsCard({ project, config, onSaved }: { project: Project
           </div>
           {isPublic && saved && (
             <a className="small" href={`https://search.google.com/test/rich-results?url=${encodeURIComponent(wallUrl)}`} target="_blank" rel="noreferrer">
-              Check your wall page with Google's Rich Results Test ↗
+              Check your wall page with Google's Rich Results Test<External />
             </a>
           )}
         </>

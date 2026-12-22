@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { CopyField } from "./CopyField.tsx";
 import { api, ApiError, can, formatDate, navigate, type Project } from "./lib.ts";
+import { External } from "./icons.tsx";
+import { Check, X } from "lucide-react";
 
 export interface ConnectionsInfo {
   storage: {
@@ -50,7 +52,7 @@ function Steps({ steps }: { steps: Step[] }) {
     <ul className="check-steps">
       {steps.map((s) => (
         <li key={s.id} className={s.ok ? "ok" : "bad"}>
-          <span aria-hidden="true">{s.ok ? "✓" : "✕"}</span>
+          <span className="check-icon" aria-hidden="true">{s.ok ? <Check size={16} strokeWidth={2.5} /> : <X size={16} strokeWidth={2.5} />}</span>
           <span className="sr-only">{s.ok ? "Passed: " : "Failed: "}</span>
           {s.message}
         </li>
@@ -255,7 +257,7 @@ function StorageCard({ project, info, publicUrl, onChange }: { project: Project;
                 (<code>https://&lt;account-id&gt;.r2.cloudflarestorage.com</code>).
               </li>
             </ol>
-            <a className="small" href={`${GUIDES}storage.md`} target="_blank" rel="noreferrer">Amazon S3, Backblaze B2 and more ↗</a>
+            <a className="small" href={`${GUIDES}storage.md`} target="_blank" rel="noreferrer">Amazon S3, Backblaze B2 and more<External /></a>
           </details>
           <div className="two-col">
             <label className="field">
@@ -420,7 +422,7 @@ function EmailCard({ project, info, onChange }: { project: Project; info: Connec
             {provider === "resend"
               ? "At resend.com, verify your domain, then create an API key with sending access."
               : "In Amazon SES, verify your domain (and leave the sandbox), then create an IAM user allowed to send email (ses:SendEmail) and an access key for it."}{" "}
-            <a href={`${GUIDES}email.md`} target="_blank" rel="noreferrer">Step by step ↗</a>
+            <a href={`${GUIDES}email.md`} target="_blank" rel="noreferrer">Step by step<External /></a>
           </p>
           <label className="field">
             <span>From address <span className="muted">(on your verified domain)</span></span>

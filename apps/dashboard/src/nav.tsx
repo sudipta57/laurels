@@ -1,30 +1,28 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { ChartColumn, CircleUserRound, Ellipsis, Folder, Inbox, LayoutDashboard, Mail, Plug, Settings, Share2, Users, type LucideIcon } from "lucide-react";
 import { authClient, navigate } from "./lib.ts";
 
 // The menu: a side menu on wide screens; on phones a top bar, tabs along the bottom and a "More" sheet.
 
 export type Tab = "inbox" | "numbers" | "wall" | "share" | "sales" | "team" | "connections" | "settings";
 
-export const TABS: { key: Tab; label: string; icon: ReactNode }[] = [
-  { key: "inbox", label: "Inbox", icon: <path d="M3 13h4l2 3h6l2-3h4M5 5h14l2 8v6H3v-6z" /> },
-  { key: "numbers", label: "Numbers", icon: <path d="M5 20V11M12 20V5M19 20v-6M3 20h18" /> },
-  { key: "wall", label: "Wall & widgets", icon: <path d="M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z" /> },
-  { key: "share", label: "Collect & share", icon: <path d="M15 8a3 3 0 1 0-3-3M9 15a3 3 0 1 0 3 3M18 16a3 3 0 1 0 0-6M6 12a3 3 0 1 0 0 6M8.6 13.5l6.8 3M15.4 7.5l-6.8 3" /> },
-  { key: "sales", label: "Sale emails", icon: <path d="M3 6h18v12H3zM3 7l9 6 9-6" /> },
-  { key: "team", label: "Team", icon: <path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 6.5M18.5 14.5A6.5 6.5 0 0 1 21.5 20" /> },
-  { key: "connections", label: "Connections", icon: <path d="M9 3v4M15 3v4M7 7h10v3a5 5 0 0 1-10 0zM12 15v6" /> },
-  { key: "settings", label: "Settings", icon: <path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /> },
+export const TABS: { key: Tab; label: string; icon: LucideIcon }[] = [
+  { key: "inbox", label: "Inbox", icon: Inbox },
+  { key: "numbers", label: "Numbers", icon: ChartColumn },
+  { key: "wall", label: "Wall & widgets", icon: LayoutDashboard },
+  { key: "share", label: "Collect & share", icon: Share2 },
+  { key: "sales", label: "Sale emails", icon: Mail },
+  { key: "team", label: "Team", icon: Users },
+  { key: "connections", label: "Connections", icon: Plug },
+  { key: "settings", label: "Settings", icon: Settings },
 ];
 
-export function Icon({ children }: { children: ReactNode }) {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      {children}
-    </svg>
-  );
+/** A menu icon: Lucide, sized and weighted for the menus. */
+export function Icon({ of: Of }: { of: LucideIcon }) {
+  return <Of size={18} strokeWidth={1.8} aria-hidden="true" />;
 }
 
-export function SideLink({ href, active, icon, children }: { href: string; active: boolean; icon: ReactNode; children: ReactNode }) {
+export function SideLink({ href, active, icon, children }: { href: string; active: boolean; icon: LucideIcon; children: ReactNode }) {
   return (
     <a
       className={`side-link${active ? " active" : ""}`}
@@ -32,15 +30,14 @@ export function SideLink({ href, active, icon, children }: { href: string; activ
       aria-current={active ? "page" : undefined}
       onClick={(e) => (e.preventDefault(), navigate(href))}
     >
-      <Icon>{icon}</Icon>
+      <Icon of={icon} />
       {children}
     </a>
   );
 }
 
-const PROJECTS_ICON = <path d="M3 7h7l2 2h9v10H3z" />;
-const ACCOUNT_ICON = <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0" />;
-export { PROJECTS_ICON, ACCOUNT_ICON };
+export const PROJECTS_ICON = Folder;
+export const ACCOUNT_ICON = CircleUserRound;
 
 /** The four pages people use most, along the bottom; the rest are under More. Short names fit five across. */
 const BOTTOM: { key: Tab; short: string }[] = [
@@ -112,7 +109,7 @@ export function TabBar({ projectId, tab, email }: { projectId: string; tab: Tab;
               aria-label={tabInfo(key).label}
               onClick={(e) => (e.preventDefault(), navigate(href))}
             >
-              <Icon>{tabInfo(key).icon}</Icon>
+              <Icon of={tabInfo(key).icon} />
               <span aria-hidden="true">{short}</span>
             </a>
           );
@@ -124,9 +121,7 @@ export function TabBar({ projectId, tab, email }: { projectId: string; tab: Tab;
           aria-controls="more-sheet"
           onClick={() => (more ? close() : setMore(true))}
         >
-          <Icon>
-            <path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth="3" />
-          </Icon>
+          <Icon of={Ellipsis} />
           <span>More</span>
         </button>
       </nav>

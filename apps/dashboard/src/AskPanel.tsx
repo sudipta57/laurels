@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { ASK_AGAIN_AFTER_DAYS, ASK_LIMIT, ASK_REMINDER_DAYS, parseRecipients, type AskSettings } from "@laurels/shared";
 import { api, can, navigate, type Project } from "./lib.ts";
+import { X } from "lucide-react";
 
 interface Sent {
   id: string;
@@ -105,7 +106,7 @@ export function AskPanel({ project, onClose }: { project: Project; onClose: () =
     <section className="card import-panel" aria-label="Ask for testimonials by email">
       <div className="import-head">
         <h2 className="panel-title">Ask by email</h2>
-        <button className="btn ghost small" onClick={onClose} aria-label="Close">✕</button>
+        <button className="btn ghost small" onClick={onClose} aria-label="Close"><X size={18} aria-hidden="true" /></button>
       </div>
 
       {info?.sender === null ? (

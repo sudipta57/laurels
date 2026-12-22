@@ -19,6 +19,7 @@ import {
   type SwitchSource,
 } from "@laurels/shared";
 import { api, ApiError } from "./lib.ts";
+import { X } from "lucide-react";
 
 const FIELD_LABELS: Record<ImportField, string> = {
   authorName: "Name",
@@ -54,7 +55,7 @@ export function ImportPanel({ projectId, onDone, onClose }: { projectId: string;
             App Store
           </button>
         </div>
-        <button className="btn ghost small" onClick={onClose} aria-label="Close import">✕</button>
+        <button className="btn ghost small" onClick={onClose} aria-label="Close import"><X size={18} aria-hidden="true" /></button>
       </div>
       {mode === "link" ? (
         <LinkImport projectId={projectId} onDone={onDone} onSwitch={(to) => setMode(to === "appstore" ? "appstore" : "csv")} />
@@ -170,7 +171,7 @@ function LinkImport({ projectId, onDone, onSwitch }: { projectId: string; onDone
               <select value={rating} onChange={(e) => setRating(e.target.value)}>
                 <option value="">None</option>
                 {[5, 4, 3, 2, 1].map((n) => (
-                  <option key={n} value={n}>{"★".repeat(n)} {n}</option>
+                  <option key={n} value={n}>{n === 1 ? "1 star" : `${n} stars`}</option>
                 ))}
               </select>
             </label>
@@ -402,7 +403,7 @@ function MinRating({ value, onChange }: { value: number; onChange: (n: number) =
       <span>Bring in reviews with at least</span>
       <select value={value} onChange={(e) => onChange(Number(e.target.value))}>
         {[5, 4, 3, 2, 1].map((n) => (
-          <option key={n} value={n}>{"★".repeat(n)} {n === 1 ? "1 star (all)" : `${n} stars`}</option>
+          <option key={n} value={n}>{n === 1 ? "1 star (all)" : `${n} stars and up`}</option>
         ))}
       </select>
     </label>

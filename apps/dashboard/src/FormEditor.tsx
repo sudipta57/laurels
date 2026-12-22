@@ -3,6 +3,7 @@ import { UploadHint, type ConnectionsInfo } from "./ConnectionsTab.tsx";
 import type { ExtraForm, FormQuestion, FormSettings } from "@laurels/shared";
 import { api, useUnsaved, type Project } from "./lib.ts";
 import { SaveBar } from "./SaveBar.tsx";
+import { ChevronDown } from "lucide-react";
 
 export function Section({ title, hint, open, children }: { title: string; hint?: string; open?: boolean; children: ReactNode }) {
   return (
@@ -10,6 +11,7 @@ export function Section({ title, hint, open, children }: { title: string; hint?:
       <summary>
         <span>{title}</span>
         {hint && <span className="muted small">{hint}</span>}
+        <ChevronDown className="fe-chevron" size={18} aria-hidden="true" />
       </summary>
       <div className="stack">{children}</div>
     </details>
@@ -129,7 +131,7 @@ export function FormEditor({
         )}
       </Section>
 
-      <Section title="Rating" hint={form.askRating ? (form.privateFeedback.enabled ? `${form.privateFeedback.below}★ or less goes private` : "On") : "Off"}>
+      <Section title="Rating" hint={form.askRating ? (form.privateFeedback.enabled ? `${form.privateFeedback.below} ${form.privateFeedback.below === 1 ? "star" : "stars"} or less goes private` : "On") : "Off"}>
         <Toggle checked={form.askRating} onChange={(v) => set("askRating", v)}>Ask for a star rating</Toggle>
         {form.askRating && (
           <>

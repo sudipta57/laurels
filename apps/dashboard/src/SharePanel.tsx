@@ -3,6 +3,7 @@ import { ANONYMOUS_NAME } from "@laurels/shared";
 import { CopyField } from "./CopyField.tsx";
 import { slugify, type InboxItem, type Project } from "./lib.ts";
 import { CARD_DESIGNS, CARD_SIZES, downloadBlob, renderShareCard, type CardDesign, type CardSize } from "./shareCard.ts";
+import { External } from "./icons.tsx";
 
 const CHOICE_KEY = "laurels:image-card";
 
@@ -65,7 +66,7 @@ export function SharePanel({ item, project, publicUrl, badge }: { item: InboxIte
     <div className="share-panel stack">
       <div className="stack tight">
         <CopyField label="Its own page" value={page} />
-        <a className="small" href={page} target="_blank" rel="noreferrer">Open the page ↗</a>
+        <a className="small" href={page} target="_blank" rel="noreferrer">Open the page<External /></a>
       </div>
       <CopyField label="Embed on your site" value={script} multiline />
       <CopyField label="Link for Notion and iframes" value={`${page}/embed`} />

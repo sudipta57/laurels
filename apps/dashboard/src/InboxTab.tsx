@@ -17,6 +17,9 @@ import { api, can, copy, formatDate, type InboxItem, type Project } from "./lib.
 import { AskPanel } from "./AskPanel.tsx";
 import { ImportPanel } from "./ImportPanel.tsx";
 import { SharePanel } from "./SharePanel.tsx";
+import { External } from "./icons.tsx";
+import { Check, CirclePlay, Inbox, Star, X } from "lucide-react";
+import { Stars } from "./icons.tsx";
 
 /* ---------- Inbox ---------- */
 
@@ -25,9 +28,7 @@ function FirstEmpty({ editor, link, onAsk, onImport }: { editor: boolean; link: 
   const [copied, setCopied] = useState(false);
   return (
     <>
-      <svg className="empty-icon" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M3 13h4l2 3h6l2-3h4M5 5h14l2 8v6H3v-6z" />
-      </svg>
+      <Inbox className="empty-icon" size={40} strokeWidth={1.5} aria-hidden="true" />
       <strong>Your first testimonial will land here</strong>
       {editor ? (
         <>
@@ -470,7 +471,7 @@ function BulkBar({ count, tags, busy, onAction, onClear }: { count: number; tags
         </>
       )}
       <span className="spacer" />
-      <button className="btn ghost small" onClick={onClear} aria-label="Clear the selection">✕</button>
+      <button className="btn ghost small" onClick={onClear} aria-label="Clear the selection"><X size={18} aria-hidden="true" /></button>
     </div>
   );
 }
@@ -560,7 +561,7 @@ function InboxCard({
           <span className={`status ${item.status}`}>{item.status === "pending" ? "new" : item.status}</span>
         )}
       </header>
-      {item.rating ? <div className="stars" aria-label={`${item.rating} out of 5`}>{"★".repeat(item.rating)}</div> : null}
+      {item.rating ? <div><Stars rating={item.rating} /></div> : null}
       <p className="quote" ref={quoteRef}>
         <Highlighted text={item.text} phrases={highlights} />
       </p>
@@ -570,7 +571,7 @@ function InboxCard({
           {highlights.map((h) => (
             <span key={h} className="hl-chip">
               {h}
-              <button aria-label={`Remove the highlight "${h}"`} onClick={() => onUpdate({ highlights: highlights.filter((x) => x !== h) })}>×</button>
+              <button aria-label={`Remove the highlight "${h}"`} onClick={() => onUpdate({ highlights: highlights.filter((x) => x !== h) })}><X size={12} strokeWidth={2.5} aria-hidden="true" /></button>
             </span>
           ))}
         </div>
@@ -590,16 +591,16 @@ function InboxCard({
         <div className="inbox-links small">
           {item.anonymous && <span className="muted">Shown on the wall without their name or photo</span>}
           {item.rewarded && <span className="muted">Got a thank-you reward: walls say so</span>}
-          {item.authorWebsite && <a href={item.authorWebsite} target="_blank" rel="noreferrer nofollow">{item.authorWebsite.replace(/^https?:\/\//, "")} ↗</a>}
-          {item.authorX && <a href={`https://x.com/${item.authorX}`} target="_blank" rel="noreferrer nofollow">@{item.authorX} on X ↗</a>}
-          {item.authorLinkedin && <a href={item.authorLinkedin} target="_blank" rel="noreferrer nofollow">LinkedIn ↗</a>}
+          {item.authorWebsite && <a href={item.authorWebsite} target="_blank" rel="noreferrer nofollow">{item.authorWebsite.replace(/^https?:\/\//, "")}<External /></a>}
+          {item.authorX && <a href={`https://x.com/${item.authorX}`} target="_blank" rel="noreferrer nofollow">@{item.authorX} on X<External /></a>}
+          {item.authorLinkedin && <a href={item.authorLinkedin} target="_blank" rel="noreferrer nofollow">LinkedIn<External /></a>}
         </div>
       )}
       {item.videoUrl &&
         (isVideoFileUrl(item.videoUrl) ? (
           <video className="inbox-video" src={item.videoUrl} controls playsInline preload="metadata" />
         ) : (
-          <a className="small" href={item.videoUrl} target="_blank" rel="noreferrer">▶ Video: {item.videoUrl}</a>
+          <a className="small icon-link" href={item.videoUrl} target="_blank" rel="noreferrer"><CirclePlay size={15} aria-hidden="true" />Video: {item.videoUrl}<External /></a>
         ))}
       {can(project, "editor") && <div className="inbox-actions">
         {item.kind !== "feedback" && item.status !== "approved" && <button className="btn small" onClick={() => onUpdate({ status: "approved" })}>Approve</button>}
@@ -610,7 +611,7 @@ function InboxCard({
           onClick={() => onUpdate({ favourite: !item.favourite })}
           title="Favourites show first on your wall"
         >
-          {item.favourite ? "★ Favourite" : "☆ Favourite"}
+          <Star size={15} fill={item.favourite ? "currentColor" : "none"} aria-hidden="true" />Favourite
         </button>}
         {item.kind !== "feedback" && item.source !== "form" && (
           <button
@@ -619,7 +620,7 @@ function InboxCard({
             title="Did they get something for it, like a coupon or a free month? Walls then say so."
             onClick={() => onUpdate({ rewarded: !item.rewarded })}
           >
-            {item.rewarded ? "✓ Got a reward" : "Got a reward?"}
+            {item.rewarded ? <><Check size={15} strokeWidth={2.5} aria-hidden="true" />Got a reward</> : "Got a reward?"}
           </button>
         )}
         {item.kind !== "feedback" && (

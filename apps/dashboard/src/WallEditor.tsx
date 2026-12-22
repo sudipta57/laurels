@@ -6,6 +6,7 @@ import { Section, Toggle } from "./FormEditor.tsx";
 import { api, useUnsaved, type AppConfig, type InboxItem, type Project } from "./lib.ts";
 import { SaveBar } from "./SaveBar.tsx";
 import { WallPreview } from "./WallPreview.tsx";
+import { ArrowDown, ArrowUp, X } from "lucide-react";
 
 /** The templates, in the order the picker shows them. */
 export const TEMPLATES: { id: WallLayout; name: string; hint: string }[] = [
@@ -16,7 +17,7 @@ export const TEMPLATES: { id: WallLayout; name: string; hint: string }[] = [
   { id: "quotes", name: "Pull quotes", hint: "Highlighted phrases, big and short" },
   { id: "single", name: "Single", hint: "Your best testimonial on its own" },
   { id: "hero", name: "Hero quote", hint: "One big quote for the top of a page" },
-  { id: "badge", name: "Rating badge", hint: "4.9 ★ from 120 testimonials" },
+  { id: "badge", name: "Rating badge", hint: "4.9 stars from 120 testimonials" },
   { id: "avatars", name: "Avatar strip", hint: "Faces, stars and a line of praise" },
   { id: "logos", name: "Company logos", hint: "Where your customers work" },
   { id: "toast", name: "Toast popup", hint: "Pops up in a corner, one at a time" },
@@ -247,9 +248,9 @@ export function WallEditor({
               {picked.map((i, n) => (
                 <div key={i.id} className="pick-row picked">
                   <span className="pick-text"><strong>{i.authorName}</strong> {i.text}</span>
-                  <button className="icon-btn" aria-label={`Move ${i.authorName} up`} disabled={n === 0} onClick={() => move(i.id, -1)}>↑</button>
-                  <button className="icon-btn" aria-label={`Move ${i.authorName} down`} disabled={n === picked.length - 1} onClick={() => move(i.id, 1)}>↓</button>
-                  <button className="icon-btn" aria-label={`Remove ${i.authorName}`} onClick={() => set("ids", look.ids.filter((x) => x !== i.id))}>×</button>
+                  <button className="icon-btn" aria-label={`Move ${i.authorName} up`} disabled={n === 0} onClick={() => move(i.id, -1)}><ArrowUp size={16} aria-hidden="true" /></button>
+                  <button className="icon-btn" aria-label={`Move ${i.authorName} down`} disabled={n === picked.length - 1} onClick={() => move(i.id, 1)}><ArrowDown size={16} aria-hidden="true" /></button>
+                  <button className="icon-btn" aria-label={`Remove ${i.authorName}`} onClick={() => set("ids", look.ids.filter((x) => x !== i.id))}><X size={16} aria-hidden="true" /></button>
                 </div>
               ))}
               {unpicked.length > 0 && <p className="muted small picker-label">Approved testimonials</p>}

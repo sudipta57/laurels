@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { AlertSettings } from "@laurels/shared";
 import { api, useUnsaved, type Project } from "./lib.ts";
+import { External } from "./icons.tsx";
 
 type Result = { slack: string; discord: string };
 
@@ -57,7 +58,7 @@ export function AlertsCard({ project, onSaved }: { project: Project; onSaved: (p
           placeholder="https://hooks.slack.com/services/…"
           onChange={(e) => set("slackWebhookUrl", e.target.value)}
         />
-        <a className="small" href="https://api.slack.com/messaging/webhooks" target="_blank" rel="noreferrer">How to get one ↗</a>
+        <a className="small" href="https://api.slack.com/messaging/webhooks" target="_blank" rel="noreferrer">How to get one<External /></a>
       </label>
       <label className="field">
         <span>Discord webhook URL</span>
@@ -67,7 +68,7 @@ export function AlertsCard({ project, onSaved }: { project: Project; onSaved: (p
           placeholder="https://discord.com/api/webhooks/…"
           onChange={(e) => set("discordWebhookUrl", e.target.value)}
         />
-        <a className="small" href="https://support.discord.com/hc/en-us/articles/228383668" target="_blank" rel="noreferrer">How to get one ↗</a>
+        <a className="small" href="https://support.discord.com/hc/en-us/articles/228383668" target="_blank" rel="noreferrer">How to get one<External /></a>
       </label>
       {message && <div className={message.ok ? "notice" : "alert"} role="status">{message.text}</div>}
       <div className="row-buttons">

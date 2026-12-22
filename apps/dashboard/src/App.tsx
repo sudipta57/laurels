@@ -1,7 +1,7 @@
 import { Suspense, useEffect } from "react";
 import { AuthPage, ResetPasswordPage } from "./AuthPage.tsx";
 import { authClient, navigate, useConfig, useIsPhone, usePath } from "./lib.ts";
-import { ACCOUNT_ICON, PROJECTS_ICON, SideLink, TabBar, TABS, type Tab } from "./nav.tsx";
+import { ACCOUNT_ICON, Icon, PROJECTS_ICON, SideLink, TabBar, TABS, type Tab } from "./nav.tsx";
 import { Logo } from "./Logo.tsx";
 import { ProjectsPage } from "./ProjectsPage.tsx";
 import { SetupGuide } from "./SetupGuide.tsx";
@@ -73,7 +73,7 @@ export function App() {
                 aria-current={onSettings ? "page" : undefined}
                 onClick={(e) => (e.preventDefault(), navigate("/app/settings"))}
               >
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">{ACCOUNT_ICON}</svg>
+                <Icon of={ACCOUNT_ICON} />
                 Account
               </a>
             )}

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { SetupProgress, SetupStep } from "@laurels/shared";
 import { api, navigate, SAVED_EVENT, type ProjectRole } from "./lib.ts";
+import { ChevronDown } from "lucide-react";
 
 type Guide = SetupProgress & { role: ProjectRole };
 
@@ -124,9 +125,7 @@ export function SetupGuide({ projectId, path, compact = false }: { projectId: st
           <strong>Get started</strong>
           <span className="muted small">{guide.doneCount} of {total} done</span>
         </span>
-        <svg className="guide-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-          <path d="M6 9l6 6 6-6" />
-        </svg>
+        <ChevronDown className="guide-chevron" size={16} strokeWidth={2} aria-hidden="true" />
       </button>
       {!open && !compact && (
         <p className="guide-next small">

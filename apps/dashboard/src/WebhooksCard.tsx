@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { WEBHOOK_EVENTS, type WebhookEvent } from "@laurels/shared";
 import { CopyField } from "./CopyField.tsx";
 import { api, formatDateTime, type Project } from "./lib.ts";
+import { External } from "./icons.tsx";
 
 interface Hook {
   id: string;
@@ -79,7 +80,7 @@ export function WebhooksCard({ project }: { project: Project }) {
       <h2>Webhooks</h2>
       <p className="muted small">
         Send new testimonials to Zapier, Make or your own code. Each one arrives as signed JSON with everything in your inbox, email included.{" "}
-        <a href={GUIDE} target="_blank" rel="noreferrer">How to connect ↗</a>
+        <a href={GUIDE} target="_blank" rel="noreferrer">How to connect<External /></a>
       </p>
 
       {hooks?.map((h) => (
