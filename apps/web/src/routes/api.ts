@@ -1,6 +1,6 @@
 import { and, count, desc, eq, inArray, isNotNull, or, sql } from "drizzle-orm";
 import { Hono, type Context } from "hono";
-import { apiKey, project, projectMember, testimonial, type Database, type Testimonial, type User } from "@laurels/db";
+import { apiKey, dailyCount, project, projectMember, testimonial, type Database, type Testimonial, type User } from "@laurels/db";
 import {
   bulkActionSchema,
   createKeySchema,
@@ -8,9 +8,12 @@ import {
   matchesInboxFilter,
   createProjectSchema,
   defaultProjectSettings,
+  formChanged,
   projectSettingsSchema,
+  setupProgress,
   updateProjectSchema,
   updateTestimonialSchema,
+  type SetupSettings,
   type WebhookEvent,
 } from "@laurels/shared";
 import { sendAlerts } from "../alerts.ts";
@@ -191,6 +194,7 @@ export function apiRoutes(
       sales: { ...current.sales, ...parsed.data.settings?.sales },
       richResults: { ...current.richResults, ...parsed.data.settings?.richResults },
       ask: { ...current.ask, ...parsed.data.settings?.ask },
+      setup: setupAfter(current.setup, parsed.data.settings),
     });
     if (!merged.success) return c.json({ error: merged.error.issues[0]?.message ?? "Invalid settings" }, 400);
     const settings = merged.data;
@@ -201,6 +205,13 @@ export function apiRoutes(
       .returning();
     return c.json(projectJson(updated!, a.role));
   });
+
+  /** The "Get started" guide's settings after a change. Saving a form counts as looking it over. */
+  function setupAfter(current: SetupSettings, patch: { setup?: Record<string, unknown>; form?: unknown; forms?: unknown } | undefined) {
+    const next: Record<string, unknown> = { ...current, ...patch?.setup };
+    if ((patch?.form !== undefined || patch?.forms !== undefined) && Array.isArray(next.done) && !next.done.includes("form")) next.done = [...next.done, "form"];
+    return next;
+  }
 
   api.delete("/projects/:id", async (c) => {
     const a = await requireProject(c, db, c.req.param("id"), "owner");
@@ -344,6 +355,33 @@ export function apiRoutes(
     const p = a.p;
     const days = [7, 30, 90].includes(Number(c.req.query("days"))) ? Number(c.req.query("days")) : 30;
     return c.json(await loadStats(db, p.id, projectSettings(p), days));
+  });
+
+  /** The "Get started" guide: which of its four steps are done. */
+  api.get("/projects/:id/setup", async (c) => {
+    const a = await requireProject(c, db, c.req.param("id"), "viewer");
+    if (a instanceof Response) return a;
+    const s = projectSettings(a.p);
+    const counts = await db
+      .select({
+        testimonials: sql<number>`coalesce(sum(case when ${testimonial.kind} = 'testimonial' then 1 else 0 end), 0)`,
+        approved: sql<number>`coalesce(sum(case when ${testimonial.kind} = 'testimonial' and ${testimonial.status} = 'approved' then 1 else 0 end), 0)`,
+      })
+      .from(testimonial)
+      .where(eq(testimonial.projectId, a.p.id))
+      .get();
+    const seen = await db
+      .select({ views: sql<number>`coalesce(sum(${dailyCount.count}), 0)` })
+      .from(dailyCount)
+      .where(and(eq(dailyCount.projectId, a.p.id), eq(dailyCount.kind, "embed_view")))
+      .get();
+    const facts = {
+      formChanged: formChanged(s),
+      testimonials: Number(counts?.testimonials ?? 0),
+      approved: Number(counts?.approved ?? 0),
+      embedViews: Number(seen?.views ?? 0),
+    };
+    return c.json(setupProgress(facts, s.setup));
   });
 
   /* ---------- Static export ---------- */
