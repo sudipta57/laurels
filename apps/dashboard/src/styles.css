@@ -416,6 +416,9 @@ p.builder-steps { padding-left: 0; }
 .toggle-hint { margin: -4px 0 4px 28px; }
 .sender-card { gap: 10px; }
 .sender-card > p, .sender-card > h2 { margin: 0; }
+.skip-link { position: fixed; top: 8px; left: 8px; z-index: 100; background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 10px; transform: translateY(-200%); }
+.skip-link:focus { transform: none; }
+.content:focus { outline: none; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

@@ -88,6 +88,9 @@ export function App() {
 
   return (
     <div className="shell">
+      <a className="skip-link" href="#main" onClick={(e) => (e.preventDefault(), document.getElementById("main")?.focus())}>
+        Skip to content
+      </a>
       <aside className="side">
         <Logo onClick={(e) => (e.preventDefault(), navigate("/app/"))} />
         <nav aria-label="Main">
@@ -116,7 +119,7 @@ export function App() {
           </button>
         </div>
       </aside>
-      <main className="content">
+      <main className="content" id="main" tabIndex={-1}>
         <LoadError key={path}>
         <Suspense fallback={<p className="muted">Loading…</p>}>
         {inviteToken ? <InvitePage token={inviteToken} myEmail={session.user.email} /> : onSettings ? <SettingsPage config={config} /> : match ? <ProjectPage key={match[1]} id={match[1]!} tab={tab} config={config} /> : <ProjectsPage publicUrl={config.publicUrl} />}
