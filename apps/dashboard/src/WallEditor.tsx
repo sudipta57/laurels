@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { ANONYMOUS_NAME, type WallLayout, type WallSettings, type Widget } from "@laurels/shared";
 import { CopyField } from "./CopyField.tsx";
+import { EmbedHelp } from "./EmbedHelp.tsx";
 import { Section, Toggle } from "./FormEditor.tsx";
 import { api, type AppConfig, type InboxItem, type Project } from "./lib.ts";
 import { WallPreview } from "./WallPreview.tsx";
@@ -103,8 +104,6 @@ export function WallEditor({
     set("ids", ids);
   };
 
-  const embedAttr = widget ? ` data-laurels-widget="${widget.id}"` : "";
-  const snippet = `<div data-laurels-wall="${project.slug}"${embedAttr}></div>\n<script src="${base}/widget.js" async></script>`;
   const iframe = `${base}/w/${project.slug}/embed${widget ? `?widget=${widget.id}` : ""}`;
 
   return (
@@ -279,7 +278,7 @@ export function WallEditor({
         <div className="card stack">
           <h2>Add it to your site</h2>
           {!saved && <p className="muted small">Save first: your site shows the saved version.</p>}
-          <CopyField label="Embed code (any HTML, Framer, Webflow, WordPress)" value={snippet} multiline />
+          <EmbedHelp slug={project.slug} publicUrl={base} widgetId={widget?.id} />
           <CopyField label="WordPress shortcode (with the Laurels plugin)" value={`[laurels wall="${project.slug}"${widget ? ` widget="${widget.id}"` : ""}]`} />
           <CopyField label="Link for Notion and iframes" value={iframe} />
           {!widget && <CopyField label="Public wall page" value={`${base}/w/${project.slug}`} />}

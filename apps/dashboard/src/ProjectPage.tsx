@@ -4,6 +4,7 @@ import { api, can, type AppConfig, type InboxItem, type Project } from "./lib.ts
 import { AlertsCard } from "./AlertsCard.tsx";
 import { WebhooksCard } from "./WebhooksCard.tsx";
 import { CopyField } from "./CopyField.tsx";
+import { EmbedHelp } from "./EmbedHelp.tsx";
 import { FormEditor } from "./FormEditor.tsx";
 import { InboxTab } from "./InboxTab.tsx";
 import { SalesTab } from "./SalesTab.tsx";
@@ -117,7 +118,6 @@ function ReadOnlyNote() {
 
 function ShareTab({ project, config, onSaved }: { project: Project; config: AppConfig; onSaved: (p: Project) => void }) {
   const base = config.publicUrl;
-  const snippet = `<div data-laurels-wall="${project.slug}"></div>\n<script src="${base}/widget.js" async></script>`;
   const [formId, setFormId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const current = formId ? project.settings.forms.find((f) => f.id === formId) : undefined;
@@ -158,7 +158,7 @@ function ShareTab({ project, config, onSaved }: { project: Project; config: AppC
         <a className="small" href={link} target="_blank" rel="noreferrer">Open the form ↗</a>
 
         <h2>2. Show</h2>
-        <CopyField label="Embed on your site (any HTML, Framer, Webflow)" value={snippet} multiline />
+        <EmbedHelp slug={project.slug} publicUrl={base} />
         <CopyField label="Public wall page" value={`${base}/w/${project.slug}`} />
         <CopyField label="Embed link for Notion and iframes" value={`${base}/w/${project.slug}/embed`} />
         <CopyField
