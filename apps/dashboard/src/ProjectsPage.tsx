@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { api, navigate, slugify, type Project } from "./lib.ts";
 
-export function ProjectsPage() {
+export function ProjectsPage({ publicUrl }: { publicUrl: string }) {
   const [projects, setProjects] = useState<Project[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -14,11 +14,11 @@ export function ProjectsPage() {
       <div className="page-head">
         <div>
           <h1>Your projects</h1>
-          <p className="muted">Each project has one collection link and one wall.</p>
+          <p className="muted">One project for each product or business: its own forms, inbox, wall and widgets.</p>
         </div>
       </div>
       {error && <div className="alert">{error}</div>}
-      <NewProject onCreated={(p) => navigate(`/app/p/${p.id}/share`)} />
+      <NewProject publicUrl={publicUrl} onCreated={(p) => navigate(`/app/p/${p.id}/share`)} />
       {projects === null ? (
         <p className="muted">Loading…</p>
       ) : projects.length === 0 ? (
@@ -39,7 +39,7 @@ export function ProjectsPage() {
               {p.role !== "owner" && <span className="role-pill">{p.role[0]!.toUpperCase() + p.role.slice(1)}</span>}
               <span className="muted small">/{p.slug}</span>
               <span className="small">
-                {p.counts?.total ?? 0} testimonials
+                {p.counts?.total ?? 0} {p.counts?.total === 1 ? "testimonial" : "testimonials"}
                 {p.counts?.pending ? <span className="pill">{p.counts.pending} new</span> : null}
               </span>
             </a>
@@ -50,7 +50,7 @@ export function ProjectsPage() {
   );
 }
 
-function NewProject({ onCreated }: { onCreated: (p: Project) => void }) {
+function NewProject({ publicUrl, onCreated }: { publicUrl: string; onCreated: (p: Project) => void }) {
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
   const [slugTouched, setSlugTouched] = useState(false);
@@ -81,6 +81,7 @@ function NewProject({ onCreated }: { onCreated: (p: Project) => void }) {
           maxLength={80}
           onChange={(e) => {
             setName(e.target.value);
+            setError(null);
             if (!slugTouched) setSlug(slugify(e.target.value));
           }}
         />
@@ -95,11 +96,15 @@ function NewProject({ onCreated }: { onCreated: (p: Project) => void }) {
           title="3–40 lowercase letters, numbers or dashes"
           onChange={(e) => {
             setSlugTouched(true);
+            setError(null);
             setSlug(e.target.value.toLowerCase());
           }}
         />
       </label>
       <button className="btn" disabled={busy}>{busy ? "Creating…" : "Create project"}</button>
+      <p className="muted small full new-project-hint">
+        Your form will be at <strong>{publicUrl.replace(/^https?:\/\//, "")}/c/{slug || "link-name"}</strong> and your wall at …/w/{slug || "link-name"}.
+      </p>
       {error && <div className="alert full">{error}</div>}
     </form>
   );
