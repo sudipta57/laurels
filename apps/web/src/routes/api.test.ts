@@ -51,6 +51,30 @@ describe("projects and inbox", () => {
     expect(text).not.toContain("priya@example.test");
   });
 
+  it("answers a repeat inbox check with 304 Not Modified until something changes", async () => {
+    const t = makeTestApp();
+    const cookie = await t.signUp();
+    const p = await t.createProject(cookie);
+    const send = (authorName: string) => t.req(`/c/${p.slug}`, { form: { authorName, text: "Lovely tool", rating: "5", consent: "true" } });
+    await send("Priya");
+
+    const first = await t.req(`/api/projects/${p.id}/testimonials`, { cookie });
+    const tag = first.headers.get("ETag");
+    expect(first.status).toBe(200);
+    expect(tag).toBeTruthy();
+    expect(first.headers.get("Cache-Control")).toBe("private, no-cache");
+
+    const same = await t.req(`/api/projects/${p.id}/testimonials`, { cookie, headers: { "If-None-Match": tag! } });
+    expect(same.status).toBe(304);
+    expect(await same.text()).toBe("");
+
+    await send("Ben");
+    const changed = await t.req(`/api/projects/${p.id}/testimonials`, { cookie, headers: { "If-None-Match": tag! } });
+    expect(changed.status).toBe(200);
+    expect(changed.headers.get("ETag")).not.toBe(tag);
+    expect(((await changed.json()) as unknown[]).length).toBe(2);
+  });
+
   it("blocks cross-site form posts and shows validation errors", async () => {
     const t = makeTestApp();
     const p = await t.createProject(await t.signUp());

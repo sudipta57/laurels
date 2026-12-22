@@ -1,5 +1,6 @@
 import { and, count, desc, eq, inArray, isNotNull, or, sql } from "drizzle-orm";
 import { Hono, type Context } from "hono";
+import { etag } from "hono/etag";
 import { apiKey, dailyCount, project, projectMember, testimonial, type Database, type Testimonial, type User } from "@laurels/db";
 import {
   bulkActionSchema,
@@ -250,7 +251,8 @@ export function apiRoutes(
 
   /* ---------- Inbox ---------- */
 
-  api.get("/projects/:id/testimonials", async (c) => {
+  // The dashboard checks this every 20 seconds for new testimonials: when nothing changed, the answer is an empty "304 Not Modified".
+  api.get("/projects/:id/testimonials", etag(), async (c) => {
     const a = await requireProject(c, db, c.req.param("id"), "viewer");
     if (a instanceof Response) return a;
     const p = a.p;
@@ -264,6 +266,8 @@ export function apiRoutes(
       .where(f.status ? and(eq(testimonial.projectId, p.id), eq(testimonial.status, f.status)) : eq(testimonial.projectId, p.id))
       .orderBy(desc(testimonial.createdAt))
       .all();
+    // The browser may keep a copy, but must ask each time whether it's still current.
+    c.header("Cache-Control", "private, no-cache");
     return c.json(rows.filter((t) => matchesInboxFilter(t, f)).map(toInboxItem));
   });
 
