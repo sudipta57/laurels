@@ -24,8 +24,11 @@ crons = ["*/10 * * * *"]
 PUBLIC_URL = "http://localhost:8787"
 LAURELS_BADGE = "on"
 EMAIL_MONTHLY_CAP = "50"
+# Uploaded videos per account in the server's storage (0 = no limit). The hosted version uses 5.
+VIDEO_UPLOAD_CAP = "0"
 # Secrets (set with `wrangler secret put NAME`, or in .dev.vars for local dev):
 #   BETTER_AUTH_SECRET (required)
+#   ENCRYPTION_KEY (recommended: encrypts saved keys; openssl rand -base64 32)
 #   GITHUB_CLIENT_ID / GITHUB_CLIENT_SECRET, GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET
 #   S3_ENDPOINT, S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY, S3_PUBLIC_URL, S3_REGION
 #   EMAIL_PROVIDER, EMAIL_FROM, RESEND_API_KEY (or SES_*)

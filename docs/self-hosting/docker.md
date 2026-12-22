@@ -13,7 +13,8 @@ cp .env.example .env
 Edit `.env`:
 
 - `PUBLIC_URL`: the address people will use, e.g. `https://reviews.example.com`
-- `BETTER_AUTH_SECRET`: a long random string (`openssl rand -base64 32`). Keep it: it also encrypts stored secrets.
+- `BETTER_AUTH_SECRET`: a long random string (`openssl rand -base64 32`).
+- `ENCRYPTION_KEY`: another one, used only to encrypt the keys people save (their email, storage and Stripe keys). Keep it safe: if it's lost, those keys have to be entered again. Without it, Laurels encrypts them with `BETTER_AUTH_SECRET`; adding it later is fine, and saved keys move over to it on their own.
 
 Then:
 

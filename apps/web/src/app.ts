@@ -36,7 +36,7 @@ export function createApp(
   },
 ) {
   const auth = createAuth(db, config, { fetchClientMetadata: deps.fetchClientMetadata });
-  const box = createSecretBox(config.authSecret);
+  const box = createSecretBox(config.authSecret, config.encryptionKey);
   const email = deps.email ?? emailDepsFromConfig(config);
   const hooks = createWebhooks(db, box, {
     fetch: deps.webhookFetch,

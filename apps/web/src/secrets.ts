@@ -1,6 +1,10 @@
 /**
- * Encrypts project secrets (Stripe signing secret, Resend key) at rest with AES-GCM.
- * The key is derived from BETTER_AUTH_SECRET, so a leaked database alone doesn't reveal them.
+ * Encrypts saved secrets (Stripe signing secret, email and storage keys, webhook secrets) at rest with AES-GCM,
+ * so a leaked database alone doesn't reveal them.
+ *
+ * "v2:" values use a key derived from ENCRYPTION_KEY. "v1:" values, from before that existed, use one derived
+ * from the sign-in secret: they still open, and `rekey()` (run by the background job) moves them to v2.
+ * Without ENCRYPTION_KEY, new values are sealed as v1, as before.
  */
 const enc = new TextEncoder();
 const dec = new TextDecoder();
@@ -17,27 +21,40 @@ function unb64(s: string): Uint8Array<ArrayBuffer> {
   return out;
 }
 
-export function createSecretBox(appSecret: string) {
-  const keyPromise = crypto.subtle
-    .digest("SHA-256", enc.encode(`laurels-secrets-v1:${appSecret}`))
+function deriveKey(label: string, secret: string): Promise<CryptoKey> {
+  return crypto.subtle
+    .digest("SHA-256", enc.encode(`${label}:${secret}`))
     .then((raw) => crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]));
+}
+
+export function createSecretBox(authSecret: string, encryptionKey?: string) {
+  const keys: Record<string, Promise<CryptoKey>> = { v1: deriveKey("laurels-secrets-v1", authSecret) };
+  if (encryptionKey) keys.v2 = deriveKey("laurels-secrets-v2", encryptionKey);
+  const current = encryptionKey ? "v2" : "v1";
 
   return {
+    /** The version new values are sealed with. */
+    current,
     async seal(plain: string): Promise<string> {
       const iv = crypto.getRandomValues(new Uint8Array(12));
-      const data = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await keyPromise, enc.encode(plain)));
-      return `v1:${b64(iv)}:${b64(data)}`;
+      const data = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await keys[current]!, enc.encode(plain)));
+      return `${current}:${b64(iv)}:${b64(data)}`;
     },
     async open(sealed: string | null | undefined): Promise<string | null> {
       if (!sealed) return null;
       const [v, iv, data] = sealed.split(":");
-      if (v !== "v1" || !iv || !data) return null;
+      const key = v ? keys[v] : undefined;
+      if (!key || !iv || !data) return null;
       try {
-        const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(iv) }, await keyPromise, unb64(data));
+        const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(iv) }, await key, unb64(data));
         return dec.decode(plain);
       } catch {
         return null;
       }
+    },
+    /** True when a value was sealed with an older key and should be sealed again. */
+    stale(sealed: string | null | undefined): boolean {
+      return Boolean(sealed) && !sealed!.startsWith(`${current}:`);
     },
   };
 }

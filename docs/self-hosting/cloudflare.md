@@ -27,6 +27,7 @@ Set secrets:
 
 ```bash
 npx wrangler secret put BETTER_AUTH_SECRET     # openssl rand -base64 32
+npx wrangler secret put ENCRYPTION_KEY         # another one, only for saved keys
 # Optional:
 npx wrangler secret put S3_ENDPOINT            # https://<account-id>.r2.cloudflarestorage.com
 npx wrangler secret put S3_BUCKET
