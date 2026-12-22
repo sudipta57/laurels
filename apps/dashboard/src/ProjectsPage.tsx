@@ -22,7 +22,10 @@ export function ProjectsPage() {
       {projects === null ? (
         <p className="muted">Loading…</p>
       ) : projects.length === 0 ? (
-        <p className="muted">No projects yet. Create your first one above.</p>
+        <div className="card empty">
+          <strong>Start your first project</strong>
+          <p className="muted">Make one for each product or business you collect testimonials for. Each gets its own collection link, inbox and wall.</p>
+        </div>
       ) : (
         <div className="grid">
           {projects.map((p) => (

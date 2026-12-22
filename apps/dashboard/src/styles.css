@@ -228,6 +228,11 @@ p.guide-hide .link { color: var(--accent); }
 .inbox-actions .tags { flex: 1; min-width: 160px; padding: 7px 12px; font-size: 0.875rem; border-radius: 999px; }
 .empty { text-align: center; padding: 40px 22px; border-style: dashed; box-shadow: none; }
 .empty p { margin: 6px 0 0; }
+.empty > strong { display: block; font-family: var(--display); font-size: 1.1rem; letter-spacing: -0.01em; }
+.empty p.muted { max-width: 46ch; margin-left: auto; margin-right: auto; }
+.empty-icon { display: block; margin: 0 auto 10px; color: var(--muted); }
+.empty-actions { justify-content: center; margin-top: 16px; }
+.empty-action { margin-top: 14px; }
 
 /* Inbox filters and bulk actions */
 .filter-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: -6px 0 16px; }

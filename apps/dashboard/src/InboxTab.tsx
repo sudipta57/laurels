@@ -13,12 +13,37 @@ import {
   type RatingFilter,
   type TestimonialStatus,
 } from "@laurels/shared";
-import { api, can, navigate, type InboxItem, type Project } from "./lib.ts";
+import { api, can, copy, type InboxItem, type Project } from "./lib.ts";
 import { AskPanel } from "./AskPanel.tsx";
 import { ImportPanel } from "./ImportPanel.tsx";
 import { SharePanel } from "./SharePanel.tsx";
 
 /* ---------- Inbox ---------- */
+
+/** A brand-new inbox: where testimonials come from, with a way to start each. */
+function FirstEmpty({ editor, link, onAsk, onImport }: { editor: boolean; link: string; onAsk: () => void; onImport: () => void }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <>
+      <svg className="empty-icon" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M3 13h4l2 3h6l2-3h4M5 5h14l2 8v6H3v-6z" />
+      </svg>
+      <strong>Your first testimonial will land here</strong>
+      {editor ? (
+        <>
+          <p className="muted">Send your collection link to a happy customer. What they write comes here first, for you to approve.</p>
+          <div className="row-buttons empty-actions">
+            <button className="btn small" onClick={async () => setCopied(await copy(link))}>{copied ? "Link copied" : "Copy collection link"}</button>
+            <button className="btn secondary small" onClick={onAsk}>Ask by email</button>
+            <button className="btn secondary small" onClick={onImport}>Import ones you have</button>
+          </div>
+        </>
+      ) : (
+        <p className="muted">Testimonials arrive here once the team shares the collection link.</p>
+      )}
+    </>
+  );
+}
 
 type View = TestimonialStatus | "all" | "private";
 
@@ -296,17 +321,33 @@ export function InboxTab({ project, publicUrl, badge }: { project: Project; publ
                 <button className="link" onClick={() => setExtra({})}>Clear filters</button>
               </p>
             </>
+          ) : items.length === 0 ? (
+            <FirstEmpty editor={editor} link={`${publicUrl}/c/${project.slug}`} onAsk={() => setPanel("ask")} onImport={() => setPanel("import")} />
           ) : view === "pending" ? (
             <>
-              <strong>No new testimonials.</strong>
-              <p className="muted">
-                Share your collection link from{" "}
-                <button className="link" onClick={() => navigate(`/app/p/${project.id}/share`)}>Collect & share</button>
-                {editor && <>, or <button className="link" onClick={() => setPanel("ask")}>ask people by email</button></>}.
-              </p>
+              <strong>You're all caught up</strong>
+              <p className="muted">New testimonials land here first. Approve them to put them on your wall.</p>
+            </>
+          ) : view === "approved" ? (
+            <>
+              <strong>Nothing approved yet</strong>
+              <p className="muted">Approved testimonials show on your wall and widgets.</p>
+              {(counts.pending ?? 0) > 0 && (
+                <button className="btn secondary small empty-action" onClick={() => setView("pending")}>
+                  Review {plural(counts.pending ?? 0, "new testimonial")}
+                </button>
+              )}
+            </>
+          ) : view === "hidden" ? (
+            <>
+              <strong>Nothing hidden</strong>
+              <p className="muted">Testimonials you hide stay here, off your wall, until you approve or delete them.</p>
             </>
           ) : (
-            <p className="muted">Nothing here.</p>
+            <>
+              <strong>No private feedback</strong>
+              <p className="muted">When someone gives a low rating, the form asks what could be better instead. Their answer comes here, never onto your wall.</p>
+            </>
           )}
         </div>
       ) : (

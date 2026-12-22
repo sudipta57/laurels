@@ -117,6 +117,9 @@ export function TeamTab({ project }: { project: Project }) {
             ))}
           </ul>
         )}
+        {team && admin && team.members.length === 0 && (
+          <p className="muted small">It's just you for now. Invite teammates to help review and approve testimonials.</p>
+        )}
       </section>
 
       <aside className="card settings">
