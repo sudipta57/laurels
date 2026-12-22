@@ -14,7 +14,7 @@ async function setup() {
     await t.flush();
     const res = await t.req(`/api/projects/${p.id}/setup`, { cookie });
     expect(res.status).toBe(200);
-    const g = (await res.json()) as SetupProgress;
+    const g = (await res.json()) as SetupProgress & { role: string };
     return { ...g, done: g.steps.filter((s) => s.done).map((s) => s.id) };
   };
   const patch = (settings: unknown) => t.req(`/api/projects/${p.id}`, { method: "PATCH", json: { settings }, cookie });
@@ -24,7 +24,7 @@ async function setup() {
 describe("get started guide", () => {
   it("starts with nothing done, and ticks steps off as they happen", async () => {
     const { t, p, cookie, guide, patch } = await setup();
-    expect(await guide()).toMatchObject({ done: [], doneCount: 0, next: "form", hidden: false });
+    expect(await guide()).toMatchObject({ done: [], doneCount: 0, next: "form", hidden: false, role: "owner" });
 
     // Saving the form counts, even with nothing changed.
     expect((await patch({ form: {} })).status).toBe(200);

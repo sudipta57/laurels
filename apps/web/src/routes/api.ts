@@ -381,7 +381,8 @@ export function apiRoutes(
       approved: Number(counts?.approved ?? 0),
       embedViews: Number(seen?.views ?? 0),
     };
-    return c.json(setupProgress(facts, s.setup));
+    // The role too, so the guide shows only for people who can act on it.
+    return c.json({ ...setupProgress(facts, s.setup), role: a.role });
   });
 
   /* ---------- Static export ---------- */
