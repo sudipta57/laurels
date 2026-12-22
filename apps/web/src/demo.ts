@@ -14,7 +14,8 @@ import { loadConfig } from "./config.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const port = process.env.DEMO_PORT ?? "3100";
-const dbPath = resolve(here, "../data/demo.db");
+// A second demo on another port (DEMO_PORT=3300) gets its own file, so it can't wipe the first one's.
+const dbPath = resolve(here, port === "3100" ? "../data/demo.db" : `../data/demo-${port}.db`);
 const origin = `http://localhost:${port}`;
 
 /** The demo's sign-ins. Local demo data only: never use these anywhere else. */

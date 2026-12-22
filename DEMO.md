@@ -23,7 +23,7 @@ Open **http://localhost:3100/app/** and sign in:
 ## A 15-minute tour
 
 1. **Inbox.** Approve a new testimonial, then press Undo. Mark one as a favourite. Select a few words in a quote and press **Highlight**. Add tags. Tick two boxes to act on both at once. Open **Private feedback** to see low ratings that never reach the wall.
-2. **Be a customer.** Open the form at http://localhost:3100/c/paperplane, give 5 stars and send it, then find it waiting in the Inbox. Send it again with 2 stars to see the private feedback page. The second form is at `/c/paperplane/onboarding`.
+2. **Be a customer.** Open the form at http://localhost:3100/c/paperplane, give 5 stars and send it, then switch back to the dashboard's tab: it slides into the Inbox on its own, no reload. Send it again with 2 stars to see the private feedback page. The second form is at `/c/paperplane/onboarding`.
 3. **Wall & widgets.** Switch templates and watch the preview change, then copy the embed code. Look at the two widgets: *Homepage carousel* (4 stars and up) and *Pricing page badge*. Open the public wall at http://localhost:3100/w/paperplane.
 4. **Collect & share.** Edit the form: welcome page, extra question, private feedback. Below it are Slack and Discord alerts and webhooks.
 5. **Ask and import.** In the Inbox, **Ask by email** sends a request to a few people (it prints in the terminal). **Import** brings in testimonials from a CSV file or a link. **Share** on any card makes an image for social media.
