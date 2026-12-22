@@ -1,7 +1,10 @@
+import { iconSvg } from "@laurels/shared";
 import { raw } from "hono/html";
 import { Brand, Layout } from "./layout.tsx";
 
 export const REPO_URL = "https://github.com/sudipta57/laurels";
+
+const FIVE_STARS = iconSvg("star", { filled: true, strokeWidth: 1.5 }).repeat(5);
 
 /** Example cards for the demo strip. Shown with an "Example" label, never as real reviews. */
 const EXAMPLES = [
@@ -29,7 +32,7 @@ const HOME_CSS = `
 .strip:hover .track{animation-play-state:paused}
 @keyframes slide{to{transform:translateX(-50%)}}
 .ex{margin:0;width:340px;flex:none;background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:22px;display:flex;flex-direction:column;gap:12px;box-shadow:var(--shadow)}
-.ex .stars-row{color:var(--star);letter-spacing:2px}
+.ex .stars-row{display:flex;gap:2px;color:var(--star)}
 .ex blockquote{margin:0}
 .ex figcaption{display:flex;align-items:center;gap:10px;font-size:.9rem}
 .ex .av{width:36px;height:36px;border-radius:50%;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:.8rem}
@@ -57,6 +60,7 @@ th.us{color:var(--navy)}
 .split{max-width:1200px;margin:0 auto;padding:96px 24px;display:flex;flex-wrap:wrap;gap:48px;align-items:center}
 .split > div{flex:1 1 380px;display:flex;flex-direction:column;gap:16px}
 .split p{margin:0;color:var(--body);font-size:1.05rem}
+.arrow-link{display:inline-flex;align-items:center;gap:6px;align-self:flex-start}
 pre.term{flex:1 1 440px;margin:0;background:var(--text);color:var(--navy-soft);border-radius:20px;padding:28px;font:15px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-x:auto}
 pre.term .c{color:#7E8A86}
 .final{background:var(--navy);color:var(--bg)}
@@ -69,7 +73,7 @@ pre.term .c{color:#7E8A86}
 function ExampleCard(props: (typeof EXAMPLES)[number]) {
   return (
     <figure class="ex">
-      <div class="stars-row" role="img" aria-label="5 out of 5 stars">★★★★★</div>
+      <div class="stars-row" role="img" aria-label="5 out of 5 stars">{raw(FIVE_STARS)}</div>
       <blockquote>{props.quote}</blockquote>
       <figcaption>
         <span class="av" style={`background:${props.tint}`} aria-hidden="true">{props.initials}</span>
@@ -93,7 +97,7 @@ export function HomePage() {
           <a class="plain" href="#features">Features</a>
           <a class="plain" href="#compare">Compare</a>
           <a class="plain" href="#selfhost">Self-host</a>
-          <a class="btn outline" href={REPO_URL} rel="noopener">★ Star on GitHub</a>
+          <a class="btn outline" href={REPO_URL} rel="noopener">{raw(iconSvg("star", { size: "16px" }))}Star on GitHub</a>
           <a class="btn" href="/app/">Sign in</a>
         </nav>
       </header>
@@ -166,7 +170,7 @@ export function HomePage() {
           <div>
             <h2>Your server. Your wall.</h2>
             <p>Run Laurels on any machine with Docker, or on Cloudflare's free tier. Bring your own storage and email, and pay nobody.</p>
-            <a href={`${REPO_URL}#readme`} rel="noopener">Read the self-hosting guide →</a>
+            <a class="arrow-link" href={`${REPO_URL}#readme`} rel="noopener">Read the self-hosting guide{raw(iconSvg("arrowRight", { size: "18px" }))}</a>
           </div>
           <pre class="term">{raw(`<span class="c"># then open http://localhost:3000</span>
 git clone ${REPO_URL}

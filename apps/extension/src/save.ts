@@ -73,7 +73,7 @@ async function init() {
       });
       await saveSettings({ projectId });
       await chrome.storage.session.remove("pending");
-      message("Saved to Laurels ✓", true);
+      message("Saved to Laurels.", true);
       $("form").hidden = true;
       setTimeout(() => window.close(), 1200);
     } catch (err) {

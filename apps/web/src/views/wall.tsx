@@ -1,4 +1,4 @@
-import { REWARD_NOTE, type RatingSummary } from "@laurels/shared";
+import { REWARD_NOTE, iconSvg, type RatingSummary } from "@laurels/shared";
 import { raw } from "hono/html";
 import { Layout } from "./layout.tsx";
 
@@ -9,7 +9,8 @@ const WALL_PAGE_CSS = `
 .wall-head h1 .quote{color:var(--accent)}
 .summary{display:inline-flex;align-items:center;gap:12px;padding:10px 16px 10px 12px;border-radius:16px;background:var(--paper);border:1px solid var(--line)}
 .summary b{font-family:var(--display);font-size:1.8rem;line-height:1}
-.summary .s{color:var(--star);letter-spacing:2px;line-height:1}
+.summary .s{display:flex;gap:2px;color:var(--star);line-height:1}
+.summary .s .off{color:var(--line-strong)}
 .summary .n{font-size:.85rem;color:var(--muted)}
 .reward-note{margin:8px 0 0;font-size:.85rem;color:var(--muted)}
 `;
@@ -26,7 +27,7 @@ function Summary(props: { summary: RatingSummary; ratings?: boolean }) {
       <span>
         {average !== null && (
           <span class="s" role="img" aria-label={`${average.toFixed(1)} out of 5 stars`}>
-            {"★".repeat(Math.round(average))}
+            {[1, 2, 3, 4, 5].map((n) => raw(iconSvg("star", { filled: true, strokeWidth: 1.5, className: n <= Math.round(average) ? undefined : "off" })))}
           </span>
         )}
         <span class="n" style="display:block">
@@ -81,7 +82,7 @@ export function WallPage(props: {
 const TESTIMONIAL_PAGE_CSS = `
 .one{max-width:760px;margin:0 auto}
 .one-top{margin:0 0 20px;font-size:.95rem}
-.one-top a{color:var(--muted);text-decoration:none}
+.one-top a{display:inline-flex;align-items:center;gap:6px;color:var(--muted);text-decoration:none}
 .one-top a:hover{color:var(--text);text-decoration:underline}
 .one-actions{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:28px}
 `;
@@ -107,7 +108,7 @@ export function TestimonialPage(props: {
     >
       <main class="page one">
         <p class="one-top">
-          <a href={`/w/${props.slug}`}>← What people say about {props.name}</a>
+          <a href={`/w/${props.slug}`}>{raw(iconSvg("arrowLeft", { size: "16px" }))}What people say about {props.name}</a>
         </p>
         {raw(props.html)}
         <div class="one-actions">

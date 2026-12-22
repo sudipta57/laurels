@@ -1,9 +1,12 @@
-import { MAX_VIDEO_SECONDS, logoSvg, type FormSettings } from "@laurels/shared";
+import { MAX_VIDEO_SECONDS, iconCssUrl, iconSvg, logoSvg, type FormSettings } from "@laurels/shared";
 import { raw } from "hono/html";
 import { Layout } from "./layout.tsx";
 
 export type FormValues = Partial<Record<string, string>>;
 export type FormErrors = Partial<Record<string, string>>;
+
+/** A tick before "Photo ready" and the like. */
+const CHECK = iconCssUrl("check", { strokeWidth: 2.5 });
 
 const COLLECT_CSS = `
 .collect{max-width:560px;margin:0 auto;padding:28px 20px 48px;min-height:100vh;display:flex;flex-direction:column}
@@ -22,16 +25,22 @@ const COLLECT_CSS = `
 .step .lead{margin:0 0 22px}
 .step-nav{display:flex;gap:10px;margin-top:12px;align-items:center}
 .step-nav .grow{flex:1}
-.back{width:52px;height:52px;flex:none;border-radius:50%;border:1.5px solid var(--line-strong);background:transparent;color:var(--text);font-size:1.2rem;cursor:pointer}
+.back{width:52px;height:52px;flex:none;display:inline-flex;align-items:center;justify-content:center;padding:0;border-radius:50%;border:1.5px solid var(--line-strong);background:transparent;color:var(--text);cursor:pointer}
 .back:hover{background:rgba(16,22,20,.05)}
 .modes{display:flex;background:var(--line);border-radius:999px;padding:4px;margin:0 0 18px}
-.modes button{flex:1;min-height:44px;border:0;border-radius:999px;background:transparent;color:var(--text);font:inherit;font-weight:600;cursor:pointer}
+.modes button{flex:1;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:999px;background:transparent;color:var(--text);font:inherit;font-weight:600;cursor:pointer}
 .modes button[aria-pressed=true]{background:var(--text);color:#fff}
 .recorder{margin:0 0 18px}
 .rec-stage{position:relative;border-radius:24px;background:var(--text);overflow:hidden;aspect-ratio:4/3;display:flex;align-items:center;justify-content:center}
 .rec-stage video{width:100%;height:100%;object-fit:cover;background:var(--text)}
 .rec-empty{color:#C9CFCC;text-align:center;padding:24px;font-size:.95rem}
-.rec-badge{position:absolute;top:14px;left:14px;padding:4px 12px;border-radius:99px;background:var(--coral);color:var(--text);font-size:.85rem;font-weight:700}
+.rec-badge{position:absolute;top:14px;left:14px;display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:99px;background:var(--coral);color:var(--text);font-size:.85rem;font-weight:700}
+.rec-badge::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor;animation:rec-blink 1s steps(2,start) infinite}
+@keyframes rec-blink{to{visibility:hidden}}
+@media (prefers-reduced-motion:reduce){.rec-badge::before{animation:none}}
+.rec-dot{width:12px;height:12px;border-radius:50%;background:var(--coral);flex:none}
+.hint.done{display:inline-flex;align-items:center;gap:6px}
+.hint.done::before{content:"";flex:none;width:16px;height:16px;background:currentColor;-webkit-mask:${CHECK} center/contain no-repeat;mask:${CHECK} center/contain no-repeat}
 .rec-controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
 .rec-live{color:var(--danger);font-weight:600}
 .tips{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:14px 16px;font-size:.9rem;color:var(--body);margin:0 0 18px}
@@ -72,7 +81,7 @@ function PoweredBy() {
 function Nav(props: { back: boolean; next?: string }) {
   return (
     <div class="step-nav" hidden>
-      {props.back && <button type="button" class="back" data-back aria-label="Back">←</button>}
+      {props.back && <button type="button" class="back" data-back aria-label="Back">{raw(iconSvg("arrowLeft", { size: "22px" }))}</button>}
       <button type="button" class="btn big grow" data-next>{props.next ?? "Continue"}</button>
     </div>
   );
@@ -151,7 +160,7 @@ export function CollectPage(props: {
                   {[5, 4, 3, 2, 1].map((r) => (
                     <>
                       <input type="radio" id={`r${r}`} name="rating" value={String(r)} checked={v.rating === String(r)} />
-                      <label for={`r${r}`} title={`${r} star${r > 1 ? "s" : ""}`} aria-label={`${r} star${r > 1 ? "s" : ""}`}>★</label>
+                      <label for={`r${r}`} title={`${r} star${r > 1 ? "s" : ""}`} aria-label={`${r} star${r > 1 ? "s" : ""}`}>{raw(iconSvg("star", { filled: true, strokeWidth: 1.5 }))}</label>
                     </>
                   ))}
                 </div>
@@ -181,7 +190,7 @@ export function CollectPage(props: {
                 </div>
               </div>
               <div class="step-nav">
-                <button type="button" class="back" data-back aria-label="Back" hidden>←</button>
+                <button type="button" class="back" data-back aria-label="Back" hidden>{raw(iconSvg("arrowLeft", { size: "22px" }))}</button>
                 <button class="btn big grow" type="submit" name="mode" value="feedback" id="send-feedback">Send privately</button>
               </div>
             </section>
@@ -194,7 +203,7 @@ export function CollectPage(props: {
             {uploads.video && (
               <div class="modes" id="modes" role="group" aria-label="How do you want to answer?" hidden>
                 <button type="button" aria-pressed="true" data-mode="write">Write it</button>
-                <button type="button" aria-pressed="false" data-mode="video">● Record a video</button>
+                <button type="button" aria-pressed="false" data-mode="video">{raw(iconSvg("video", { size: "18px" }))}Record a video</button>
               </div>
             )}
 
@@ -206,10 +215,10 @@ export function CollectPage(props: {
                   <span class="rec-badge" id="rec-badge" hidden></span>
                 </div>
                 <div class="rec-controls">
-                  <button type="button" class="btn" id="rec-start">● Start recording</button>
-                  <button type="button" class="btn coral" id="rec-stop" hidden>■ Stop</button>
+                  <button type="button" class="btn" id="rec-start"><span class="rec-dot" aria-hidden="true"></span>Start recording</button>
+                  <button type="button" class="btn coral" id="rec-stop" hidden>{raw(iconSvg("stop", { filled: true, size: "14px" }))}Stop</button>
                   <button type="button" class="btn outline" id="rec-redo" hidden>Record again</button>
-                  <span class="hint" id="rec-status" aria-live="polite">{v.videoKey ? "Video attached ✓" : ""}</span>
+                  <span class={`hint${v.videoKey ? " done" : ""}`} id="rec-status" aria-live="polite">{v.videoKey ? "Video attached" : ""}</span>
                 </div>
                 <input type="hidden" name="videoKey" id="videoKey" value={v.videoKey ?? ""} />
               </div>
@@ -312,10 +321,10 @@ export function CollectPage(props: {
               <div class="field" id="photo-field" hidden>
                 <span class="sr" id="photo-label">Your photo</span>
                 <div class="photo-pick">
-                  <span class="avatar" id="photo-preview" aria-hidden="true">☺</span>
+                  <span class="avatar" id="photo-preview" aria-hidden="true">{raw(iconSvg("person", { size: "26px", strokeWidth: 1.75 }))}</span>
                   <input type="file" id="photo" accept="image/jpeg,image/png,image/webp" aria-labelledby="photo-label" />
                   <label class="btn outline" for="photo">Add your photo</label>
-                  <span class="hint" id="photo-status" aria-live="polite">{v.photoKey ? "Photo attached ✓" : "Optional"}</span>
+                  <span class={`hint${v.photoKey ? " done" : ""}`} id="photo-status" aria-live="polite">{v.photoKey ? "Photo attached" : "Optional"}</span>
                 </div>
                 <input type="hidden" name="photoKey" id="photoKey" value={v.photoKey ?? ""} />
               </div>
@@ -354,7 +363,7 @@ export function CollectPage(props: {
             )}
 
             <div class="step-nav">
-              <button type="button" class="back" data-back aria-label="Back" hidden>←</button>
+              <button type="button" class="back" data-back aria-label="Back" hidden>{raw(iconSvg("arrowLeft", { size: "22px" }))}</button>
               <button class="btn big grow" type="submit" id="send">Send testimonial</button>
             </div>
           </section>

@@ -19,6 +19,9 @@ button.secondary { background: #fff; color: var(--text); border: 1px solid var(-
 .source { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
 .alert { background: #fef3f2; border: 1px solid #fecdca; color: var(--danger); padding: 8px 12px; border-radius: 8px; }
 .notice { background: #dafbe1; border: 1px solid #aceebb; color: var(--ok); padding: 8px 12px; border-radius: 8px; }
+/* A tick before good news: the Lucide "check" icon (lucide.dev, ISC licence). */
+.notice { display: flex; align-items: center; gap: 8px; }
+.notice::before { content: ""; flex: none; width: 16px; height: 16px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center/contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center/contain no-repeat; }
 .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 a { color: var(--accent); }
 [hidden] { display: none !important; }

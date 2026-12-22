@@ -191,8 +191,8 @@
         badge.hidden = true;
         stop.hidden = true;
         redo.hidden = false;
-        status.className = "hint";
-        status.textContent = "Video ready ✓ It uploads when you send.";
+        status.className = "hint done";
+        status.textContent = "Video ready. It uploads when you send.";
       };
       empty.hidden = true;
       preview.hidden = false;
@@ -206,12 +206,12 @@
       stop.hidden = false;
       let used = 0;
       badge.hidden = false;
-      badge.textContent = `● ${clock(0)} / ${clock(maxSeconds)}`;
+      badge.textContent = `${clock(0)} / ${clock(maxSeconds)}`;
       status.className = "rec-live";
       status.textContent = "Recording…";
       timer = setInterval(() => {
         used += 1;
-        badge.textContent = `● ${clock(used)} / ${clock(maxSeconds)}`;
+        badge.textContent = `${clock(used)} / ${clock(maxSeconds)}`;
         if (used >= maxSeconds) rec.state === "recording" && rec.stop();
       }, 1000);
     });
@@ -247,14 +247,22 @@
         img.alt = "";
         img.src = URL.createObjectURL(photoBlob);
         $("photo-preview").replaceChildren(img);
-        $("photo-status").textContent = "Photo ready ✓";
+        $("photo-status").className = "hint done";
+        $("photo-status").textContent = "Photo ready";
       } catch {
+        $("photo-status").className = "hint";
         $("photo-status").textContent = "That image couldn't be read. Try a JPEG or PNG.";
       }
     });
   }
 
   /* ---------- Submit: upload first ---------- */
+
+  /** A status line under the recorder or photo; `done` adds a tick. */
+  const say = (id, text, done = false) => {
+    $(id).className = done ? "hint done" : "hint";
+    $(id).textContent = text;
+  };
 
   let submitting = false;
   form.addEventListener("submit", async (e) => {
@@ -273,12 +281,12 @@
     button.disabled = true;
     try {
       if (needVideo) {
-        $("videoKey").value = await upload("video", videoBlob, videoBlob.type, (t) => ($("rec-status").textContent = t));
-        $("rec-status").textContent = "Video uploaded ✓";
+        $("videoKey").value = await upload("video", videoBlob, videoBlob.type, (t) => say("rec-status", t));
+        say("rec-status", "Video uploaded", true);
       }
       if (needPhoto) {
-        $("photoKey").value = await upload("photo", photoBlob, "image/jpeg", (t) => ($("photo-status").textContent = t));
-        $("photo-status").textContent = "Photo uploaded ✓";
+        $("photoKey").value = await upload("photo", photoBlob, "image/jpeg", (t) => say("photo-status", t));
+        say("photo-status", "Photo uploaded", true);
       }
       submitting = true;
       // Native submit: a field named "submit" would otherwise shadow form.submit.
