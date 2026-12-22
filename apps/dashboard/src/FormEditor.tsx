@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from "react";
 import { UploadHint, type ConnectionsInfo } from "./ConnectionsTab.tsx";
 import type { ExtraForm, FormQuestion, FormSettings } from "@laurels/shared";
-import { api, type Project } from "./lib.ts";
+import { api, useUnsaved, type Project } from "./lib.ts";
+import { SaveBar } from "./SaveBar.tsx";
 
 export function Section({ title, hint, open, children }: { title: string; hint?: string; open?: boolean; children: ReactNode }) {
   return (
@@ -47,6 +48,7 @@ export function FormEditor({
   const [meta, setMeta] = useState({ name: extra?.name ?? "", slug: extra?.slug ?? "" });
   const [tags, setTags] = useState(initial.autoTags.join(", "));
   const [saved, setSaved] = useState(true);
+  useUnsaved(!saved);
   const [error, setError] = useState<string | null>(null);
 
   const set = <K extends keyof FormSettings>(k: K, v: FormSettings[K]) => {
@@ -284,11 +286,11 @@ export function FormEditor({
         )}
       </Section>
 
-      {error && <div className="alert">{error}</div>}
-      <button className="btn wide" onClick={save} disabled={saved}>{saved ? "Saved" : "Save form"}</button>
       {extra && (
         <button className="btn ghost small danger fe-delete" onClick={remove}>Delete this form</button>
       )}
+      {error && <div className="alert">{error}</div>}
+      <SaveBar saved={saved} onSave={save} label="Save form" />
     </aside>
   );
 }

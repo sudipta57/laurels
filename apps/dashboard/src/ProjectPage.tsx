@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { formSettingsSchema, type Widget } from "@laurels/shared";
-import { api, can, type AppConfig, type InboxItem, type Project } from "./lib.ts";
+import { api, can, leaveOk, type AppConfig, type InboxItem, type Project } from "./lib.ts";
 import { AlertsCard } from "./AlertsCard.tsx";
 import { WebhooksCard } from "./WebhooksCard.tsx";
 import { CopyField } from "./CopyField.tsx";
@@ -78,6 +78,7 @@ function WallTab({ project, config, onSaved }: { project: Project; config: AppCo
   }, [project.id]);
 
   async function addWidget() {
+    if (!leaveOk()) return;
     setError(null);
     const id = Math.random().toString(36).slice(2, 10);
     const n = widgets.length + 1;
@@ -94,9 +95,9 @@ function WallTab({ project, config, onSaved }: { project: Project; config: AppCo
   return (
     <div className="stack">
       <div className="filters form-tabs" role="group" aria-label="Wall and widgets">
-        <button className={`chip ${widgetId === null ? "active" : ""}`} onClick={() => setWidgetId(null)}>Wall page</button>
+        <button className={`chip ${widgetId === null ? "active" : ""}`} onClick={() => leaveOk() && setWidgetId(null)}>Wall page</button>
         {widgets.map((w) => (
-          <button key={w.id} className={`chip ${widgetId === w.id ? "active" : ""}`} onClick={() => setWidgetId(w.id)}>{w.name}</button>
+          <button key={w.id} className={`chip ${widgetId === w.id ? "active" : ""}`} onClick={() => leaveOk() && setWidgetId(w.id)}>{w.name}</button>
         ))}
         {widgets.length < 20 && can(project, "editor") && <button className="chip" onClick={addWidget}>+ New widget</button>}
       </div>
@@ -134,6 +135,7 @@ function ShareTab({ project, config, onSaved }: { project: Project; config: AppC
   const link = current ? `${base}/c/${project.slug}/${current.slug}` : `${base}/c/${project.slug}`;
 
   async function addForm() {
+    if (!leaveOk()) return;
     setError(null);
     const n = project.settings.forms.length + 2;
     const id = Math.random().toString(36).slice(2, 10);
@@ -154,9 +156,9 @@ function ShareTab({ project, config, onSaved }: { project: Project; config: AppC
       <section className="card stack">
         <h2>1. Collect</h2>
         <div className="filters form-tabs" role="group" aria-label="Forms">
-          <button className={`chip ${formId === null ? "active" : ""}`} onClick={() => setFormId(null)}>Main form</button>
+          <button className={`chip ${formId === null ? "active" : ""}`} onClick={() => leaveOk() && setFormId(null)}>Main form</button>
           {project.settings.forms.map((f) => (
-            <button key={f.id} className={`chip ${formId === f.id ? "active" : ""}`} onClick={() => setFormId(f.id)}>{f.name}</button>
+            <button key={f.id} className={`chip ${formId === f.id ? "active" : ""}`} onClick={() => leaveOk() && setFormId(f.id)}>{f.name}</button>
           ))}
           {project.settings.forms.length < 10 && can(project, "editor") && <button className="chip" onClick={addForm}>+ New form</button>}
         </div>

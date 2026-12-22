@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import type { SalesSettings } from "@laurels/shared";
-import { api, copy, navigate, type Project } from "./lib.ts";
+import { api, copy, navigate, useUnsaved, type Project } from "./lib.ts";
 
 interface SalesInfo {
   webhookUrl: string;
@@ -89,6 +89,7 @@ function StripeCard({ project, info, onChange }: { project: Project; info: Sales
 function EmailCard({ project, onSaved, canSend }: { project: Project; onSaved: (p: Project) => void; canSend: boolean }) {
   const [s, setS] = useState<SalesSettings>(project.settings.sales);
   const [saved, setSaved] = useState(true);
+  useUnsaved(!saved);
   const [msg, setMsg] = useState<Msg>(null);
   const set = <K extends keyof SalesSettings>(k: K, v: SalesSettings[K]) => {
     setS((x) => ({ ...x, [k]: v }));

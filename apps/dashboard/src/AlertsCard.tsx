@@ -1,12 +1,13 @@
 import { useState } from "react";
 import type { AlertSettings } from "@laurels/shared";
-import { api, type Project } from "./lib.ts";
+import { api, useUnsaved, type Project } from "./lib.ts";
 
 type Result = { slack: string; discord: string };
 
 export function AlertsCard({ project, onSaved }: { project: Project; onSaved: (p: Project) => void }) {
   const [alerts, setAlerts] = useState<AlertSettings>(project.settings.alerts);
   const [saved, setSaved] = useState(true);
+  useUnsaved(!saved);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 

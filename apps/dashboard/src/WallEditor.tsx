@@ -3,7 +3,8 @@ import { ANONYMOUS_NAME, type WallLayout, type WallSettings, type Widget } from 
 import { CopyField } from "./CopyField.tsx";
 import { EmbedHelp } from "./EmbedHelp.tsx";
 import { Section, Toggle } from "./FormEditor.tsx";
-import { api, type AppConfig, type InboxItem, type Project } from "./lib.ts";
+import { api, useUnsaved, type AppConfig, type InboxItem, type Project } from "./lib.ts";
+import { SaveBar } from "./SaveBar.tsx";
 import { WallPreview } from "./WallPreview.tsx";
 
 /** The templates, in the order the picker shows them. */
@@ -53,6 +54,7 @@ export function WallEditor({
   const [name, setName] = useState(widget?.name ?? "");
   const [tags, setTags] = useState(look.tags.join(", "));
   const [saved, setSaved] = useState(true);
+  useUnsaved(!saved);
   const [error, setError] = useState<string | null>(null);
 
   const set = <K extends keyof WallSettings>(k: K, v: WallSettings[K]) => {
@@ -267,9 +269,9 @@ export function WallEditor({
           )}
         </Section>
 
-        {error && <div className="alert">{error}</div>}
-        <button className="btn wide" onClick={save} disabled={saved}>{saved ? "Saved" : widget ? "Save widget" : "Save wall"}</button>
         {widget && <button className="btn ghost small danger fe-delete" onClick={remove}>Delete this widget</button>}
+        {error && <div className="alert">{error}</div>}
+        <SaveBar saved={saved} onSave={save} label={widget ? "Save widget" : "Save wall"} />
       </aside>
 
       <section className="stack">

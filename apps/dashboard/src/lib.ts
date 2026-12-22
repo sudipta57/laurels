@@ -74,13 +74,54 @@ export interface InboxItem extends PublicTestimonial {
 /* ---------- Tiny router ---------- */
 
 const listeners = new Set<() => void>();
-window.addEventListener("popstate", () => listeners.forEach((l) => l()));
+/** Where the dashboard is, to come back to when someone cancels leaving unsaved changes with the browser's back button. */
+let here = window.location.pathname + window.location.search;
+window.addEventListener("popstate", () => {
+  if (!leaveOk()) {
+    window.history.pushState(null, "", here);
+    return;
+  }
+  here = window.location.pathname + window.location.search;
+  listeners.forEach((l) => l());
+});
 
 export function navigate(to: string) {
   if (to === window.location.pathname + window.location.search) return;
+  if (!leaveOk()) return;
   window.history.pushState(null, "", to);
+  here = to;
   listeners.forEach((l) => l());
   window.scrollTo(0, 0);
+}
+
+/* ---------- Unsaved changes ---------- */
+
+/** One token per editor with changes not saved yet. */
+const unsaved = new Set<symbol>();
+
+/** True when nothing is unsaved, or the person chose to leave anyway. */
+export function leaveOk(): boolean {
+  if (unsaved.size === 0) return true;
+  if (!window.confirm("You have unsaved changes. Leave without saving them?")) return false;
+  unsaved.clear();
+  return true;
+}
+
+// Closing or reloading the page asks too.
+window.addEventListener("beforeunload", (e) => {
+  if (unsaved.size) e.preventDefault();
+});
+
+/** Marks an editor as having unsaved changes while `dirty` is true. */
+export function useUnsaved(dirty: boolean) {
+  useEffect(() => {
+    if (!dirty) return;
+    const token = Symbol("unsaved");
+    unsaved.add(token);
+    return () => {
+      unsaved.delete(token);
+    };
+  }, [dirty]);
 }
 
 export function usePath(): string {

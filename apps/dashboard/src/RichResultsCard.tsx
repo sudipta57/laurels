@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { countsForRichResults, ratingSummary, type RichResultsSettings, type SOFTWARE_CATEGORIES } from "@laurels/shared";
-import { api, type AppConfig, type InboxItem, type Project } from "./lib.ts";
+import { api, useUnsaved, type AppConfig, type InboxItem, type Project } from "./lib.ts";
 
 const CATEGORY_NAMES: Record<(typeof SOFTWARE_CATEGORIES)[number], string> = {
   BusinessApplication: "Business",
@@ -30,6 +30,7 @@ export function RichResultsCard({ project, config, onSaved }: { project: Project
   const [rich, setRich] = useState<RichResultsSettings>(project.settings.richResults);
   const [all, setAll] = useState<InboxItem[] | null>(null);
   const [saved, setSaved] = useState(true);
+  useUnsaved(!saved);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
