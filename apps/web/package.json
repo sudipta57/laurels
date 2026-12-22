@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch --env-file-if-exists=../../.env src/node.ts",
+    "demo": "tsx --env-file-if-exists=../../.env src/demo.ts",
     "build": "node scripts/build.mjs",
     "start": "node --env-file-if-exists=../../.env dist/server.js",
     "typecheck": "tsc -p . && tsc -p tsconfig.worker.json",

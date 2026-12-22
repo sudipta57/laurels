@@ -12,6 +12,7 @@
     "build": "turbo run build",
     "typecheck": "turbo run typecheck",
     "start": "pnpm --filter @laurels/web start",
+    "demo": "turbo run build --filter=@laurels/dashboard --filter=@laurels/widget --output-logs=errors-only && pnpm --filter @laurels/web demo",
     "db:generate": "pnpm --filter @laurels/db generate",
     "test": "vitest run"
   },
