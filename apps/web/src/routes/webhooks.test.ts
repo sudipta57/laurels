@@ -71,15 +71,18 @@ describe("webhooks", () => {
     await t.req(`/c/${p.slug}`, { form: { mode: "feedback", rating: "2", feedback: "Too slow" } });
     await t.req(`/api/projects/${p.id}/import/rows`, { json: { rows: [{ authorName: "Lee", text: "Imported" }] }, cookie });
     await t.flush();
-    expect(got.map((d) => [d.json.type, d.json.testimonial.authorName, d.json.testimonial.kind])).toEqual([
+    // Each delivery signs in the background, so they can arrive in either order.
+    const created = got.map((d) => [d.json.type, String(d.json.testimonial.authorName), String(d.json.testimonial.kind)]).sort((a, b) => a[1]!.localeCompare(b[1]!));
+    expect(created).toEqual([
       ["testimonial.created", "Ana", "testimonial"],
       ["testimonial.created", "Anonymous", "feedback"],
     ]);
-    expect(got[0]!.json.testimonial.authorEmail).toBe("ana@example.test");
-    expect(got[0]!.json.project.slug).toBe(p.slug);
+    const ana = got.find((d) => d.json.testimonial.authorName === "Ana")!;
+    expect(ana.json.testimonial.authorEmail).toBe("ana@example.test");
+    expect(ana.json.project.slug).toBe(p.slug);
 
     // Approving in the inbox sends testimonial.approved, once.
-    const id = got[0]!.json.testimonial.id as string;
+    const id = ana.json.testimonial.id as string;
     await t.req(`/api/testimonials/${id}`, { method: "PATCH", json: { status: "approved" }, cookie });
     await t.req(`/api/testimonials/${id}`, { method: "PATCH", json: { favourite: true }, cookie });
     await t.flush();
