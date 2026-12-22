@@ -1,6 +1,6 @@
 # Add a testimonial wall to Webflow
 
-1. In Laurels, open your project → **Collect & share** → copy the **Embed on your site** snippet.
+1. In Laurels, open your project → **Collect & share**, choose **Webflow** under **Your site builder**, and copy the code.
 2. In the Webflow Designer, open the **Add** panel and drag a **Code Embed** element onto the page.
 3. Paste the snippet and click **Save & Close**.
 4. Publish your site. The wall appears on the published site (the Designer shows a placeholder).

@@ -14,7 +14,7 @@ The plugin loads the script once per page, even with several walls.
 
 ## Option 2: no plugin
 
-Add a **Custom HTML** block and paste the snippet from **Collect & share**:
+Add a **Custom HTML** block and paste the code from **Collect & share** (choose **WordPress** under **Your site builder**):
 
 ```html
 <div data-laurels-wall="your-slug"></div>

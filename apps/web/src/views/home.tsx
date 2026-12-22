@@ -109,7 +109,7 @@ export function HomePage() {
             <a class="btn big" href="/app/">Create your free wall</a>
             <a class="btn big outline" href="#selfhost">Self-host in one command</a>
           </div>
-          <p class="small">No credit card. Works on Framer, Webflow, WordPress, Notion and plain HTML.</p>
+          <p class="small">No credit card. Works on Wix, Squarespace, Shopify, Webflow, Framer, WordPress, Notion and any HTML page.</p>
         </section>
 
         <section class="strip" aria-labelledby="example-label">

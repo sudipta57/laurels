@@ -2,7 +2,7 @@
 
 Notion pages can't run scripts, so use the embed link instead of the snippet.
 
-1. In Laurels, open your project → **Collect & share** → copy the **Embed link for Notion and iframes** (`https://…/w/your-slug/embed`).
+1. In Laurels, open your project → **Collect & share**, choose **Notion** under **Your site builder**, and copy the link (`https://…/w/your-slug/embed`).
 2. In Notion, type `/embed`, choose **Embed**, paste the link and click **Embed link**.
 3. Drag the bottom edge of the embed to give the wall enough height.
 
