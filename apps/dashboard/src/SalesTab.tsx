@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import type { SalesSettings } from "@laurels/shared";
-import { api, copy, type Project } from "./lib.ts";
+import { api, copy, navigate, type Project } from "./lib.ts";
 
 interface SalesInfo {
   webhookUrl: string;
   stripeConnected: boolean;
-  ownResendKey: boolean;
-  emailFrom: string;
-  instanceSender: boolean;
+  /** How emails go out: the project's own sender (Connections), the server's, or none. */
+  sender: { own: boolean; address: string } | null;
   monthlyCap: number;
   sentThisMonth: number;
   recent: { id: string; kind: string; toEmail: string; status: string; note: string | null; sendAt: string; sentAt: string | null }[];
@@ -30,10 +29,10 @@ export function SalesTab({ project, onSaved }: { project: Project; onSaved: (p: 
     <div className="split">
       <section className="stack">
         <StripeCard project={project} info={info} onChange={load} />
-        <EmailCard project={project} onSaved={onSaved} canSend={info.instanceSender || info.ownResendKey} />
+        <EmailCard project={project} onSaved={onSaved} canSend={Boolean(info.sender)} />
         <RecentCard info={info} />
       </section>
-      <SenderCard project={project} info={info} onChange={load} />
+      <SenderCard project={project} info={info} />
     </div>
   );
 }
@@ -193,54 +192,26 @@ function RecentCard({ info }: { info: SalesInfo }) {
   );
 }
 
-function SenderCard({ project, info, onChange }: { project: Project; info: SalesInfo; onChange: () => void }) {
-  const [key, setKey] = useState("");
-  const [from, setFrom] = useState(info.emailFrom);
-  const [msg, setMsg] = useState<Msg>(null);
-
-  async function save(body: Record<string, string>) {
-    setMsg(null);
-    try {
-      await api(`/projects/${project.id}/sales/secrets`, { method: "PUT", body });
-      setKey("");
-      setMsg({ ok: true, text: "Saved." });
-      onChange();
-    } catch (e) {
-      setMsg({ ok: false, text: (e as Error).message });
-    }
-  }
-
-  const usingOwn = info.ownResendKey && info.emailFrom;
+function SenderCard({ project, info }: { project: Project; info: SalesInfo }) {
+  const own = info.sender?.own;
+  const full = !own && info.sender && info.monthlyCap > 0 && info.sentThisMonth >= info.monthlyCap;
   return (
-    <aside className="card settings">
+    <aside className="card settings stack sender-card">
       <h2>Sender</h2>
-      {usingOwn ? (
-        <p className="small">Sending with <strong>your own Resend key</strong> from {info.emailFrom}. No monthly limit.</p>
-      ) : info.instanceSender ? (
+      {own ? (
+        <p className="small">Sending with <strong>your own email sender</strong> from {info.sender!.address}. No monthly limit.</p>
+      ) : info.sender ? (
         <p className="small">
           Sending with the Laurels sender: <strong>{info.sentThisMonth}</strong>
           {info.monthlyCap > 0 ? <> of {info.monthlyCap}</> : null} emails this month.
         </p>
       ) : (
-        <p className="small">This server has no email sender. Add your own Resend key to send.</p>
+        <p className="small">There's no email sender yet, so these emails can't go out.</p>
       )}
-      {info.monthlyCap > 0 && info.instanceSender && info.sentThisMonth >= info.monthlyCap && !usingOwn && (
-        <div className="alert small">Monthly limit reached. New emails wait as skipped until you add your own key.</div>
-      )}
-      <h2>Your own Resend key</h2>
-      <p className="muted small">Optional: unlimited emails from your own domain. Create a key at resend.com and verify your domain there.</p>
-      <label className="field">
-        <span>Resend API key</span>
-        <input type="password" value={key} placeholder={info.ownResendKey ? "••••••• (saved)" : "re_…"} onChange={(e) => setKey(e.target.value.trim())} autoComplete="off" />
-      </label>
-      <label className="field">
-        <span>From address</span>
-        <input type="email" value={from} placeholder="hello@your-domain.com" onChange={(e) => setFrom(e.target.value.trim())} />
-      </label>
-      <Message msg={msg} />
-      <div className="row-buttons">
-        <button className="btn" disabled={!key && from === info.emailFrom} onClick={() => save({ ...(key ? { resendApiKey: key } : {}), emailFrom: from })}>Save</button>
-        {info.ownResendKey && <button className="btn ghost small danger" onClick={() => save({ resendApiKey: "", emailFrom: "" })}>Remove</button>}
+      {full && <div className="alert small">Monthly limit reached. New emails wait as skipped until next month, or until you connect your own sender.</div>}
+      {!own && <p className="muted small">Connect your own Resend or Amazon SES sender for unlimited emails from your own domain.</p>}
+      <div>
+        <button className="btn secondary small" onClick={() => navigate(`/app/p/${project.id}/connections`)}>{own ? "Change it in Connections" : "Connect your own email"}</button>
       </div>
     </aside>
   );

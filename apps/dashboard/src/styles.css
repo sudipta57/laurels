@@ -351,6 +351,9 @@ p.builder-steps { padding-left: 0; }
 .check-steps li > span[aria-hidden] { font-weight: 700; width: 1em; flex: none; }
 .check-steps li.ok > span[aria-hidden] { color: var(--ok); }
 .check-steps li.bad > span[aria-hidden] { color: var(--danger); }
+.toggle-hint { margin: -4px 0 4px 28px; }
+.sender-card { gap: 10px; }
+.sender-card > p, .sender-card > h2 { margin: 0; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

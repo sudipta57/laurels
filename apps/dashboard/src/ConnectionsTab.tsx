@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { CopyField } from "./CopyField.tsx";
-import { api, ApiError, navigate, type Project } from "./lib.ts";
+import { api, ApiError, can, navigate, type Project } from "./lib.ts";
 
 export interface ConnectionsInfo {
   storage: {
@@ -26,12 +26,13 @@ type Msg = { ok: boolean; text: string } | null;
 const GUIDES = "https://github.com/sudipta57/laurels/blob/main/docs/connections/";
 
 /** What's connected, for the tab and for hints elsewhere (forms, Ask by email). Editors and up can read it. */
-export function useConnections(projectId: string) {
+export function useConnections(projectId: string, enabled = true) {
   const [info, setInfo] = useState<ConnectionsInfo | null>(null);
   const [error, setError] = useState<string | null>(null);
   const load = useCallback(() => {
+    if (!enabled) return;
     api<ConnectionsInfo>(`/projects/${projectId}/connections`).then(setInfo).catch((e: Error) => setError(e.message));
-  }, [projectId]);
+  }, [projectId, enabled]);
   useEffect(load, [load]);
   return { info, error, load };
 }
@@ -56,6 +57,41 @@ function Steps({ steps }: { steps: Step[] }) {
       ))}
     </ul>
   );
+}
+
+/** Where uploads would go: the project's own bucket, the server's storage (or its free videos used up), or nowhere. */
+export function uploadState(info: ConnectionsInfo): "own" | "server" | "full" | "none" {
+  const s = info.storage;
+  if (s.own) return "own";
+  if (!s.server) return "none";
+  return s.videoCap > 0 && s.videosUsed >= s.videoCap ? "full" : "server";
+}
+
+/** A short note under the form editor's video and photo switches, when uploads can't happen (or are running out). */
+export function UploadHint({ project, info, kind }: { project: Project; info: ConnectionsInfo | null; kind: "video" | "photo" }) {
+  if (!info) return null;
+  const state = uploadState(info);
+  const admin = can(project, "admin");
+  const fix = (text: string) =>
+    admin ? (
+      <button className="link" onClick={() => navigate(`/app/p/${project.id}/connections`)}>{text}</button>
+    ) : (
+      <>An admin can connect a bucket in Connections.</>
+    );
+  if (state === "none") {
+    return kind === "video" ? (
+      <p className="muted small toggle-hint">This server has no storage, so people can paste a YouTube or Loom link but can't record one. {fix("Connect your own bucket")}</p>
+    ) : (
+      <p className="muted small toggle-hint">Photos need storage, and this server has none. {fix("Connect your own bucket")}</p>
+    );
+  }
+  if (kind === "video" && state === "full") {
+    return <p className="warn small toggle-hint">The free uploaded videos are used up, so people paste a YouTube or Loom link instead. {fix("Connect your own bucket for unlimited")}</p>;
+  }
+  if (kind === "video" && state === "server" && info.storage.videoCap > 0) {
+    return <p className="muted small toggle-hint">{info.storage.videosUsed} of {info.storage.videoCap} free uploaded videos used, across your projects.</p>;
+  }
+  return null;
 }
 
 /** Connections: the project's own storage bucket and email sender, plus where Stripe and AI stand. Admins only. */

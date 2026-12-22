@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { UploadHint, type ConnectionsInfo } from "./ConnectionsTab.tsx";
 import type { ExtraForm, FormQuestion, FormSettings } from "@laurels/shared";
 import { api, type Project } from "./lib.ts";
 
@@ -26,7 +27,20 @@ export function Toggle({ checked, onChange, children }: { checked: boolean; onCh
 const newId = () => Math.random().toString(36).slice(2, 10);
 
 /** Everything about the collection form: its pages, questions, fields, consent and behaviour. */
-export function FormEditor({ project, formId, onSaved, onDeleted }: { project: Project; formId: string | null; onSaved: (p: Project) => void; onDeleted?: () => void }) {
+export function FormEditor({
+  project,
+  formId,
+  onSaved,
+  onDeleted,
+  connections = null,
+}: {
+  project: Project;
+  formId: string | null;
+  onSaved: (p: Project) => void;
+  onDeleted?: () => void;
+  /** What's connected, for notes when photos or recorded videos can't be taken. */
+  connections?: ConnectionsInfo | null;
+}) {
   const extra = formId ? project.settings.forms.find((f) => f.id === formId) : undefined;
   const initial: FormSettings = extra ?? project.settings.form;
   const [form, setForm] = useState<FormSettings>(initial);
@@ -158,6 +172,7 @@ export function FormEditor({ project, formId, onSaved, onDeleted }: { project: P
           <textarea value={form.tip} maxLength={300} rows={2} placeholder="Leave empty to hide" onChange={(e) => set("tip", e.target.value)} />
         </label>
         <Toggle checked={form.askVideo} onChange={(v) => set("askVideo", v)}>Allow video (recorded or a YouTube/Loom link)</Toggle>
+        {form.askVideo && <UploadHint project={project} info={connections} kind="video" />}
       </Section>
 
       <Section title="Extra questions" hint={`${form.questions.length} of 5`}>
@@ -190,7 +205,8 @@ export function FormEditor({ project, formId, onSaved, onDeleted }: { project: P
         <p className="muted small">Name and email are always asked. Email is never shown publicly.</p>
         <Toggle checked={form.fields.role} onChange={(v) => patch("fields", { role: v })}>Role</Toggle>
         <Toggle checked={form.fields.company} onChange={(v) => patch("fields", { company: v })}>Company</Toggle>
-        <Toggle checked={form.fields.photo} onChange={(v) => patch("fields", { photo: v })}>Photo (needs storage)</Toggle>
+        <Toggle checked={form.fields.photo} onChange={(v) => patch("fields", { photo: v })}>Photo</Toggle>
+        {form.fields.photo && <UploadHint project={project} info={connections} kind="photo" />}
         <Toggle checked={form.fields.website} onChange={(v) => patch("fields", { website: v })}>Website</Toggle>
         <Toggle checked={form.fields.x} onChange={(v) => patch("fields", { x: v })}>X username</Toggle>
         <Toggle checked={form.fields.linkedin} onChange={(v) => patch("fields", { linkedin: v })}>LinkedIn profile</Toggle>

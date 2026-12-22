@@ -113,11 +113,11 @@ export function AskPanel({ project, onClose }: { project: Project; onClose: () =
           There's no way to send email yet.{" "}
           {can(project, "admin") ? (
             <>
-              Add your own Resend key in{" "}
-              <button className="link" onClick={() => navigate(`/app/p/${project.id}/sales`)}>Sale emails</button>.
+              Connect your own email in{" "}
+              <button className="link" onClick={() => navigate(`/app/p/${project.id}/connections`)}>Connections</button>.
             </>
           ) : (
-            "An admin can add a Resend key in Sale emails."
+            "An admin can connect your own email in Connections."
           )}
         </div>
       ) : info ? (

@@ -10,7 +10,7 @@ import { InboxTab } from "./InboxTab.tsx";
 import { SalesTab } from "./SalesTab.tsx";
 import { NumbersTab } from "./NumbersTab.tsx";
 import { TeamTab } from "./TeamTab.tsx";
-import { ConnectionsTab } from "./ConnectionsTab.tsx";
+import { ConnectionsTab, useConnections } from "./ConnectionsTab.tsx";
 import { RichResultsCard } from "./RichResultsCard.tsx";
 import { WallEditor } from "./WallEditor.tsx";
 
@@ -130,6 +130,7 @@ function ShareTab({ project, config, onSaved }: { project: Project; config: AppC
   const [formId, setFormId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const current = formId ? project.settings.forms.find((f) => f.id === formId) : undefined;
+  const { info: connections } = useConnections(project.id, can(project, "editor"));
   const link = current ? `${base}/c/${project.slug}/${current.slug}` : `${base}/c/${project.slug}`;
 
   async function addForm() {
@@ -186,7 +187,7 @@ function ShareTab({ project, config, onSaved }: { project: Project; config: AppC
       <div className="stack">
         {!can(project, "editor") && <ReadOnlyNote />}
         <fieldset className="readonly" disabled={!can(project, "editor")}>
-          <FormEditor key={formId ?? "main"} project={project} formId={formId} onSaved={onSaved} onDeleted={() => setFormId(null)} />
+          <FormEditor key={formId ?? "main"} project={project} formId={formId} onSaved={onSaved} onDeleted={() => setFormId(null)} connections={connections} />
         </fieldset>
         {can(project, "admin") && <AlertsCard project={project} onSaved={onSaved} />}
         {can(project, "admin") && <WebhooksCard project={project} />}
