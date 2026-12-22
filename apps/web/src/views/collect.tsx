@@ -220,6 +220,7 @@ export function CollectPage(props: {
               <textarea id="text" name="text" required maxlength={2000} aria-describedby="text-error" placeholder="What was it like before? What changed?">{v.text ?? ""}</textarea>
               {err("text")}
             </div>
+            {f.tip && <p class="tips"><b>Tip:</b> {f.tip}</p>}
 
             {f.askVideo && (
               <div class="field" id="link-field">
@@ -229,7 +230,6 @@ export function CollectPage(props: {
               </div>
             )}
 
-            {f.tip && <p class="tips"><b>Tip:</b> {f.tip}</p>}
             <Nav back={back()} />
           </section>
 
@@ -425,6 +425,8 @@ export function ThanksPage(props: {
   /** Shown only to the person who just answered. */
   reward?: { message: string; code: string } | null;
   rewardByEmail?: boolean;
+  /** False while the wall has nothing on it, so there's nothing to "see what others said" on yet. */
+  wallHasTestimonials?: boolean;
 }) {
   if (props.isPrivate) {
     return (
@@ -440,7 +442,8 @@ export function ThanksPage(props: {
       </Layout>
     );
   }
-  const text = `I just shared how ${props.name} helped me. See what others say:`;
+  const filled = props.wallHasTestimonials !== false;
+  const text = filled ? `I just shared how ${props.name} helped me. See what others say:` : `I just shared how ${props.name} helped me.`;
   const x = `https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(props.wallUrl)}`;
   const li = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(props.wallUrl)}`;
   return (
@@ -455,7 +458,7 @@ export function ThanksPage(props: {
           <span class="label">Tell others about {props.name}</span>
           <a class="btn big" href={x} target="_blank" rel="noopener">Post on X</a>
           <a class="btn big outline" href={li} target="_blank" rel="noopener">Share on LinkedIn</a>
-          <a class="btn big outline" href={`/w/${props.slug}`}>See what others said</a>
+          {filled && <a class="btn big outline" href={`/w/${props.slug}`}>See what others said</a>}
         </div>
         <PoweredBy />
       </main>

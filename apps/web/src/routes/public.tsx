@@ -330,6 +330,12 @@ export function publicRoutes(
         rewardByEmail = from.reward.delivery !== "page" && !!t.authorEmail;
       }
     }
+    const onWall = await db
+      .select({ id: testimonial.id })
+      .from(testimonial)
+      .where(and(eq(testimonial.projectId, p.id), eq(testimonial.status, "approved"), eq(testimonial.kind, "testimonial")))
+      .limit(1)
+      .get();
     return c.html(
       <ThanksPage
         name={p.name}
@@ -340,6 +346,7 @@ export function publicRoutes(
         isPrivate={c.req.query("private") === "1"}
         reward={reward}
         rewardByEmail={rewardByEmail}
+        wallHasTestimonials={Boolean(onWall)}
       />,
     );
   });
@@ -363,7 +370,7 @@ export function publicRoutes(
   app.get("/w/:slug", async (c) => {
     const p = await findProjectBySlug(db, c.req.param("slug"));
     if (!p) return c.html(<NotFoundPage />, 404);
-    const wall = (await loadWall(db, p, { badge: config.badge }))!;
+    const wall = (await loadWall(db, p, { badge: config.badge, emptyText: `${p.name} hasn't added any testimonials here yet. Check back soon.` }))!;
     // Star ratings in Google: every rating left through the forms, and only when turned on.
     const rich = wall.settings.richResults;
     const formSummary = rich.type === "off" ? null : await formRatings(db, p.id);

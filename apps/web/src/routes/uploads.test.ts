@@ -104,6 +104,22 @@ describe("collection form steps", () => {
     expect(html).toContain("https://x.com/intent/post?text=");
     expect(html).toContain(encodeURIComponent(`/w/${p.slug}`));
   });
+
+  it("only offer \"See what others said\" once the wall has something on it", async () => {
+    const t = makeTestApp();
+    const cookie = await t.signUp();
+    const p = await t.createProject(cookie);
+    const thanks = async () => (await t.req(`/c/${p.slug}/thanks`)).text();
+    expect(await thanks()).not.toContain("See what others said");
+    expect(await (await t.req(`/w/${p.slug}`)).text()).toContain("added any testimonials here yet");
+
+    await t.req(`/c/${p.slug}`, { form });
+    // Waiting for approval doesn't count: the wall still shows nothing.
+    expect(await thanks()).not.toContain("See what others said");
+    const [item] = (await (await t.req(`/api/projects/${p.id}/testimonials`, { cookie })).json()) as { id: string }[];
+    await t.req(`/api/testimonials/${item!.id}`, { method: "PATCH", json: { status: "approved" }, cookie });
+    expect(await thanks()).toContain("See what others said");
+  });
 });
 
 describe("wall page", () => {

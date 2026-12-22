@@ -60,6 +60,8 @@ export interface LoadWallOptions {
   float?: boolean;
   /** The public wall page, for the rating badge and avatar strip to link to. */
   wallUrl?: string;
+  /** What to say when there's nothing to show yet. */
+  emptyText?: string;
 }
 
 /** The wall (or one widget) as shown publicly. Null when the widget doesn't exist. */
@@ -82,7 +84,7 @@ export async function loadWall(db: Database, p: Project, opts: LoadWallOptions) 
       return pub;
     }),
   );
-  const rendered = renderWall(testimonials, look, { badge: opts.badge, float: opts.float, wallUrl: opts.wallUrl });
+  const rendered = renderWall(testimonials, look, { badge: opts.badge, float: opts.float, wallUrl: opts.wallUrl, emptyText: opts.emptyText });
   /** approved: every approved testimonial (for exports); testimonials: the ones this wall shows. */
   return { settings, look, testimonials, approved: () => rows.map(toPublic), ...rendered };
 }

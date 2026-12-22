@@ -65,7 +65,20 @@
         return false;
       }
     }
+    // The permission to share: the server would refuse without it, after a full page reload.
+    const box = current.querySelector('input[type="checkbox"][name="consent"]');
+    if (box && !box.checked) return nudge(box, "Please tick this box so they can share your words.", box);
+    const choice = current.querySelector('input[type="radio"][name="share"]');
+    if (choice && !current.querySelector('input[name="share"]:checked')) return nudge(choice, "Please choose one.", choice.closest("fieldset"));
     return true;
+  }
+
+  /** Shows the browser's message on `el` until `watch` changes. */
+  function nudge(el, message, watch) {
+    el.setCustomValidity(message);
+    el.reportValidity();
+    watch.addEventListener("change", () => el.setCustomValidity(""), { once: true });
+    return false;
   }
 
   if (all.length > 1) {
