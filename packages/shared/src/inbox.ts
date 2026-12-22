@@ -93,8 +93,11 @@ export function tagsInUse(items: Pick<FilterableTestimonial, "tags">[]): string[
   return [...counts.values()].sort((a, b) => b.n - a.n || a.name.localeCompare(b.name)).map((c) => c.name);
 }
 
-/** The most testimonials one bulk request changes. The dashboard sends bigger selections in parts. */
-export const BULK_LIMIT = 100;
+/**
+ * The most testimonials one bulk request changes. Cloudflare D1 takes at most 100 values
+ * in one query, so this stays well under. The dashboard sends bigger selections in parts.
+ */
+export const BULK_LIMIT = 50;
 
 export const BULK_ACTIONS = ["approve", "hide", "pending", "favourite", "unfavourite", "addTag", "removeTag", "delete"] as const;
 export type BulkAction = (typeof BULK_ACTIONS)[number];

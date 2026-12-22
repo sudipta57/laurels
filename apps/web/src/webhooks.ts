@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import { project, webhook, type Database, type Testimonial, type Webhook } from "@laurels/db";
+import { project, webhook, type Database, type Project, type Testimonial, type Webhook } from "@laurels/db";
 import type { WebhookEvent } from "@laurels/shared";
 import { toInboxItem } from "./data.ts";
 import { hmacHex, type SecretBox } from "./secrets.ts";
@@ -100,8 +100,8 @@ export function createWebhooks(db: Database, box: SecretBox, opts: WebhookOption
     return result.status;
   }
 
-  async function payloadFor(type: WebhookPayload["type"], t: Testimonial): Promise<WebhookPayload | null> {
-    const p = await db.select().from(project).where(eq(project.id, t.projectId)).get();
+  async function payloadFor(type: WebhookPayload["type"], t: Testimonial, known?: Project): Promise<WebhookPayload | null> {
+    const p = known ?? (await db.select().from(project).where(eq(project.id, t.projectId)).get());
     if (!p) return null;
     return {
       id: `evt_${crypto.randomUUID()}`,
@@ -115,17 +115,28 @@ export function createWebhooks(db: Database, box: SecretBox, opts: WebhookOption
   return {
     send,
     payloadFor,
-    /** Tells every webhook of the project that wants this event. Never throws. */
-    async emit(type: WebhookEvent, t: Testimonial): Promise<void> {
-      try {
-        const hooks = (await db.select().from(webhook).where(and(eq(webhook.projectId, t.projectId), eq(webhook.enabled, true))).all()).filter((h) =>
-          h.events.includes(type),
-        );
-        if (!hooks.length) return;
-        const payload = await payloadFor(type, t);
-        if (payload) await Promise.all(hooks.map((h) => send(h, payload)));
-      } catch (err) {
-        console.error("[laurels] webhook failed", err);
+    /**
+     * Tells every webhook of the project that wants this event, once per testimonial.
+     * Several testimonials (a bulk approval) go one after another. Never throws.
+     */
+    async emit(type: WebhookEvent, input: Testimonial | Testimonial[]): Promise<void> {
+      const byProject = new Map<string, Testimonial[]>();
+      for (const t of Array.isArray(input) ? input : [input]) byProject.set(t.projectId, [...(byProject.get(t.projectId) ?? []), t]);
+      for (const [projectId, list] of byProject) {
+        try {
+          const hooks = (await db.select().from(webhook).where(and(eq(webhook.projectId, projectId), eq(webhook.enabled, true))).all()).filter((h) =>
+            h.events.includes(type),
+          );
+          if (!hooks.length) continue;
+          const p = await db.select().from(project).where(eq(project.id, projectId)).get();
+          if (!p) continue;
+          for (const t of list) {
+            const payload = await payloadFor(type, t, p);
+            if (payload) await Promise.all(hooks.map((h) => send(h, payload)));
+          }
+        } catch (err) {
+          console.error("[laurels] webhook failed", err);
+        }
       }
     },
   };

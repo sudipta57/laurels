@@ -101,9 +101,9 @@ describe("bulkActionSchema", () => {
     expect(bulkActionSchema.safeParse({ ids: ["a"], action: "addTag", tag: " vip " }).data?.tag).toBe("vip");
   });
 
-  it("takes between 1 and 100 testimonials", () => {
+  it("takes between 1 and 50 testimonials", () => {
     expect(bulkActionSchema.safeParse({ ids: [], action: "hide" }).success).toBe(false);
-    expect(bulkActionSchema.safeParse({ ids: Array.from({ length: 101 }, (_, i) => `id${i}`), action: "hide" }).success).toBe(false);
+    expect(bulkActionSchema.safeParse({ ids: Array.from({ length: 51 }, (_, i) => `id${i}`), action: "hide" }).success).toBe(false);
     expect(bulkActionSchema.safeParse({ ids: ["bad id!"], action: "hide" }).success).toBe(false);
   });
 });

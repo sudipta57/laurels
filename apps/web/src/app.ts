@@ -44,7 +44,7 @@ export function createApp(
     retryDelayMs: deps.webhookRetryMs,
   });
   /** Tells the project's webhooks, in the background. */
-  const emit = (c: Context, type: WebhookEvent, t: Testimonial) => deps.waitUntil(c, hooks.emit(type, t));
+  const emit = (c: Context, type: WebhookEvent, t: Testimonial | Testimonial[]) => deps.waitUntil(c, hooks.emit(type, t));
   const app = new Hono();
 
   // Embeds must work inside other sites' iframes, so frame-ancestors stays open.

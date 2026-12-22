@@ -2,11 +2,13 @@ import { and, count, desc, eq, inArray, isNotNull, or, sql } from "drizzle-orm";
 import { Hono, type Context } from "hono";
 import { apiKey, project, projectMember, testimonial, type Database, type Testimonial, type User } from "@laurels/db";
 import {
+  bulkActionSchema,
   createKeySchema,
+  inboxFilterSchema,
+  matchesInboxFilter,
   createProjectSchema,
   defaultProjectSettings,
   projectSettingsSchema,
-  testimonialStatusSchema,
   updateProjectSchema,
   updateTestimonialSchema,
   type WebhookEvent,
@@ -34,8 +36,8 @@ export function apiRoutes(
   auth: Auth,
   config: Config,
   extra: Hono<ApiEnv>[] = [],
-  /** Tells webhooks about a testimonial event, in the background. */
-  emit: (c: Context, type: WebhookEvent, t: Testimonial) => void = () => {},
+  /** Tells webhooks about a testimonial event (once per testimonial for a list), in the background. */
+  emit: (c: Context, type: WebhookEvent, t: Testimonial | Testimonial[]) => void = () => {},
 ) {
   const api = new Hono<ApiEnv>();
 
@@ -232,18 +234,71 @@ export function apiRoutes(
     const a = await requireProject(c, db, c.req.param("id"), "viewer");
     if (a instanceof Response) return a;
     const p = a.p;
-    const status = testimonialStatusSchema.safeParse(c.req.query("status"));
+    const query = c.req.query();
+    const filter = inboxFilterSchema.safeParse(Object.fromEntries(Object.entries(query).filter(([, v]) => v !== "")));
+    if (!filter.success) return c.json({ error: `Unknown filter: ${filter.error.issues[0]?.path.join(".") ?? "query"}` }, 400);
+    const f = filter.data;
     const rows = await db
       .select()
       .from(testimonial)
-      .where(
-        status.success
-          ? and(eq(testimonial.projectId, p.id), eq(testimonial.status, status.data))
-          : eq(testimonial.projectId, p.id),
-      )
+      .where(f.status ? and(eq(testimonial.projectId, p.id), eq(testimonial.status, f.status)) : eq(testimonial.projectId, p.id))
       .orderBy(desc(testimonial.createdAt))
       .all();
-    return c.json(rows.map(toInboxItem));
+    return c.json(rows.filter((t) => matchesInboxFilter(t, f)).map(toInboxItem));
+  });
+
+  /**
+   * Approve, hide, tag or delete several testimonials at once. Ids from other projects
+   * are ignored. Private feedback can only be tagged or deleted, as in the inbox.
+   */
+  api.post("/projects/:id/testimonials/bulk", async (c) => {
+    const a = await requireProject(c, db, c.req.param("id"), "editor");
+    if (a instanceof Response) return a;
+    const parsed = bulkActionSchema.safeParse(await c.req.json().catch(() => null));
+    if (!parsed.success) return c.json({ error: parsed.error.issues[0]?.message ?? "Invalid input" }, 400);
+    const { action, tag } = parsed.data;
+    const ids = [...new Set(parsed.data.ids)];
+    const rows = await db
+      .select()
+      .from(testimonial)
+      .where(and(eq(testimonial.projectId, a.p.id), inArray(testimonial.id, ids)))
+      .all();
+    const forPublic = ["approve", "hide", "pending", "favourite", "unfavourite"].includes(action);
+    const targets = forPublic ? rows.filter((t) => t.kind === "testimonial") : rows;
+
+    if (action === "delete") {
+      if (targets.length) await db.delete(testimonial).where(and(eq(testimonial.projectId, a.p.id), inArray(testimonial.id, targets.map((t) => t.id)))).run();
+      return c.json({ changed: targets.length, skipped: ids.length - targets.length });
+    }
+
+    let changed: Testimonial[] = [];
+    if (action === "addTag" || action === "removeTag") {
+      const key = tag!.toLowerCase();
+      for (const t of targets) {
+        const has = t.tags.some((x) => x.toLowerCase() === key);
+        // Ten tags at most, as in the inbox.
+        const next = action === "addTag" ? (has || t.tags.length >= 10 ? null : [...t.tags, tag!]) : has ? t.tags.filter((x) => x.toLowerCase() !== key) : null;
+        if (!next) continue;
+        const [u] = await db.update(testimonial).set({ tags: next }).where(eq(testimonial.id, t.id)).returning();
+        if (u) changed.push(u);
+      }
+    } else {
+      const set =
+        action === "approve" ? { status: "approved" as const }
+        : action === "hide" ? { status: "hidden" as const }
+        : action === "pending" ? { status: "pending" as const }
+        : { favourite: action === "favourite" };
+      const todo = targets.filter((t) => ("status" in set ? t.status !== set.status : t.favourite !== set.favourite));
+      if (todo.length) {
+        changed = await db
+          .update(testimonial)
+          .set(set)
+          .where(and(eq(testimonial.projectId, a.p.id), inArray(testimonial.id, todo.map((t) => t.id))))
+          .returning();
+      }
+      if (action === "approve" && changed.length) emit(c, "testimonial.approved", changed);
+    }
+    return c.json({ changed: changed.length, skipped: ids.length - changed.length, items: changed.map(toInboxItem) });
   });
 
   api.get("/testimonials/:id", async (c) => {
