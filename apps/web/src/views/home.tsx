@@ -106,7 +106,7 @@ export function HomePage() {
           </h1>
           <p>Collect testimonials with one link, approve the best, and put them on your site with one line of code. No paywall on your own customers' words, and your data stays yours.</p>
           <div class="ctas">
-            <a class="btn big" href="/app/">Create your free wall</a>
+            <a class="btn big" href="/app/?signup">Create your free wall</a>
             <a class="btn big outline" href="#selfhost">Self-host in one command</a>
           </div>
           <p class="small">No credit card. Works on Wix, Squarespace, Shopify, Webflow, Framer, WordPress, Notion and any HTML page.</p>
@@ -180,7 +180,7 @@ cd laurels &amp;&amp; docker compose up -d`)}</pre>
               <br />
               Let the world <span class="quote">hear it.</span>
             </h2>
-            <a class="btn big coral" href="/app/">Create your free wall</a>
+            <a class="btn big coral" href="/app/?signup">Create your free wall</a>
           </div>
         </section>
       </main>

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { CopyField } from "./CopyField.tsx";
+import { DeleteAccountCard, ProfileCard } from "./AccountCards.tsx";
 import { api, copy, navigate, type AppConfig } from "./lib.ts";
 
 interface KeyRow {
@@ -51,6 +52,7 @@ export function SettingsPage({ config }: { config: AppConfig }) {
       </div>
 
       <div className="stack">
+      <ProfileCard />
       <section className="card stack">
         <h2>API keys</h2>
         <p className="muted small">
@@ -107,6 +109,7 @@ export function SettingsPage({ config }: { config: AppConfig }) {
       </section>
 
       <AiAppsCard publicUrl={config.publicUrl} token={newToken} />
+      <DeleteAccountCard />
       </div>
     </>
   );

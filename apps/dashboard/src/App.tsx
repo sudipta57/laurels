@@ -1,5 +1,5 @@
-import type { ReactNode } from "react";
-import { AuthPage } from "./AuthPage.tsx";
+import { useEffect, type ReactNode } from "react";
+import { AuthPage, ResetPasswordPage } from "./AuthPage.tsx";
 import { authClient, navigate, useConfig, usePath } from "./lib.ts";
 import { Logo } from "./Logo.tsx";
 import { ProjectPage } from "./ProjectPage.tsx";
@@ -48,12 +48,18 @@ export function App() {
   const config = useConfig();
   const path = usePath();
 
+  // Signed in from a "?signup" link: drop it, so signing out later shows the sign-in form.
+  useEffect(() => {
+    if (session && new URLSearchParams(window.location.search).has("signup")) window.history.replaceState(null, "", window.location.pathname);
+  }, [session]);
+
   const clean = path.replace(/\/$/, "");
   const inviteToken = clean.match(/^\/app\/invite\/([A-Za-z0-9_-]+)$/)?.[1];
 
   const oauthSignIn = clean === "/app" && isOAuthSignIn();
   const onConsent = clean === "/app/oauth/consent";
 
+  if (clean === "/app/reset-password") return <ResetPasswordPage />;
   if (isPending || !config) return <div className="center muted">Loading…</div>;
   if (!session) return <AuthPage config={config} invited={Boolean(inviteToken)} aiApp={oauthSignIn || onConsent} />;
   // An AI app sent them to sign in, and now they are: carry on to its consent page.

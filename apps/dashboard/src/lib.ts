@@ -36,6 +36,8 @@ export interface AppConfig {
   publicUrl: string;
   badge: boolean;
   providers: ("github" | "google")[];
+  /** Whether "Forgot password?" can email a link (the server has an email sender). */
+  passwordReset: boolean;
 }
 
 export type ProjectRole = "owner" | "admin" | "editor" | "viewer";
@@ -139,7 +141,7 @@ export function usePath(): string {
 export function useConfig(): AppConfig | null {
   const [config, setConfig] = useState<AppConfig | null>(null);
   useEffect(() => {
-    api<AppConfig>("/config").then(setConfig).catch(() => setConfig({ publicUrl: window.location.origin, badge: true, providers: [] }));
+    api<AppConfig>("/config").then(setConfig).catch(() => setConfig({ publicUrl: window.location.origin, badge: true, providers: [], passwordReset: false }));
   }, []);
   return config;
 }
