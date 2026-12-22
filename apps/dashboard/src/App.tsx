@@ -6,6 +6,7 @@ import { ProjectPage } from "./ProjectPage.tsx";
 import { InvitePage } from "./InvitePage.tsx";
 import { ProjectsPage } from "./ProjectsPage.tsx";
 import { SettingsPage } from "./SettingsPage.tsx";
+import { SetupGuide } from "./SetupGuide.tsx";
 import { ConsentPage, continueAuthorization, isOAuthSignIn } from "./ConsentPage.tsx";
 
 type Tab = "inbox" | "numbers" | "wall" | "share" | "sales" | "team" | "connections";
@@ -85,6 +86,7 @@ export function App() {
             </>
           )}
         </nav>
+        {match && <SetupGuide key={match[1]} projectId={match[1]!} path={path} />}
         <div className="side-foot">
           <SideLink href="/app/settings" active={onSettings} icon={<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0" />}>
             Account

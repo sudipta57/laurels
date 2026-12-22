@@ -22,11 +22,15 @@ export async function api<T>(path: string, init?: { method?: string; body?: unkn
     body: init?.body !== undefined ? JSON.stringify(init.body) : undefined,
     credentials: "same-origin",
   });
-  if (res.status === 204) return undefined as T;
-  const data = await res.json().catch(() => ({}));
+  const data = res.status === 204 ? undefined : await res.json().catch(() => ({}));
   if (!res.ok) throw new ApiError(res.status, (data as { error?: string }).error ?? `Request failed (${res.status})`, data);
+  // Something changed: the Get started guide checks its steps again.
+  if (init?.method && init.method !== "GET") window.dispatchEvent(new Event(SAVED_EVENT));
   return data as T;
 }
+
+/** Sent after every successful change made through api(). */
+export const SAVED_EVENT = "laurels:saved";
 
 export interface AppConfig {
   publicUrl: string;
