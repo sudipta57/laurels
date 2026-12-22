@@ -17,7 +17,8 @@ Collect testimonials with one link, approve the best ones, and show them on your
 - **Public wall page** (`/w/<slug>`): server-rendered with the average rating, so search engines can index it.
 - **Numbers**: form visits, responses and response rate per form, and views of the wall page, the wall and each widget, by day for the last 7, 30 or 90 days. Counted without cookies or anything about visitors (one number per day); bots and link previews don't count.
 - **Stars in Google results** (optional): the wall page tells Google the average rating of a product or app, counting every star rating left through your forms (imports don't count, as Google requires).
-- **Embed widget** (`/widget.js`, under 1 KB gzipped): renders inside Shadow DOM, so your site's CSS can't break it.
+- **Embed widget** (`/widget.js`, under 1 KB gzipped): renders inside Shadow DOM, so your site's CSS can't break it. Walls added after the page loads (single-page apps, page builders) appear on their own.
+- **Guides for 19 site builders**: Wix, Squarespace, Shopify, Webflow, Framer, WordPress, Elementor, Carrd, Bubble, Kajabi, Ghost, Google Sites, Hostinger, GoDaddy, systeme.io, HubSpot, Teachable, Notion and plain HTML ([docs/embed](docs/embed/README.md)). The dashboard gives short steps and the right code for each, including which plan the builder needs.
 - **Notion / iframe embed** (`/w/<slug>/embed`, or `/w/<slug>/embed?widget=<id>` for a widget).
 - **Static export**: download your wall as plain HTML or JSON.
 - **Sign-in**: email and password, plus GitHub and Google when configured.
