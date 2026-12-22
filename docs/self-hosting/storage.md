@@ -2,6 +2,8 @@
 
 Uploads are optional. Without storage, the collection form still works (text, rating and YouTube/Loom links); the video recorder and photo picker simply don't appear.
 
+These settings are the server's own storage, for every project. Each project can also connect its own bucket in **Connections** ([guide](../connections/storage.md)); then its uploads go there instead. `VIDEO_UPLOAD_CAP` limits how many videos each account can keep in the server's storage (0, the default, means no limit); photos and links don't count.
+
 Any S3-compatible storage works: Cloudflare R2 (recommended: no fees for viewers watching), AWS S3, MinIO, Backblaze B2 and others.
 
 ## How it works
@@ -26,16 +28,16 @@ S3_PUBLIC_URL=https://media.your-domain.com
 
 ## Cloudflare R2
 
-1. Create a bucket, then an **R2 API token** with *Object Read & Write* on that bucket. Use its access key ID and secret.
-2. Make the bucket readable: **Settings → Public access**, connect a custom domain (recommended) or turn on the `r2.dev` URL. Use that as `S3_PUBLIC_URL`.
-3. Allow uploads from your Laurels address under **Settings → CORS policy**:
+1. In Cloudflare, open **R2 object storage** and create a bucket. Next to **API Tokens** choose **Manage**, and create a token with **Object Read & Write** on that bucket. Use its access key ID and secret.
+2. Make the bucket readable: in its **Settings**, add a domain under **Custom Domains** (recommended), or enable the **Public Development URL** (`r2.dev`, rate-limited, for development). Use that address as `S3_PUBLIC_URL`.
+3. Allow uploads from your Laurels address: in **Settings → CORS Policy**, choose **Add CORS policy**, then the **JSON** tab:
 
 ```json
 [
   {
     "AllowedOrigins": ["https://your-laurels-address.com"],
     "AllowedMethods": ["PUT"],
-    "AllowedHeaders": ["content-type"],
+    "AllowedHeaders": ["Content-Type"],
     "MaxAgeSeconds": 3600
   }
 ]

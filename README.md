@@ -12,6 +12,7 @@ Collect testimonials with one link, approve the best ones, and show them on your
 - **Form options**: auto-approve, auto-tags, pause, a thank-you email to the customer, and an optional thank-you reward (a coupon on the thank-you page or by email) for everyone who answers, private feedback included. Testimonials given for a reward are labelled wherever they're shown.
 - **Inbox**: approve, hide, favourite, tag, highlight the best words, delete; private feedback kept separate. Search and filter by stars, source, tag, form and text or video, then approve, hide, tag or delete many at once.
 - **Ask by email**: paste a list of customers and send them your own short message with a link to your form (their name and email filled in), plus one optional reminder. Everyone can unsubscribe, and people who already left a testimonial or were asked lately are skipped.
+- **Connections**: bring your own services per project: an S3-compatible bucket (Cloudflare R2, Amazon S3…) for photo and video uploads, checked before it's saved, and your own Resend or Amazon SES sender. Keys are encrypted and never shown again ([docs/connections](docs/connections/README.md)).
 - **Wall and widgets**: the wall page plus up to 20 widgets per project, each with its own template and testimonials. Eleven templates: masonry, carousel, marquee, list, pull quotes, single, hero quote, rating badge ("4.9 ★ from 120 testimonials"), avatar strip, company logos and a toast popup. Highlighted words, source icons (X, LinkedIn, G2…), initials or an opt-in Gravatar photo when there's none, light or dark, accent colour, live preview. Choose testimonials automatically by tag, form, rating or type (new ones appear on their own), or pick them by hand.
 - **Share one testimonial**: its own page (`/w/<slug>/t/<id>`), an embed, and image cards in five designs and three sizes, for X and LinkedIn posts, square posts and stories.
 - **Public wall page** (`/w/<slug>`): server-rendered with the average rating, so search engines can index it.
@@ -106,7 +107,10 @@ See [.env.example](.env.example). Key settings:
 | `GITHUB_CLIENT_ID` / `_SECRET`, `GOOGLE_CLIENT_ID` / `_SECRET` | Optional social sign-in |
 | `LAURELS_BADGE` | `on` or `off`: the "Made with Laurels" badge |
 | `TRUST_PROXY` | Set to `1` behind a reverse proxy, so rate limits use the real client IP |
+| `ENCRYPTION_KEY` | Another long random string, used only to encrypt the keys people save (recommended) |
 | `S3_*` | Optional photo and video uploads: see [storage docs](docs/self-hosting/storage.md) |
+| `VIDEO_UPLOAD_CAP` | Uploaded videos per account in the server's storage (default 0: no limit) |
+| `EMAIL_*`, `EMAIL_MONTHLY_CAP` | Optional server email sender, and emails per account per month through it (default 50) |
 
 ## License
 
