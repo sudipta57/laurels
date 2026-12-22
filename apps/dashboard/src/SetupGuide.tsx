@@ -34,10 +34,10 @@ const STEPS: Record<SetupStep, { title: string; text: string; action: string; ta
 };
 
 /** A ring that fills as steps are done. */
-function Ring({ done, total }: { done: number; total: number }) {
+function Ring({ done, total, size = 32 }: { done: number; total: number; size?: number }) {
   const c = 2 * Math.PI * 14;
   return (
-    <svg className="guide-ring" width="32" height="32" viewBox="0 0 36 36" aria-hidden="true">
+    <svg className="guide-ring" width={size} height={size} viewBox="0 0 36 36" aria-hidden="true">
       <circle cx="18" cy="18" r="14" fill="none" stroke="var(--sand)" strokeWidth="4.5" />
       {done > 0 && (
         <circle
@@ -52,8 +52,9 @@ function Ring({ done, total }: { done: number; total: number }) {
 /**
  * The "Get started" guide in the side menu: four steps for a new project that tick
  * themselves off. Shown on every tab to people who can make changes, until it's hidden.
+ * `compact` (phones): a small "2 of 4" button in the top bar that opens the guide over the page.
  */
-export function SetupGuide({ projectId, path }: { projectId: string; path: string }) {
+export function SetupGuide({ projectId, path, compact = false }: { projectId: string; path: string; compact?: boolean }) {
   const [guide, setGuide] = useState<Guide | null>(null);
   const [open, setOpen] = useState(false);
   /** The step whose details are showing; the next one to do unless another was picked. */
@@ -67,6 +68,10 @@ export function SetupGuide({ projectId, path }: { projectId: string; path: strin
 
   // Check again on every tab change, after anything is saved, and when they come back to the page.
   useEffect(load, [load, path]);
+  // On a phone the open guide covers the page, so going to another page closes it.
+  useEffect(() => {
+    if (compact) setOpen(false);
+  }, [compact, path]);
   useEffect(() => {
     const again = () => document.visibilityState === "visible" && load();
     window.addEventListener(SAVED_EVENT, load);
@@ -92,9 +97,11 @@ export function SetupGuide({ projectId, path }: { projectId: string; path: strin
   const ticked = (id: SetupStep) => guide.steps.find((s) => s.id === id)?.done ?? false;
   const manualDone = guide.steps.filter((s) => s.done && STEPS[s.id].manual).map((s) => s.id);
 
+  const pop = compact ? " guide-pop" : "";
+  let body;
   if (guide.next === null) {
-    return (
-      <section className="guide guide-done" aria-label="Get started">
+    body = (
+      <section className={`guide guide-done${pop}`} aria-label="Get started">
         <div className="guide-head">
           <Ring done={total} total={total} />
           <span>
@@ -106,13 +113,12 @@ export function SetupGuide({ projectId, path }: { projectId: string; path: strin
         {error && <p className="guide-error small">{error}</p>}
       </section>
     );
-  }
-
+  } else {
   const shown = picked && !ticked(picked) ? picked : guide.next;
 
-  return (
-    <section className={`guide${open ? " open" : ""}`} aria-label="Get started">
-      <button className="guide-head" aria-expanded={open} onClick={() => setOpen(!open)}>
+  body = (
+    <section className={`guide${open || compact ? " open" : ""}${pop}`} aria-label="Get started">
+      <button className="guide-head" aria-expanded={compact ? undefined : open} onClick={() => setOpen(!open)} disabled={compact}>
         <Ring done={guide.doneCount} total={total} />
         <span>
           <strong>Get started</strong>
@@ -122,12 +128,12 @@ export function SetupGuide({ projectId, path }: { projectId: string; path: strin
           <path d="M6 9l6 6 6-6" />
         </svg>
       </button>
-      {!open && (
+      {!open && !compact && (
         <p className="guide-next small">
           Next: <strong>{STEPS[guide.next].title}</strong>
         </p>
       )}
-      {open && (
+      {(open || compact) && (
         <>
           <ol className="guide-steps">
             {guide.steps.map(({ id, done }) => {
@@ -168,5 +174,28 @@ export function SetupGuide({ projectId, path }: { projectId: string; path: strin
       )}
       {error && <p className="guide-error small">{error}</p>}
     </section>
+  );
+  }
+
+  if (!compact) return body;
+  const allDone = guide.next === null;
+  return (
+    <div className="guide-compact">
+      <button
+        className="guide-pill"
+        aria-expanded={open}
+        aria-label={allDone ? "Get started: all set" : `Get started: ${guide.doneCount} of ${total} done`}
+        onClick={() => setOpen(!open)}
+      >
+        <Ring done={allDone ? total : guide.doneCount} total={total} size={22} />
+        <span aria-hidden="true">{allDone ? "All set" : `${guide.doneCount} of ${total}`}</span>
+      </button>
+      {open && (
+        <>
+          <button className="guide-backdrop" aria-label="Close the guide" tabIndex={-1} onClick={() => setOpen(false)} />
+          <div onKeyDown={(e) => e.key === "Escape" && setOpen(false)}>{body}</div>
+        </>
+      )}
+    </div>
   );
 }

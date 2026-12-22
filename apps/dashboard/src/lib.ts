@@ -146,6 +146,19 @@ export function useConfig(): AppConfig | null {
   return config;
 }
 
+const PHONE = "(max-width: 860px)";
+/** True on a phone-sized screen, where the menu moves to the bottom. Follows the window as it's resized. */
+export function useIsPhone(): boolean {
+  const [phone, setPhone] = useState(() => window.matchMedia(PHONE).matches);
+  useEffect(() => {
+    const m = window.matchMedia(PHONE);
+    const update = () => setPhone(m.matches);
+    m.addEventListener("change", update);
+    return () => m.removeEventListener("change", update);
+  }, []);
+  return phone;
+}
+
 /** A date that reads the same way everywhere, like "22 Dec 2026" (never 12/22 vs 22/12). */
 export const formatDate = (when: string | number | Date) => new Date(when).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 /** The same with the time. */

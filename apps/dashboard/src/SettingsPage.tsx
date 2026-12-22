@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { CopyField } from "./CopyField.tsx";
 import { DeleteAccountCard, ProfileCard } from "./AccountCards.tsx";
-import { api, copy, formatDate, formatDateTime, navigate, type AppConfig } from "./lib.ts";
+import { api, authClient, copy, formatDate, formatDateTime, navigate, useIsPhone, type AppConfig } from "./lib.ts";
 
 interface KeyRow {
   id: string;
@@ -12,6 +12,8 @@ interface KeyRow {
 }
 
 export function SettingsPage({ config }: { config: AppConfig }) {
+  // Phones have no side menu, so signing out lives here.
+  const phone = useIsPhone();
   const [keys, setKeys] = useState<KeyRow[] | null>(null);
   const [name, setName] = useState("Chrome extension");
   const [newToken, setNewToken] = useState<string | null>(null);
@@ -49,6 +51,7 @@ export function SettingsPage({ config }: { config: AppConfig }) {
           <button className="link small" onClick={() => navigate("/app/")}>← All projects</button>
           <h1>Account</h1>
         </div>
+        {phone && <button className="btn secondary small" onClick={() => authClient.signOut()}>Sign out</button>}
       </div>
 
       <div className="stack">
