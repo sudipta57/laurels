@@ -1,13 +1,18 @@
-import { useEffect, type ReactNode } from "react";
+import { Suspense, useEffect, type ReactNode } from "react";
 import { AuthPage, ResetPasswordPage } from "./AuthPage.tsx";
 import { authClient, navigate, useConfig, usePath } from "./lib.ts";
 import { Logo } from "./Logo.tsx";
-import { ProjectPage } from "./ProjectPage.tsx";
-import { InvitePage } from "./InvitePage.tsx";
 import { ProjectsPage } from "./ProjectsPage.tsx";
-import { SettingsPage } from "./SettingsPage.tsx";
 import { SetupGuide } from "./SetupGuide.tsx";
-import { ConsentPage, continueAuthorization, isOAuthSignIn } from "./ConsentPage.tsx";
+import { continueAuthorization, isOAuthSignIn } from "./oauthSignIn.ts";
+import { LoadError, lazyPage } from "./lazyPage.tsx";
+
+// Each page downloads when it's first opened.
+const ProjectPage = lazyPage(() => import("./ProjectPage.tsx").then((m) => m.ProjectPage));
+const SettingsPage = lazyPage(() => import("./SettingsPage.tsx").then((m) => m.SettingsPage));
+const InvitePage = lazyPage(() => import("./InvitePage.tsx").then((m) => m.InvitePage));
+const ConsentPage = lazyPage(() => import("./ConsentPage.tsx").then((m) => m.ConsentPage));
+const loading = <div className="center muted">Loading…</div>;
 
 type Tab = "inbox" | "numbers" | "wall" | "share" | "sales" | "team" | "connections" | "settings";
 
@@ -68,7 +73,14 @@ export function App() {
     continueAuthorization();
     return <div className="center muted">Loading…</div>;
   }
-  if (onConsent) return <ConsentPage myEmail={session.user.email} />;
+  if (onConsent)
+    return (
+      <LoadError>
+        <Suspense fallback={loading}>
+          <ConsentPage myEmail={session.user.email} />
+        </Suspense>
+      </LoadError>
+    );
 
   const match = path.match(/^\/app\/p\/([^/]+)(?:\/(inbox|numbers|wall|share|sales|team|connections|settings))?\/?$/);
   const tab = ((match?.[2] as Tab | undefined) ?? "inbox") satisfies Tab;
@@ -105,7 +117,11 @@ export function App() {
         </div>
       </aside>
       <main className="content">
+        <LoadError key={path}>
+        <Suspense fallback={<p className="muted">Loading…</p>}>
         {inviteToken ? <InvitePage token={inviteToken} myEmail={session.user.email} /> : onSettings ? <SettingsPage config={config} /> : match ? <ProjectPage key={match[1]} id={match[1]!} tab={tab} config={config} /> : <ProjectsPage publicUrl={config.publicUrl} />}
+        </Suspense>
+        </LoadError>
       </main>
     </div>
   );

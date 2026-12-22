@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { formSettingsSchema, type Widget } from "@laurels/shared";
 import { api, can, leaveOk, type AppConfig, type InboxItem, type Project } from "./lib.ts";
 import { AlertsCard } from "./AlertsCard.tsx";
@@ -6,14 +6,17 @@ import { WebhooksCard } from "./WebhooksCard.tsx";
 import { CopyField } from "./CopyField.tsx";
 import { EmbedHelp } from "./EmbedHelp.tsx";
 import { FormEditor } from "./FormEditor.tsx";
-import { InboxTab } from "./InboxTab.tsx";
-import { SalesTab } from "./SalesTab.tsx";
-import { NumbersTab } from "./NumbersTab.tsx";
-import { TeamTab } from "./TeamTab.tsx";
 import { ConnectionsTab, useConnections } from "./ConnectionsTab.tsx";
 import { RichResultsCard } from "./RichResultsCard.tsx";
-import { ProjectSettingsTab } from "./ProjectSettingsTab.tsx";
 import { WallEditor } from "./WallEditor.tsx";
+import { LoadError, lazyPage } from "./lazyPage.tsx";
+
+// Tabs that download when first opened.
+const InboxTab = lazyPage(() => import("./InboxTab.tsx").then((m) => m.InboxTab));
+const NumbersTab = lazyPage(() => import("./NumbersTab.tsx").then((m) => m.NumbersTab));
+const SalesTab = lazyPage(() => import("./SalesTab.tsx").then((m) => m.SalesTab));
+const TeamTab = lazyPage(() => import("./TeamTab.tsx").then((m) => m.TeamTab));
+const ProjectSettingsTab = lazyPage(() => import("./ProjectSettingsTab.tsx").then((m) => m.ProjectSettingsTab));
 
 type Tab = "inbox" | "numbers" | "wall" | "share" | "sales" | "team" | "connections" | "settings";
 
@@ -41,6 +44,8 @@ export function ProjectPage({ id, tab, config }: { id: string; tab: Tab; config:
           </a>
         </div>
       </div>
+      <LoadError key={tab}>
+      <Suspense fallback={<p className="muted">Loading…</p>}>
       {tab === "inbox" && <InboxTab project={project} publicUrl={config.publicUrl} badge={config.badge} />}
       {tab === "numbers" && <NumbersTab project={project} />}
       {tab === "wall" && <WallTab project={project} config={config} onSaved={setProject} />}
@@ -63,6 +68,8 @@ export function ProjectPage({ id, tab, config }: { id: string; tab: Tab; config:
             <p className="muted">Connections (your own storage and email) are set up by the project's admins.</p>
           </div>
         ))}
+      </Suspense>
+      </LoadError>
     </>
   );
 }

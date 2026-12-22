@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
 import { LogoMark } from "./Logo.tsx";
+import { query } from "./oauthSignIn.ts";
 
-/** The OAuth request's own parameters, as they appear on the page address. */
-const query = () => new URLSearchParams(window.location.search);
 
 /** What each scope lets the app do, in plain words. Unknown scopes are listed as they are. */
 const SCOPE_TEXT: Record<string, string> = {
@@ -98,20 +97,4 @@ export function ConsentPage({ myEmail }: { myEmail: string }) {
       </div>
     </div>
   );
-}
-
-/** True on /app/ when the OAuth server sent someone here to sign in first. */
-export function isOAuthSignIn(): boolean {
-  const p = query();
-  return p.has("client_id") && p.has("response_type") && p.has("sig");
-}
-
-/**
- * After signing in with GitHub or Google we come back to the same address: pick the
- * authorization up where it stopped (the server then shows the consent page).
- */
-export function continueAuthorization() {
-  const p = query();
-  for (const key of ["sig", "exp", "ba_iat", "ba_param"]) p.delete(key);
-  window.location.replace(`/api/auth/oauth2/authorize?${p}`);
 }
