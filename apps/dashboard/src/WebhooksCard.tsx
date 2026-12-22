@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { WEBHOOK_EVENTS, type WebhookEvent } from "@laurels/shared";
 import { CopyField } from "./CopyField.tsx";
-import { api, type Project } from "./lib.ts";
+import { api, formatDateTime, type Project } from "./lib.ts";
 
 interface Hook {
   id: string;
@@ -90,7 +90,7 @@ export function WebhooksCard({ project }: { project: Project }) {
             {h.lastStatus && (
               <>
                 {" · "}last: {/^2\d\d$/.test(h.lastStatus) ? "delivered" : `failed (${h.lastStatus})`}
-                {h.lastAt && `, ${new Date(h.lastAt).toLocaleString()}`}
+                {h.lastAt && `, ${formatDateTime(h.lastAt)}`}
               </>
             )}
             {!h.enabled && " · paused"}

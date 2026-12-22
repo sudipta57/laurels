@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import type { SalesSettings } from "@laurels/shared";
-import { api, copy, navigate, useUnsaved, type Project } from "./lib.ts";
+import { api, copy, formatDateTime, navigate, useUnsaved, type Project } from "./lib.ts";
 
 interface SalesInfo {
   webhookUrl: string;
@@ -183,7 +183,7 @@ function RecentCard({ info }: { info: SalesInfo }) {
                   <span className={`status ${r.status === "sent" ? "approved" : r.status === "pending" ? "pending" : "hidden"}`}>{r.status}</span>
                   {r.note && <div className="muted small">{r.note}</div>}
                 </td>
-                <td className="small">{new Date(r.sentAt ?? r.sendAt).toLocaleString()}</td>
+                <td className="small">{formatDateTime(r.sentAt ?? r.sendAt)}</td>
               </tr>
             ))}
           </tbody>

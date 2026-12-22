@@ -13,7 +13,7 @@ import {
   type RatingFilter,
   type TestimonialStatus,
 } from "@laurels/shared";
-import { api, can, copy, type InboxItem, type Project } from "./lib.ts";
+import { api, can, copy, formatDate, type InboxItem, type Project } from "./lib.ts";
 import { AskPanel } from "./AskPanel.tsx";
 import { ImportPanel } from "./ImportPanel.tsx";
 import { SharePanel } from "./SharePanel.tsx";
@@ -119,6 +119,9 @@ export function InboxTab({ project, publicUrl, badge }: { project: Project; publ
   const [panel, setPanel] = useState<"import" | "ask" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  /** The last approve, hide or move back to New, so a wrong tap can be undone. */
+  const [undo, setUndo] = useState<{ item: InboxItem; prev: TestimonialStatus; text: string } | null>(null);
+  const clearNotices = () => (setNotice(null), setUndo(null));
   const [busy, setBusy] = useState(false);
   /** Counts bulk actions, to reset the bar (out of the tag field) after each one. */
   const [round, setRound] = useState(0);
@@ -130,7 +133,12 @@ export function InboxTab({ project, publicUrl, badge }: { project: Project; publ
   useEffect(load, [load]);
   useEffect(() => writeUrl(view, extra), [view, extra]);
 
-  async function update(item: InboxItem, patch: Partial<Pick<InboxItem, "status" | "favourite" | "tags" | "highlights" | "rewarded">>) {
+  async function update(item: InboxItem, patch: Partial<Pick<InboxItem, "status" | "favourite" | "tags" | "highlights" | "rewarded">>, undoing = false) {
+    if (patch.status && patch.status !== item.status && !undoing) {
+      const done = { approved: "Approved", hidden: "Hid", pending: "Moved back to New:" }[patch.status];
+      setNotice(null);
+      setUndo({ item, prev: item.status, text: `${done} ${item.authorName}'s testimonial.` });
+    }
     setItems((prev) => prev?.map((t) => (t.id === item.id ? { ...t, ...patch } : t)) ?? null);
     try {
       await api(`/testimonials/${item.id}`, { method: "PATCH", body: patch });
@@ -171,7 +179,7 @@ export function InboxTab({ project, publicUrl, badge }: { project: Project; publ
   }, [visible]);
 
   const setFilter = <K extends keyof Extra>(key: K, value: Extra[K] | "") => {
-    setNotice(null);
+    clearNotices();
     setExtra((prev) => {
       const next = { ...prev };
       if (value === "" || value === undefined) delete next[key];
@@ -195,7 +203,7 @@ export function InboxTab({ project, publicUrl, badge }: { project: Project; publ
     if (action === "delete" && !window.confirm(`Delete ${plural(ids.length, "testimonial")}? This can't be undone.`)) return;
     setBusy(true);
     setError(null);
-    setNotice(null);
+    clearNotices();
     let changed = 0;
     let skipped = 0;
     try {
@@ -234,7 +242,7 @@ export function InboxTab({ project, publicUrl, badge }: { project: Project; publ
       {error && <div className="alert">{error}</div>}
       <div className="filters">
         {VIEWS.map((f) => (
-          <button key={f.key} className={`chip ${view === f.key ? "active" : ""}`} aria-pressed={view === f.key} onClick={() => (setView(f.key), setNotice(null))}>
+          <button key={f.key} className={`chip ${view === f.key ? "active" : ""}`} aria-pressed={view === f.key} onClick={() => (setView(f.key), clearNotices())}>
             {f.label} <span className="count">{counts[f.key] ?? 0}</span>
           </button>
         ))}
@@ -309,6 +317,21 @@ export function InboxTab({ project, publicUrl, badge }: { project: Project; publ
       </div>
 
       {notice && <div className="notice inbox-notice" role="status">{notice}</div>}
+      {undo && (
+        <div className="notice inbox-notice undo-notice" role="status">
+          {undo.text}{" "}
+          <button
+            className="link"
+            onClick={() => {
+              const { item, prev } = undo;
+              setUndo(null);
+              void update(item, { status: prev }, true);
+            }}
+          >
+            Undo
+          </button>
+        </div>
+      )}
 
       {items === null ? (
         <p className="muted">Loading…</p>
@@ -526,7 +549,7 @@ function InboxCard({
           <strong>{item.authorName}</strong>
           {meta && <span className="muted small"> · {meta}</span>}
           <div className="muted small">
-            {new Date(item.createdAt).toLocaleDateString()} · via {SOURCE_LABELS[item.source] ?? item.source}
+            {formatDate(item.createdAt)} · via {SOURCE_LABELS[item.source] ?? item.source}
             {item.formId && <> · {project.settings.forms.find((f) => f.id === item.formId)?.name ?? "a deleted form"}</>}
             {item.authorEmail && <> · {item.authorEmail}</>}
           </div>

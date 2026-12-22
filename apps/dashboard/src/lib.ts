@@ -146,6 +146,12 @@ export function useConfig(): AppConfig | null {
   return config;
 }
 
+/** A date that reads the same way everywhere, like "22 Dec 2026" (never 12/22 vs 22/12). */
+export const formatDate = (when: string | number | Date) => new Date(when).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+/** The same with the time. */
+export const formatDateTime = (when: string | number | Date) =>
+  new Date(when).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
+
 export async function copy(text: string): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(text);

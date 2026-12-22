@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { CopyField } from "./CopyField.tsx";
 import { DeleteAccountCard, ProfileCard } from "./AccountCards.tsx";
-import { api, copy, navigate, type AppConfig } from "./lib.ts";
+import { api, copy, formatDate, formatDateTime, navigate, type AppConfig } from "./lib.ts";
 
 interface KeyRow {
   id: string;
@@ -98,8 +98,8 @@ export function SettingsPage({ config }: { config: AppConfig }) {
                 <tr key={k.id}>
                   <td>{k.name}</td>
                   <td><code>{k.prefix}…</code></td>
-                  <td>{new Date(k.createdAt).toLocaleDateString()}</td>
-                  <td>{k.lastUsedAt ? new Date(k.lastUsedAt).toLocaleString() : "Never"}</td>
+                  <td>{formatDate(k.createdAt)}</td>
+                  <td>{k.lastUsedAt ? formatDateTime(k.lastUsedAt) : "Never"}</td>
                   <td><button className="btn ghost small danger" onClick={() => revoke(k)}>Revoke</button></td>
                 </tr>
               ))}
@@ -170,7 +170,7 @@ function AiAppsCard({ publicUrl, token }: { publicUrl: string; token: string | n
             <li key={a.clientId}>
               <div>
                 <strong className="untrusted">{a.name}</strong>
-                {a.connectedAt && <div className="muted small">Connected {new Date(a.connectedAt).toLocaleDateString()}</div>}
+                {a.connectedAt && <div className="muted small">Connected {formatDate(a.connectedAt)}</div>}
               </div>
               <div className="team-actions">
                 <button className="btn ghost small danger" onClick={() => disconnect(a)}>Disconnect</button>

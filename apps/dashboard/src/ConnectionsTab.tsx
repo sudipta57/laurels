@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { CopyField } from "./CopyField.tsx";
-import { api, ApiError, can, navigate, type Project } from "./lib.ts";
+import { api, ApiError, can, formatDate, navigate, type Project } from "./lib.ts";
 
 export interface ConnectionsInfo {
   storage: {
@@ -194,7 +194,7 @@ function StorageCard({ project, info, publicUrl, onChange }: { project: Project;
       {own ? (
         <p className="small">
           Uploads go to <strong>{own.bucket}</strong> and show from {host(own.publicUrl)}. Key {own.accessKeyId}.
-          {own.checkedAt && <span className="muted"> Last checked {new Date(own.checkedAt).toLocaleDateString()}.</span>}
+          {own.checkedAt && <span className="muted"> Last checked {formatDate(own.checkedAt)}.</span>}
         </p>
       ) : s.server ? (
         capped ? (
