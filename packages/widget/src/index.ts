@@ -18,7 +18,10 @@ interface WallResponse {
 }
 
 (() => {
-  const script = document.currentScript as HTMLScriptElement | null;
+  // Site builders that run scripts through eval (jQuery's .html()) leave currentScript empty:
+  // then find our tag by its address.
+  const script = (document.currentScript ??
+    [...document.querySelectorAll<HTMLScriptElement>('script[src*="/widget.js"]')].pop()) as HTMLScriptElement | undefined;
   const origin =
     script?.dataset.laurelsOrigin ?? (script?.src ? new URL(script.src).origin : window.location.origin);
 
@@ -32,12 +35,14 @@ interface WallResponse {
     }
   };
 
-  function mount(el: HTMLElement): void {
+  /** retry: try again walls that failed to load (only when asked through Laurels.mount()). */
+  function mount(el: HTMLElement, retry?: boolean): void {
     const slug = el.dataset.laurelsWall;
     const widget = el.dataset.laurelsWidget;
     const one = el.dataset.laurelsTestimonial;
     const closed = `laurels-closed:${slug}:${widget ?? ""}`;
-    if (!slug || el.dataset.laurelsMounted || store(closed)) return;
+    const state = el.dataset.laurelsMounted;
+    if (!slug || (state && !(retry && state === "failed")) || store(closed)) return;
     el.dataset.laurelsMounted = "1";
 
     const query = `?float=1${widget ? `&widget=${encodeURIComponent(widget)}` : ""}${one ? `&testimonial=${encodeURIComponent(one)}` : ""}`;
@@ -61,17 +66,33 @@ interface WallResponse {
         });
       })
       .catch((err: unknown) => {
-        delete el.dataset.laurelsMounted;
+        // Not retried on its own, so a wrong slug can't cause a flood of requests.
+        el.dataset.laurelsMounted = "failed";
         console.warn(`[laurels] could not load wall "${slug}"`, err);
       });
   }
 
-  function scan(): void {
-    document.querySelectorAll<HTMLElement>("[data-laurels-wall]").forEach(mount);
+  function scan(retry?: boolean): void {
+    document.querySelectorAll<HTMLElement>("[data-laurels-wall]").forEach((el) => mount(el, retry));
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", scan);
+  // Loaded twice (builders that re-run their code blocks): the first copy does the work.
+  const w = window as unknown as { Laurels?: { mount: () => void } };
+  if (w.Laurels) return w.Laurels.mount();
+  w.Laurels = { mount: () => scan(true) };
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => scan());
   else scan();
 
-  (window as unknown as { Laurels: { mount: () => void } }).Laurels = { mount: scan };
+  // Walls added later (single-page apps, Bubble, theme editors) mount on their own,
+  // checked at most every 100 ms (a timer, so it also runs in background tabs).
+  let queued = false;
+  new MutationObserver(() => {
+    if (queued) return;
+    queued = true;
+    setTimeout(() => {
+      queued = false;
+      scan();
+    }, 100);
+  }).observe(document.documentElement, { childList: true, subtree: true });
 })();

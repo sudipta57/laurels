@@ -10,7 +10,8 @@ Paste this where you want the wall to appear. Replace `your-slug` with your proj
 - The wall loads inside Shadow DOM, so your site's CSS can't break it and its CSS can't leak into your site.
 - It uses your site's font. The hero quote, pull quotes, single card, rating badge and company logos also load two small Laurels fonts from your Laurels server.
 - Several walls on one page are fine: add one `div` per wall and the script once.
-- Pages that add walls after load (single-page apps) can call `window.Laurels.mount()`.
+- Walls added after the page loads (single-page apps, page builders that add blocks later) appear on their own. A wall that failed to load (a wrong link name, say) isn't retried on its own; `window.Laurels.mount()` tries again.
+- Loading the script twice is harmless: the first copy does the work.
 
 ## Widgets
 
