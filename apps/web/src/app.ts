@@ -9,6 +9,7 @@ import { apiRoutes } from "./routes/api.ts";
 import { publicRoutes, type PublicDeps } from "./routes/public.tsx";
 import { salesApiRoutes, salesPublicRoutes } from "./routes/sales.tsx";
 import { emailDepsFromConfig, processDueEmails, type EmailDeps } from "./sales.ts";
+import { askRoutes } from "./routes/ask.ts";
 import { memberApiRoutes } from "./routes/members.ts";
 import { mcpRoutes } from "./mcp.ts";
 import { aiAppRoutes } from "./routes/aiapps.ts";
@@ -81,7 +82,7 @@ export function createApp(
   );
   app.route("/", publicRoutes(db, config, deps, emit));
   app.route("/", salesPublicRoutes(db, box));
-  const api = apiRoutes(db, auth, config, [salesApiRoutes(db, config, box, email), webhookApiRoutes(db, config, box, hooks), memberApiRoutes(db, config), aiAppRoutes(db), appStoreImportRoutes(db, { fetch: deps.importFetch })], emit);
+  const api = apiRoutes(db, auth, config, [salesApiRoutes(db, config, box, email), webhookApiRoutes(db, config, box, hooks), memberApiRoutes(db, config), askRoutes(db, config, box, email, deps.waitUntil), aiAppRoutes(db), appStoreImportRoutes(db, { fetch: deps.importFetch })], emit);
   app.route("/api", api);
   // Your own AI app (Claude, ChatGPT, Cursor…) reads and manages testimonials through the same API.
   app.route("/", mcpRoutes(api, db, config, auth));

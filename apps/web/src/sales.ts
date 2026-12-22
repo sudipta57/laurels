@@ -1,6 +1,6 @@
-import { and, count, eq, gte, lte, sql } from "drizzle-orm";
+import { and, count, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { emailOptout, project, projectMember, scheduledEmail, testimonial, user, type Database, type Project } from "@laurels/db";
-import type { FormSettings } from "@laurels/shared";
+import { ASK_REMINDER_DAYS, type FormSettings, type ProjectSettings } from "@laurels/shared";
 import type { Config } from "./config.ts";
 import { projectSettings } from "./data.ts";
 import { confirmationEmail, formatFrom, inviteEmail, logSender, resendSender, sesSender, testimonialRequestEmail, type EmailSender } from "./email.ts";
@@ -98,7 +98,16 @@ export async function instanceSentThisMonth(db: Database, ownerId: string, now =
   return row?.n ?? 0;
 }
 
-/** Sends every due email. Safe to run often (every few minutes on Node, hourly cron on Workers). */
+/** The link in an "ask by email" message: the chosen form, or the main one if it was deleted. */
+export function askLink(config: Config, p: Pick<Project, "slug">, settings: ProjectSettings, form: string, emailId: string): string {
+  const extra = form === "main" ? undefined : settings.forms.find((f) => f.id === form);
+  return `${config.publicUrl}/c/${p.slug}${extra ? `/${extra.slug}` : ""}?r=${emailId}`;
+}
+
+/**
+ * Sends every due email. Safe to run often (every few minutes on Node, hourly cron on Workers).
+ * `only` limits it to some emails, to send what someone just queued right away.
+ */
 export async function processDueEmails(
   db: Database,
   config: Config,
@@ -106,13 +115,14 @@ export async function processDueEmails(
   deps: EmailDeps,
   now = new Date(),
   limit = 50,
+  only?: string[],
 ): Promise<Record<"sent" | "skipped" | "failed", number>> {
   const counts = { sent: 0, skipped: 0, failed: 0 };
   const due = await db
     .select({ e: scheduledEmail, p: project })
     .from(scheduledEmail)
     .innerJoin(project, eq(project.id, scheduledEmail.projectId))
-    .where(and(eq(scheduledEmail.status, "pending"), lte(scheduledEmail.sendAt, now)))
+    .where(and(eq(scheduledEmail.status, "pending"), lte(scheduledEmail.sendAt, now), only ? inArray(scheduledEmail.id, only) : undefined))
     .orderBy(scheduledEmail.sendAt)
     .limit(limit)
     .all();
@@ -130,6 +140,8 @@ export async function processDueEmails(
     const s = settings.sales;
     const isThanks = e.kind === "thanks";
     const isInvite = e.kind === "invite";
+    /** Sent from the inbox by the team, with their own words: not tied to sale emails being on. */
+    const isAsk = e.kind === "ask" || e.kind === "ask_reminder";
 
     // An invitation to join the project's team: only while it's still open.
     let invite: { role: string; link: string; inviter: string | null } | null = null;
@@ -167,7 +179,7 @@ export async function processDueEmails(
         continue;
       }
       thanks = { form, isPrivate, reward: rewardByEmail ? { message: form.reward.message, code: form.reward.code } : null };
-    } else if (!isInvite && !s.enabled) {
+    } else if (!isInvite && !isAsk && !s.enabled) {
       await mark("skipped", "Sale emails are turned off");
       continue;
     }
@@ -206,8 +218,20 @@ export async function processDueEmails(
       continue;
     }
 
+    const ask = isAsk ? (e.details ?? settings.ask) : null;
     const email = invite
       ? inviteEmail({ projectName: p.name, inviter: invite.inviter, role: invite.role, link: invite.link })
+      : ask
+      ? testimonialRequestEmail({
+          projectName: p.name,
+          firstName: e.toName?.split(/\s+/)[0] ?? null,
+          subject: ask.subject,
+          message: ask.message,
+          link: askLink(config, p, settings, ask.form, e.id),
+          unsubscribeUrl: `${config.publicUrl}/u/${e.id}`,
+          reminder: e.kind === "ask_reminder",
+          why: "asked",
+        })
       : thanks
       ? confirmationEmail({
           projectName: p.name,
@@ -242,6 +266,23 @@ export async function processDueEmails(
       continue;
     }
     await mark("sent", null, viaInstance);
+    if (e.kind === "ask" && ask?.reminder) {
+      await db
+        .insert(scheduledEmail)
+        .values({
+          id: crypto.randomUUID(),
+          projectId: p.id,
+          kind: "ask_reminder",
+          toEmail: e.toEmail,
+          toName: e.toName,
+          sendAt: new Date(now.getTime() + ASK_REMINDER_DAYS * DAY),
+          // One reminder per request, even if this runs twice.
+          sourceEventId: e.id,
+          details: ask,
+        })
+        .onConflictDoNothing()
+        .run();
+    }
     if (e.kind === "request" && s.reminder) {
       await db
         .insert(scheduledEmail)

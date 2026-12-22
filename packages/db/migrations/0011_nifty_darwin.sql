@@ -1,0 +1,1 @@
+ALTER TABLE `scheduled_email` ADD `details` text;

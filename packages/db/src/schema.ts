@@ -326,8 +326,11 @@ export const scheduledEmail = sqliteTable(
     projectId: text("project_id")
       .notNull()
       .references(() => project.id, { onDelete: "cascade" }),
-    /** request and reminder come from sales; thanks confirms a testimonial was received. */
-    kind: text("kind", { enum: ["request", "reminder", "thanks", "invite"] }).notNull(),
+    /**
+     * request and reminder come from sales; thanks confirms a testimonial was received;
+     * invite asks someone to join the team; ask and ask_reminder are sent from the inbox.
+     */
+    kind: text("kind", { enum: ["request", "reminder", "thanks", "invite", "ask", "ask_reminder"] }).notNull(),
     toEmail: text("to_email").notNull(),
     toName: text("to_name"),
     sendAt: integer("send_at", { mode: "timestamp_ms" }).notNull(),
@@ -341,6 +344,8 @@ export const scheduledEmail = sqliteTable(
     viaInstance: integer("via_instance", { mode: "boolean" }).notNull().default(false),
     /** The Stripe event that created it, so retried webhooks don't send twice. */
     sourceEventId: text("source_event_id"),
+    /** ask and ask_reminder: the words the team wrote and the form the link opens. */
+    details: text("details", { mode: "json" }).$type<{ subject: string; message: string; form: string; reminder: boolean }>(),
     createdAt: createdAt(),
   },
   (t) => [

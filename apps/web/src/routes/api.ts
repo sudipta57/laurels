@@ -190,6 +190,7 @@ export function apiRoutes(
       alerts: { ...current.alerts, ...parsed.data.settings?.alerts },
       sales: { ...current.sales, ...parsed.data.settings?.sales },
       richResults: { ...current.richResults, ...parsed.data.settings?.richResults },
+      ask: { ...current.ask, ...parsed.data.settings?.ask },
     });
     if (!merged.success) return c.json({ error: merged.error.issues[0]?.message ?? "Invalid settings" }, 400);
     const settings = merged.data;

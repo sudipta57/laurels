@@ -91,9 +91,12 @@ export function testimonialRequestEmail(opts: {
   link: string;
   unsubscribeUrl: string;
   reminder: boolean;
+  /** sale: after a purchase (the default); asked: someone on the team asked them from the inbox. */
+  why?: "sale" | "asked";
 }) {
   const hi = opts.firstName ? `Hi ${opts.firstName},` : "Hi,";
   const subject = opts.reminder ? `Reminder: ${opts.subject}` : opts.subject;
+  const because = opts.why === "asked" ? `${opts.projectName} asked you for a testimonial` : `you bought from ${opts.projectName}`;
   const intro = opts.reminder ? "Just a gentle nudge in case my last note got buried." : "";
   const text = [hi, "", ...(intro ? [intro, ""] : []), opts.message, "", `Share a few words: ${opts.link}`, "", `— ${opts.projectName}`, "", `Don't want these emails? ${opts.unsubscribeUrl}`].join("\n");
   const p = (s: string) => `<p style="margin:0 0 16px">${escapeHtml(s).replace(/\n/g, "<br>")}</p>`;
@@ -103,7 +106,7 @@ ${p(hi)}${intro ? p(intro) : ""}${p(opts.message)}
 <p style="margin:24px 0"><a href="${escapeHtml(opts.link)}" style="display:inline-block;background:#1D2B4F;color:#fff;text-decoration:none;font-weight:600;padding:14px 24px;border-radius:999px">Share a few words</a></p>
 <p style="margin:0;color:#656d76">— ${escapeHtml(opts.projectName)}</p>
 </div>
-<p style="max-width:520px;margin:16px auto 0;font-size:12px;color:#656d76;text-align:center">You got this because you bought from ${escapeHtml(opts.projectName)}. <a href="${escapeHtml(opts.unsubscribeUrl)}" style="color:#656d76">Unsubscribe</a></p>
+<p style="max-width:520px;margin:16px auto 0;font-size:12px;color:#656d76;text-align:center">You got this because ${escapeHtml(because)}. <a href="${escapeHtml(opts.unsubscribeUrl)}" style="color:#656d76">Unsubscribe</a></p>
 </body></html>`;
   return { subject, html, text };
 }

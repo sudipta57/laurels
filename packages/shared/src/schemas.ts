@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { DEFAULT_ACCENT } from "./brand.ts";
+import { askSettingsSchema } from "./ask.ts";
 import { isDiscordWebhook, isSlackWebhook } from "./notify.ts";
 
 export const SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$/;
@@ -250,6 +251,8 @@ export const projectSettingsSchema = z.object({
   alerts: alertSettingsSchema.default(alertSettingsSchema.parse({})),
   sales: salesSettingsSchema.default(salesSettingsSchema.parse({})),
   richResults: richResultsSchema.default(richResultsSchema.parse({})),
+  /** The last "ask by email" message, to start the next one from. */
+  ask: askSettingsSchema.default(askSettingsSchema.parse({})),
 });
 export type ProjectSettings = z.infer<typeof projectSettingsSchema>;
 
@@ -271,6 +274,7 @@ export const updateProjectSchema = z.object({
       alerts: settingsPatch,
       sales: settingsPatch,
       richResults: settingsPatch,
+      ask: settingsPatch,
       forms: z.array(z.unknown()).optional(),
       widgets: z.array(z.unknown()).optional(),
     })
