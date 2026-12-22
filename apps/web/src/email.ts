@@ -177,3 +177,19 @@ export function inviteEmail(opts: { projectName: string; inviter: string | null;
 </body></html>`;
   return { subject, html, text };
 }
+
+/** The test from Connections: proves the sender works and says which one it is. */
+export function connectionTestEmail(opts: { projectName: string; address: string; own: boolean }) {
+  const subject = `Test email from ${opts.projectName} on Laurels`;
+  const line = opts.own
+    ? `This came through your own email sender, from ${opts.address}. Sale emails, Ask by email and team invites for ${opts.projectName} will go out the same way.`
+    : `This came through the server's email sender, from ${opts.address}. Sale emails, Ask by email and team invites for ${opts.projectName} will go out the same way.`;
+  const text = ["It works!", "", line].join("\n");
+  const html = `<!doctype html><html><body style="margin:0;padding:24px;background:#F3EEE8;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#101614;line-height:1.5">
+<div style="max-width:520px;margin:0 auto;background:#fff;border:1px solid #E2DBD2;border-radius:20px;padding:28px">
+<p style="margin:0 0 12px;font-weight:600">It works!</p>
+<p style="margin:0">${escapeHtml(line)}</p>
+</div>
+</body></html>`;
+  return { subject, html, text };
+}

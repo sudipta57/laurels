@@ -310,24 +310,12 @@ export const webhookPatchSchema = z.object({
   enabled: z.boolean().optional(),
 });
 
-/** Secrets are set separately and never sent back to the browser. Empty string removes. */
+/** The Stripe signing secret is set separately and never sent back to the browser. Empty string removes. */
 export const salesSecretsSchema = z.object({
   stripeWebhookSecret: z
     .string()
     .trim()
     .refine((v) => v === "" || /^whsec_[A-Za-z0-9+/=_-]{10,200}$/.test(v), "Stripe signing secrets start with whsec_")
-    .optional(),
-  resendApiKey: z
-    .string()
-    .trim()
-    .refine((v) => v === "" || /^re_[A-Za-z0-9_-]{10,200}$/.test(v), "Resend API keys start with re_")
-    .optional(),
-  /** Required with your own Resend key: an address on a domain you verified in Resend. */
-  emailFrom: z
-    .string()
-    .trim()
-    .max(200)
-    .refine((v) => v === "" || z.email().safeParse(v).success, "Enter an email address like hello@your-domain.com")
     .optional(),
 });
 

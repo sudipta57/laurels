@@ -6,6 +6,7 @@ import type { Config } from "../config.ts";
 import { requireProject } from "../access.ts";
 import { projectSettings } from "../data.ts";
 import { createRateLimiter } from "../ratelimit.ts";
+import { emailFor } from "../connections.ts";
 import { instanceSentThisMonth, processDueEmails, type EmailDeps } from "../sales.ts";
 import type { SecretBox } from "../secrets.ts";
 import type { ApiEnv } from "./api.ts";
@@ -21,10 +22,10 @@ export function askRoutes(db: Database, config: Config, box: SecretBox, email: E
   // Per person on the team: enough for a real list, not for spamming.
   const allowAsk = createRateLimiter(10, 60 * 60 * 1000);
 
-  /** How emails would go out: the project's own Resend key (no limit) or the server's sender (monthly cap). */
+  /** How emails would go out: the project's own sender (no limit) or the server's (monthly cap). */
   const senderFor = async (p: typeof project.$inferSelect) => {
-    if (p.resendApiKey && p.emailFrom && (await box.open(p.resendApiKey))) return { own: true, ok: true };
-    return { own: false, ok: Boolean(email.instance && config.email) };
+    const via = await emailFor(db, box, config, email, p.id);
+    return { own: Boolean(via?.own), ok: Boolean(via) };
   };
 
   app.get("/projects/:id/ask", async (c) => {
@@ -81,7 +82,7 @@ export function askRoutes(db: Database, config: Config, box: SecretBox, email: E
     if (template.form !== "main" && !settings.forms.some((f) => f.id === template.form)) return c.json({ error: "That form doesn't exist any more" }, 400);
 
     const sender = await senderFor(p);
-    if (!sender.ok) return c.json({ error: "There's no way to send email yet. An admin can add a Resend key under Sale emails." }, 400);
+    if (!sender.ok) return c.json({ error: "There's no way to send email yet. An admin can connect your own email in Connections." }, 400);
     if (!allowAsk(c.get("user").id)) return c.json({ error: "That's a lot of emails in an hour. Try again later." }, 429);
 
     const people = [...new Map(list.map((x) => [x.email, x])).values()];
@@ -119,7 +120,7 @@ export function askRoutes(db: Database, config: Config, box: SecretBox, email: E
       const left = Math.max(0, config.emailMonthlyCap - (await instanceSentThisMonth(db, p.ownerId, now)));
       if (toSend.length > left) {
         return c.json(
-          { error: left ? `You can send ${left} more email${left === 1 ? "" : "s"} this month. Remove some people, or ask an admin to add your own Resend key for no limit.` : `You've sent this month's ${config.emailMonthlyCap} emails. An admin can add your own Resend key for no limit.` },
+          { error: left ? `You can send ${left} more email${left === 1 ? "" : "s"} this month. Remove some people, or ask an admin to connect your own email for no limit.` : `You've sent this month's ${config.emailMonthlyCap} emails. An admin can connect your own email for no limit.` },
           400,
         );
       }

@@ -1,6 +1,6 @@
 import { Hono, type Context } from "hono";
 import { cors } from "hono/cors";
-import { scheduledEmail, testimonial, type Database, type Testimonial } from "@laurels/db";
+import { scheduledEmail, testimonial, type Database, type Project, type Testimonial } from "@laurels/db";
 import { and, eq } from "drizzle-orm";
 import { type WebhookEvent, jsonForScript, parseVideoUrl, ratingSummary, richResultsData, usesBrandFonts, widgetFontCss, type FormSettings, type ProjectSettings, renderReadmeSvg, submissionSchema, UPLOAD_LIMITS, uploadKeyPattern, type UploadKind } from "@laurels/shared";
 import { z } from "zod";
@@ -9,6 +9,8 @@ import type { Config } from "../config.ts";
 import { findProjectBySlug, formRatings, loadTestimonial, loadWall, projectSettings, TESTIMONIAL_ID } from "../data.ts";
 import { createRateLimiter } from "../ratelimit.ts";
 import { bump, isCountable, SINGLE_TARGET, type CountKind } from "../stats.ts";
+import { serverVideosUsed, storageFor } from "../connections.ts";
+import type { SecretBox } from "../secrets.ts";
 import type { Storage } from "../storage.ts";
 import { CollectPage, NotFoundPage, PausedPage, ThanksPage, type FormErrors, type FormValues } from "../views/collect.tsx";
 import { HomePage } from "../views/home.tsx";
@@ -16,8 +18,10 @@ import { EmbedPage, TestimonialPage, WallPage } from "../views/wall.tsx";
 
 export interface PublicDeps {
   clientIp: (c: Context) => string;
-  /** S3-compatible storage for photo and video uploads (optional). */
+  /** The server's S3-compatible storage for photo and video uploads (optional; projects can connect their own). */
   storage?: Storage;
+  /** For calls to projects' own storage buckets. */
+  storageFetch?: typeof fetch;
   /** Keeps background work alive after the response (Workers: executionCtx.waitUntil). */
   waitUntil: (c: Context, work: Promise<unknown>) => void;
 }
@@ -59,15 +63,24 @@ export function publicRoutes(
   deps: PublicDeps,
   /** Tells the project's webhooks about a testimonial event, in the background. */
   emit: (c: Context, type: WebhookEvent, t: Testimonial) => void = () => {},
+  box?: SecretBox,
 ) {
   const app = new Hono();
   const allowSubmit = createRateLimiter(5, 10 * 60 * 1000);
   const allowUpload = createRateLimiter(10, 10 * 60 * 1000);
-  const storage = deps.storage;
-  const uploadsFor = (askVideo: boolean) => ({ photo: Boolean(storage), video: Boolean(storage) && askVideo });
+
+  /**
+   * Where a project's uploads go (its own bucket, else the server's storage), and what the form may offer.
+   * Videos in the server's storage are capped per account (VIDEO_UPLOAD_CAP); links are always fine.
+   */
+  async function uploadSetup(p: Project, askVideo: boolean) {
+    const { storage, own } = box ? await storageFor(db, box, deps.storage, p.id, deps.storageFetch) : { storage: deps.storage, own: false };
+    const videoRoom = own || !storage || !config.videoUploadCap || (await serverVideosUsed(db, storage, p.ownerId)) < config.videoUploadCap;
+    return { storage, videoRoom, uploads: { photo: Boolean(storage), video: Boolean(storage) && askVideo && videoRoom } };
+  }
 
   /** Checks an uploaded file really exists, belongs to this project, and fits the limits. */
-  async function verifiedUpload(projectId: string, kind: UploadKind, key: string | undefined): Promise<string | null | "invalid"> {
+  async function verifiedUpload(storage: Storage | undefined, projectId: string, kind: UploadKind, key: string | undefined): Promise<string | null | "invalid"> {
     if (!key) return null;
     if (!storage || !uploadKeyPattern(projectId, kind).test(key)) return "invalid";
     const meta = await storage.head(key).catch(() => null);
@@ -109,7 +122,8 @@ export function publicRoutes(
       }
     }
     count(c, p.id, "form_view", found.id ?? "main");
-    return c.html(<CollectPage name={p.name} slug={p.slug} formSlug={found.slug} form={f} accent={s.wall.accent} values={values} uploads={uploadsFor(f.askVideo)} />);
+    const { uploads } = await uploadSetup(p, f.askVideo);
+    return c.html(<CollectPage name={p.name} slug={p.slug} formSlug={found.slug} form={f} accent={s.wall.accent} values={values} uploads={uploads} />);
   };
 
   const submitForm = async (c: Context, formSlug?: string) => {
@@ -139,8 +153,9 @@ export function publicRoutes(
       return thanks(false);
     }
 
+    const { storage, uploads } = await uploadSetup(p, f.askVideo);
     const page = (errors: FormErrors, status: 400 | 429) =>
-      c.html(<CollectPage name={p.name} slug={p.slug} formSlug={found.slug} form={f} accent={s.wall.accent} values={values} errors={errors} uploads={uploadsFor(f.askVideo)} />, status);
+      c.html(<CollectPage name={p.name} slug={p.slug} formSlug={found.slug} form={f} accent={s.wall.accent} values={values} errors={errors} uploads={uploads} />, status);
 
     if (!allowSubmit(`${deps.clientIp(c)}:${p.id}`)) {
       return page({ text: "Too many submissions from your network. Please try again in a few minutes." }, 429);
@@ -224,8 +239,8 @@ export function publicRoutes(
       if (q.required && !answer) errors[`q_${q.id}`] = "Please answer this one";
       if (answer) answers.push({ question: q.prompt, answer });
     }
-    const recorded = await verifiedUpload(p.id, "video", f.askVideo ? values.videoKey : undefined);
-    const photo = await verifiedUpload(p.id, "photo", f.fields.photo ? values.photoKey : undefined);
+    const recorded = await verifiedUpload(storage, p.id, "video", f.askVideo ? values.videoKey : undefined);
+    const photo = await verifiedUpload(storage, p.id, "photo", f.fields.photo ? values.photoKey : undefined);
     if (recorded === "invalid") {
       errors.videoUrl = "Your video didn't finish uploading. Please record it again.";
       delete values.videoKey;
@@ -274,9 +289,11 @@ export function publicRoutes(
 
   /** A one-time signed link the browser uploads a photo or recorded video to. */
   app.post("/c/:slug/uploads", async (c) => {
-    if (!storage) return c.json({ error: "Uploads aren't enabled on this server." }, 404);
     const p = await findProjectBySlug(db, c.req.param("slug"));
     if (!p) return c.json({ error: "Not found" }, 404);
+    const st = projectSettings(p);
+    const { storage, videoRoom } = await uploadSetup(p, true);
+    if (!storage) return c.json({ error: "Uploads aren't enabled for this form." }, 404);
     const parsed = uploadRequestSchema.safeParse(await c.req.json().catch(() => null));
     if (!parsed.success) return c.json({ error: "Invalid upload request" }, 400);
     const { kind, contentType, size } = parsed.data;
@@ -284,8 +301,8 @@ export function publicRoutes(
     const ext = limits.types[contentType];
     if (!ext) return c.json({ error: "That file type isn't supported." }, 400);
     if (size > limits.maxBytes) return c.json({ error: `That file is too big (max ${Math.round(limits.maxBytes / 1024 / 1024)} MB).` }, 400);
-    const st = projectSettings(p);
     if (kind === "video" && !st.form.askVideo && !st.forms.some((x) => x.askVideo)) return c.json({ error: "Videos are turned off for this form." }, 400);
+    if (kind === "video" && !videoRoom) return c.json({ error: "This form can't take more uploaded videos. Paste a YouTube or Loom link instead." }, 403);
     if (!allowUpload(`${deps.clientIp(c)}:${p.id}`)) return c.json({ error: "Too many uploads. Please try again in a few minutes." }, 429);
 
     const key = `${p.id}/${kind}/${crypto.randomUUID()}.${ext}`;

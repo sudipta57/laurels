@@ -2,6 +2,7 @@ import { and, count, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { emailOptout, project, projectMember, scheduledEmail, testimonial, user, type Database, type Project } from "@laurels/db";
 import { ASK_REMINDER_DAYS, type FormSettings, type ProjectSettings } from "@laurels/shared";
 import type { Config } from "./config.ts";
+import { emailFor } from "./connections.ts";
 import { projectSettings } from "./data.ts";
 import { confirmationEmail, formatFrom, inviteEmail, logSender, resendSender, sesSender, testimonialRequestEmail, type EmailSender } from "./email.ts";
 import type { SecretBox } from "./secrets.ts";
@@ -14,17 +15,14 @@ export interface EmailDeps {
   instance: EmailSender | null;
   /** A sender using a project's own Resend key. */
   byo: (apiKey: string) => EmailSender;
+  /** A sender using a project's own Amazon SES keys (tests pass a fake). */
+  byoSes?: (cfg: { region: string; accessKeyId: string; secretAccessKey: string }) => EmailSender;
 }
 
 export function emailDepsFromConfig(config: Config): EmailDeps {
   const e = config.email;
   const instance = !e ? null : e.provider === "resend" ? resendSender(e.apiKey) : e.provider === "ses" ? sesSender(e) : logSender();
   return { instance, byo: resendSender };
-}
-
-/** "Laurels <hi@x.com>" → "hi@x.com" */
-function addressOf(from: string): string {
-  return from.match(/<([^>]+)>/)?.[1]?.trim() ?? from.trim();
 }
 
 async function hasOptedOut(db: Database, projectId: string, email: string) {
@@ -196,25 +194,17 @@ export async function processDueEmails(
       continue;
     }
 
-    // Their own Resend key first (no limit), then the server's sender (monthly cap).
-    const ownKey = await box.open(p.resendApiKey);
-    let sender: EmailSender;
-    let from: string;
-    let viaInstance: boolean;
-    if (ownKey && p.emailFrom) {
-      sender = deps.byo(ownKey);
-      from = formatFrom(s.fromName || p.name, p.emailFrom);
-      viaInstance = false;
-    } else if (deps.instance && config.email) {
-      sender = deps.instance;
-      from = formatFrom(s.fromName || p.name, addressOf(config.email.from));
-      viaInstance = true;
-      if (config.emailMonthlyCap > 0 && (await instanceSentThisMonth(db, p.ownerId, now)) >= config.emailMonthlyCap) {
-        await mark("skipped", `Monthly limit of ${config.emailMonthlyCap} emails reached. Add your own Resend key for unlimited.`);
-        continue;
-      }
-    } else {
-      await mark("failed", "No email sender: add your own Resend key in Sale emails.");
+    // Their own sender first (no limit), then the server's (monthly cap).
+    const via = await emailFor(db, box, config, deps, p.id);
+    if (!via) {
+      await mark("failed", "No email sender: connect your own email in Connections.");
+      continue;
+    }
+    const sender: EmailSender = via.sender;
+    const from = formatFrom(s.fromName || p.name, via.address);
+    const viaInstance = !via.own;
+    if (viaInstance && config.emailMonthlyCap > 0 && (await instanceSentThisMonth(db, p.ownerId, now)) >= config.emailMonthlyCap) {
+      await mark("skipped", `Monthly limit of ${config.emailMonthlyCap} emails reached. Connect your own email for unlimited.`);
       continue;
     }
 

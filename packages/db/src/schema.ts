@@ -243,12 +243,35 @@ export const project = sqliteTable(
     settings: text("settings", { mode: "json" }).notNull().default(sql`'{}'`),
     /** Encrypted (see apps/web/src/secrets.ts). Never sent to the browser. */
     stripeWebhookSecret: text("stripe_webhook_secret"),
-    resendApiKey: text("resend_api_key"),
-    emailFrom: text("email_from"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (t) => [uniqueIndex("project_slug_uq").on(t.slug), index("project_owner_idx").on(t.ownerId)],
+);
+
+/**
+ * A project's own paid service, used instead of the server's: "storage" (an S3-compatible bucket for photo and
+ * video uploads) or "email" (Resend or Amazon SES). One of each per project.
+ */
+export const connection = sqliteTable(
+  "connection",
+  {
+    id: text("id").primaryKey(),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => project.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: ["storage", "email"] }).notNull(),
+    provider: text("provider", { enum: ["s3", "resend", "ses"] }).notNull(),
+    /** What isn't secret: endpoint, bucket, region, public address, access key id, from address. */
+    details: text("details", { mode: "json" }).$type<Record<string, string>>().notNull(),
+    /** The one secret (API key or secret access key), encrypted. Never sent to the browser. */
+    secret: text("secret").notNull(),
+    /** When a check last passed (storage only). */
+    checkedAt: integer("checked_at", { mode: "timestamp_ms" }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex("connection_project_kind_uq").on(t.projectId, t.kind)],
 );
 
 export const testimonial = sqliteTable(

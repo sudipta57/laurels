@@ -85,6 +85,13 @@
       "when": 1797910179325,
       "tag": "0011_nifty_darwin",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1797912731066,
+      "tag": "0012_slow_doorman",
+      "breakpoints": true
     }
   ]
 }

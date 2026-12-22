@@ -6,6 +6,7 @@ import type { Config } from "../config.ts";
 import { requireProject } from "../access.ts";
 import { projectSettings } from "../data.ts";
 import { formatFrom, testimonialRequestEmail } from "../email.ts";
+import { emailFor } from "../connections.ts";
 import { createRateLimiter } from "../ratelimit.ts";
 import { instanceSentThisMonth, scheduleFromSale, type EmailDeps } from "../sales.ts";
 import type { SecretBox } from "../secrets.ts";
@@ -117,12 +118,12 @@ export function salesApiRoutes(db: Database, config: Config, box: SecretBox, ema
       .orderBy(desc(scheduledEmail.createdAt))
       .limit(25)
       .all();
+    const via = await emailFor(db, box, config, email, p.id);
     return c.json({
       webhookUrl: `${config.publicUrl}/webhooks/stripe/${p.id}`,
       stripeConnected: Boolean(p.stripeWebhookSecret),
-      ownResendKey: Boolean(p.resendApiKey),
-      emailFrom: p.emailFrom ?? "",
-      instanceSender: Boolean(email.instance && config.email),
+      /** How emails go out: the project's own sender (from Connections), the server's, or none. */
+      sender: via ? { own: via.own, address: via.address } : null,
       monthlyCap: config.emailMonthlyCap,
       sentThisMonth: await instanceSentThisMonth(db, p.ownerId),
       recent,
@@ -135,17 +136,14 @@ export function salesApiRoutes(db: Database, config: Config, box: SecretBox, ema
     const p = a.p;
     const parsed = salesSecretsSchema.safeParse(await c.req.json().catch(() => null));
     if (!parsed.success) return c.json({ error: parsed.error.issues[0]?.message ?? "Invalid input" }, 400);
-    const { stripeWebhookSecret, resendApiKey, emailFrom } = parsed.data;
-    const seal = async (v: string | undefined) => (v === undefined ? undefined : v === "" ? null : await box.seal(v));
-    await db
-      .update(project)
-      .set({
-        ...(stripeWebhookSecret !== undefined ? { stripeWebhookSecret: await seal(stripeWebhookSecret) } : {}),
-        ...(resendApiKey !== undefined ? { resendApiKey: await seal(resendApiKey) } : {}),
-        ...(emailFrom !== undefined ? { emailFrom: emailFrom || null } : {}),
-      })
-      .where(eq(project.id, p.id))
-      .run();
+    const { stripeWebhookSecret } = parsed.data;
+    if (stripeWebhookSecret !== undefined) {
+      await db
+        .update(project)
+        .set({ stripeWebhookSecret: stripeWebhookSecret ? await box.seal(stripeWebhookSecret) : null })
+        .where(eq(project.id, p.id))
+        .run();
+    }
     return c.body(null, 204);
   });
 
@@ -157,10 +155,8 @@ export function salesApiRoutes(db: Database, config: Config, box: SecretBox, ema
     const p = a.p;
     if (!allowTest(user.id)) return c.json({ error: "Too many test emails. Try again later." }, 429);
     const s = projectSettings(p).sales;
-    const ownKey = await box.open(p.resendApiKey);
-    const sender = ownKey && p.emailFrom ? email.byo(ownKey) : email.instance;
-    const address = ownKey && p.emailFrom ? p.emailFrom : config.email ? (config.email.from.match(/<([^>]+)>/)?.[1] ?? config.email.from) : null;
-    if (!sender || !address) return c.json({ error: "No email sender: add your own Resend key." }, 400);
+    const via = await emailFor(db, box, config, email, p.id);
+    if (!via) return c.json({ error: "No email sender: connect your own email in Connections." }, 400);
     const msg = testimonialRequestEmail({
       projectName: p.name,
       firstName: user.name?.split(/\s+/)[0] ?? null,
@@ -170,7 +166,7 @@ export function salesApiRoutes(db: Database, config: Config, box: SecretBox, ema
       unsubscribeUrl: `${config.publicUrl}/app/p/${p.id}/share`,
       reminder: false,
     });
-    const result = await sender.send({ from: formatFrom(s.fromName || p.name, address), to: user.email, ...msg });
+    const result = await via.sender.send({ from: formatFrom(s.fromName || p.name, via.address), to: user.email, ...msg });
     return result.ok ? c.json({ sentTo: user.email }) : c.json({ error: result.error }, 502);
   });
 

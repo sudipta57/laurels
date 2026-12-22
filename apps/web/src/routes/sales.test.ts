@@ -108,7 +108,7 @@ describe("sale emails", () => {
     expect(await (await sale("ana@example.test", "Ana", "evt_later")).json()).toMatchObject({ result: "unsubscribed" });
   });
 
-  it("caps the server's sender per month, but not your own Resend key", async () => {
+  it("caps the server's sender per month, but not your own email sender", async () => {
     const { t, cookie, p, mail, sale } = await setup({ EMAIL_MONTHLY_CAP: "2" });
     for (const e of ["a@x.test", "b@x.test", "c@x.test"]) await sale(e);
     const due = new Date(Date.now() + 2 * DAY + 1000);
@@ -117,7 +117,8 @@ describe("sale emails", () => {
     expect(info.sentThisMonth).toBe(2);
     expect(info.recent.some((r) => r.note?.includes("Monthly limit of 2"))).toBe(true);
 
-    await t.req(`/api/projects/${p.id}/sales/secrets`, { method: "PUT", json: { resendApiKey: "re_ownkey_1234567890", emailFrom: "hi@acme.test" }, cookie });
+    const own = await t.req(`/api/projects/${p.id}/connections/email`, { method: "PUT", json: { provider: "resend", apiKey: "re_ownkey_1234567890", from: "hi@acme.test" }, cookie });
+    expect(own.status).toBe(200);
     await sale("d@x.test");
     expect(await t.runEmailJob(due)).toMatchObject({ sent: 1 });
     expect(mail.byo).toHaveLength(1);

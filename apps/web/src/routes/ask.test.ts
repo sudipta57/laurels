@@ -123,7 +123,7 @@ describe("ask by email", () => {
     const off = await setup({}, { noSender: true });
     const res = await off.ask({ people: [{ email: "a@example.test" }] });
     expect(res.status).toBe(400);
-    expect(((await res.json()) as { error: string }).error).toContain("Resend key");
+    expect(((await res.json()) as { error: string }).error).toContain("connect your own email");
 
     const { t, p, cookie, ask } = await setup();
     expect((await ask({ people: [] })).status).toBe(400);
