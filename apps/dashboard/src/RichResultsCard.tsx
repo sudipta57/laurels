@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { countsForRichResults, ratingSummary, type RichResultsSettings, type SOFTWARE_CATEGORIES } from "@laurels/shared";
 import { api, useUnsaved, type AppConfig, type InboxItem, type Project } from "./lib.ts";
 import { External } from "./icons.tsx";
+import { useSmooth } from "./motion.tsx";
 
 const CATEGORY_NAMES: Record<(typeof SOFTWARE_CATEGORIES)[number], string> = {
   BusinessApplication: "Business",
@@ -28,6 +29,7 @@ const CATEGORY_NAMES: Record<(typeof SOFTWARE_CATEGORIES)[number], string> = {
 
 /** Star ratings next to the wall page in Google results. */
 export function RichResultsCard({ project, config, onSaved }: { project: Project; config: AppConfig; onSaved: (p: Project) => void }) {
+  const [smooth] = useSmooth();
   const [rich, setRich] = useState<RichResultsSettings>(project.settings.richResults);
   const [all, setAll] = useState<InboxItem[] | null>(null);
   const [saved, setSaved] = useState(true);
@@ -59,7 +61,7 @@ export function RichResultsCard({ project, config, onSaved }: { project: Project
   const isPublic = /^https:\/\//.test(config.publicUrl) && !/\/\/(localhost|127\.0\.0\.1)/.test(config.publicUrl);
 
   return (
-    <section className="card stack rich-results">
+    <section ref={smooth} className="card stack rich-results">
       <div className="card-title">
         <h2>Stars in Google results</h2>
         <span className={`status ${rich.type === "off" ? "hidden" : "approved"}`}>{rich.type === "off" ? "Off" : "On"}</span>

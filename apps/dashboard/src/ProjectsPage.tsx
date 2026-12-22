@@ -1,13 +1,18 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { api, navigate, slugify, type Project } from "./lib.ts";
+import { useLive, useSmooth } from "./motion.tsx";
 
 export function ProjectsPage({ publicUrl }: { publicUrl: string }) {
+  const [smooth] = useSmooth();
   const [projects, setProjects] = useState<Project[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const load = () => api<Project[]>("/projects").then(setProjects).catch((e: Error) => setError(e.message));
   useEffect(() => {
-    api<Project[]>("/projects").then(setProjects).catch((e: Error) => setError(e.message));
+    load();
   }, []);
+  // New testimonials (and projects you were added to) show when you come back to the page.
+  useLive(() => load());
 
   return (
     <>
@@ -27,7 +32,7 @@ export function ProjectsPage({ publicUrl }: { publicUrl: string }) {
           <p className="muted">Make one for each product or business you collect testimonials for. Each gets its own collection link, inbox and wall.</p>
         </div>
       ) : (
-        <div className="grid">
+        <div ref={smooth} className="grid">
           {projects.map((p) => (
             <a
               key={p.id}
@@ -51,6 +56,7 @@ export function ProjectsPage({ publicUrl }: { publicUrl: string }) {
 }
 
 function NewProject({ publicUrl, onCreated }: { publicUrl: string; onCreated: (p: Project) => void }) {
+  const [smooth] = useSmooth();
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
   const [slugTouched, setSlugTouched] = useState(false);
@@ -71,7 +77,7 @@ function NewProject({ publicUrl, onCreated }: { publicUrl: string; onCreated: (p
   }
 
   return (
-    <form className="card new-project" onSubmit={submit}>
+    <form ref={smooth} className="card new-project" onSubmit={submit}>
       <label className="field">
         <span>Product name</span>
         <input

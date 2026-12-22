@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { api, authClient, type Project } from "./lib.ts";
+import { useSmooth } from "./motion.tsx";
 
 /** Whether this account signs in with a password (some only use GitHub or Google). */
 function useHasPassword(): boolean | null {
@@ -15,6 +16,7 @@ function useHasPassword(): boolean | null {
 
 /** Name, email and password. */
 export function ProfileCard() {
+  const [smooth] = useSmooth();
   const { data: session } = authClient.useSession();
   const hasPassword = useHasPassword();
   const [name, setName] = useState(session?.user.name ?? "");
@@ -47,7 +49,7 @@ export function ProfileCard() {
   }
 
   return (
-    <section className="card stack">
+    <section ref={smooth} className="card stack">
       <h2>Your account</h2>
       <form className="inline-form" onSubmit={saveName}>
         <label className="field grow">
@@ -86,6 +88,7 @@ export function ProfileCard() {
 
 /** Deleting the account, with everything it owns. */
 export function DeleteAccountCard() {
+  const [smooth] = useSmooth();
   const hasPassword = useHasPassword();
   const [owned, setOwned] = useState<Project[] | null>(null);
   const [password, setPassword] = useState("");
@@ -120,7 +123,7 @@ export function DeleteAccountCard() {
   const ready = hasPassword ? password.length > 0 : typed.trim().toLowerCase() === "delete";
 
   return (
-    <section className="card stack danger-zone">
+    <section ref={smooth} className="card stack danger-zone">
       <h2>Delete your account</h2>
       <p className="small">This deletes, for good:</p>
       <ul className="small">

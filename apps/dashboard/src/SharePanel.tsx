@@ -4,6 +4,7 @@ import { CopyField } from "./CopyField.tsx";
 import { slugify, type InboxItem, type Project } from "./lib.ts";
 import { CARD_DESIGNS, CARD_SIZES, downloadBlob, renderShareCard, type CardDesign, type CardSize } from "./shareCard.ts";
 import { External } from "./icons.tsx";
+import { useSmooth } from "./motion.tsx";
 
 const CHOICE_KEY = "laurels:image-card";
 
@@ -21,6 +22,7 @@ function savedChoice(): { design: CardDesign; size: CardSize } {
 
 /** Ways to share one approved testimonial: its own page, embed codes and an image. */
 export function SharePanel({ item, project, publicUrl, badge }: { item: InboxItem; project: Project; publicUrl: string; badge: boolean }) {
+  const [smooth] = useSmooth();
   const page = `${publicUrl}/w/${project.slug}/t/${item.id}`;
   const script = `<div data-laurels-wall="${project.slug}" data-laurels-testimonial="${item.id}"></div>\n<script src="${publicUrl}/widget.js" async></script>`;
   const [choice, setChoice] = useState(savedChoice);
@@ -63,7 +65,7 @@ export function SharePanel({ item, project, publicUrl, badge }: { item: InboxIte
   const filename = `testimonial-${(!item.anonymous && slugify(item.authorName)) || "card"}-${choice.design}-${size.w}x${size.h}.png`;
 
   return (
-    <div className="share-panel stack">
+    <div ref={smooth} className="share-panel stack">
       <div className="stack tight">
         <CopyField label="Its own page" value={page} />
         <a className="small" href={page} target="_blank" rel="noreferrer">Open the page<External /></a>

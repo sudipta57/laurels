@@ -7,6 +7,7 @@ import { api, useUnsaved, type AppConfig, type InboxItem, type Project } from ".
 import { SaveBar } from "./SaveBar.tsx";
 import { WallPreview } from "./WallPreview.tsx";
 import { ArrowDown, ArrowUp, X } from "lucide-react";
+import { useSmooth } from "./motion.tsx";
 
 /** The templates, in the order the picker shows them. */
 export const TEMPLATES: { id: WallLayout; name: string; hint: string }[] = [
@@ -50,6 +51,9 @@ export function WallEditor({
   onSaved: (p: Project) => void;
   onDeleted: () => void;
 }) {
+  const [smoothEmbed] = useSmooth();
+  const [smoothPicker] = useSmooth();
+  const [smooth] = useSmooth();
   const widget = widgetId ? project.settings.widgets.find((w) => w.id === widgetId) : undefined;
   const [look, setLook] = useState<WallSettings>(widget ?? project.settings.wall);
   const [name, setName] = useState(widget?.name ?? "");
@@ -110,8 +114,8 @@ export function WallEditor({
   const iframe = `${base}/w/${project.slug}/embed${widget ? `?widget=${widget.id}` : ""}`;
 
   return (
-    <div className="split settings-left">
-      <aside className="card settings wall-editor">
+    <div className="split settings-left page-in">
+      <aside ref={smooth} className="card settings wall-editor">
         <div className="card-title">
           <h2>{widget ? "Widget" : "Wall page"}</h2>
         </div>
@@ -243,7 +247,7 @@ export function WallEditor({
               </div>
             </>
           ) : (
-            <div className="picker">
+            <div ref={smoothPicker} className="picker">
               {picked.length === 0 && <p className="muted small">Add testimonials below. They show in this order.</p>}
               {picked.map((i, n) => (
                 <div key={i.id} className="pick-row picked">
@@ -278,7 +282,7 @@ export function WallEditor({
       <section className="stack">
         <p className="muted small">{look.layout === "toast" ? "Preview: on your site it pops up in the bottom-left corner" : "Live preview of approved testimonials"}</p>
         <WallPreview items={approved} settings={look} badge={config.badge} wallUrl={`${base}/w/${project.slug}`} float={look.layout === "toast"} />
-        <div className="card stack">
+        <div ref={smoothEmbed} className="card stack">
           <h2>Add it to your site</h2>
           {!saved && <p className="muted small">Save first: your site shows the saved version.</p>}
           <EmbedHelp slug={project.slug} publicUrl={base} widgetId={widget?.id} />

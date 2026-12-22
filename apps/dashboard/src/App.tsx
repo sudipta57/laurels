@@ -110,9 +110,12 @@ export function App() {
         </aside>
       )}
       <main className="content" id="main" tabIndex={-1}>
-        <LoadError key={path}>
+        {/* Inside a project, its tabs swap below the project's header, which stays put. */}
+        <LoadError key={match ? `project:${match[1]}` : path}>
         <Suspense fallback={<p className="muted">Loading…</p>}>
+        <div className="page-in">
         {inviteToken ? <InvitePage token={inviteToken} myEmail={session.user.email} /> : onSettings ? <SettingsPage config={config} /> : match ? <ProjectPage key={match[1]} id={match[1]!} tab={tab} config={config} /> : <ProjectsPage publicUrl={config.publicUrl} />}
+        </div>
         </Suspense>
         </LoadError>
       </main>

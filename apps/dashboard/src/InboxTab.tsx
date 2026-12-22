@@ -20,6 +20,7 @@ import { SharePanel } from "./SharePanel.tsx";
 import { External } from "./icons.tsx";
 import { Check, CirclePlay, Inbox, Star, X } from "lucide-react";
 import { Stars } from "./icons.tsx";
+import { fadeIn, Reveal, useLast, useLive, usePresence, useRefs, useSmooth } from "./motion.tsx";
 
 /* ---------- Inbox ---------- */
 
@@ -127,12 +128,74 @@ export function InboxTab({ project, publicUrl, badge }: { project: Project; publ
   /** Counts bulk actions, to reset the bar (out of the tag field) after each one. */
   const [round, setRound] = useState(0);
   const editor = can(project, "editor");
+  const [smoothTab] = useSmooth<HTMLDivElement>();
+  const [smoothList, animateList] = useSmooth<HTMLDivElement>();
+  const list = useRef<HTMLDivElement | null>(null);
+  const listRef = useRefs(smoothList, list);
 
-  const load = useCallback(() => {
-    api<InboxItem[]>(`/projects/${project.id}/testimonials`).then(setItems).catch((e: Error) => setError(e.message));
-  }, [project.id]);
-  useEffect(load, [load]);
+  /** Testimonials that came in while the inbox was open: they glow for a moment. */
+  const [arrived, setArrived] = useState<ReadonlySet<string>>(new Set());
+  const [heard, setHeard] = useState("");
+  const arrivedTimer = useRef(0);
+  useEffect(() => () => window.clearTimeout(arrivedTimer.current), []);
+  /** Goes up when a change made here starts and when it ends, so a check for news that overlapped one is dropped, not shown over it. */
+  const changes = useRef(0);
+  const shown = useRef<InboxItem[] | null>(null);
+  shown.current = items;
+  const lastJson = useRef("");
+
+  const load = useCallback(
+    (live = false) => {
+      const started = changes.current;
+      api<InboxItem[]>(`/projects/${project.id}/testimonials`)
+        .then((rows) => {
+          if (live && started !== changes.current) return;
+          const json = JSON.stringify(rows);
+          if (live && json === lastJson.current) return;
+          lastJson.current = json;
+          const before = shown.current;
+          if (live && before) {
+            const known = new Set(before.map((t) => t.id));
+            const fresh = rows.filter((t) => !known.has(t.id));
+            if (fresh.length) {
+              setArrived(new Set(fresh.map((t) => t.id)));
+              setHeard(fresh.length === 1 ? `New testimonial from ${fresh[0]!.authorName}.` : `${fresh.length} new testimonials.`);
+              window.clearTimeout(arrivedTimer.current);
+              arrivedTimer.current = window.setTimeout(() => setArrived(new Set()), 4000);
+            }
+          }
+          setItems(rows);
+        })
+        .catch((e: Error) => !live && setError(e.message));
+    },
+    [project.id],
+  );
+  useEffect(() => load(), [load]);
+  // New testimonials show up without a reload: when you come back to the page, and every 20 seconds while you're on it.
+  useLive(() => load(true), 20_000);
   useEffect(() => writeUrl(view, extra), [view, extra]);
+
+  /** Wraps a change made here, so news fetched meanwhile can't undo it on screen. */
+  async function change<T>(run: () => Promise<T>): Promise<T> {
+    changes.current++;
+    try {
+      return await run();
+    } finally {
+      changes.current++;
+    }
+  }
+
+  /** Another view: a fresh list fades in, instead of every card animating on its own. */
+  function show(next: View) {
+    clearNotices();
+    if (next === view) return;
+    animateList(false);
+    setView(next);
+    requestAnimationFrame(() => {
+      animateList(true);
+      fadeIn(list.current);
+    });
+  }
 
   async function update(item: InboxItem, patch: Partial<Pick<InboxItem, "status" | "favourite" | "tags" | "highlights" | "rewarded">>, undoing = false) {
     if (patch.status && patch.status !== item.status && !undoing) {
@@ -142,7 +205,7 @@ export function InboxTab({ project, publicUrl, badge }: { project: Project; publ
     }
     setItems((prev) => prev?.map((t) => (t.id === item.id ? { ...t, ...patch } : t)) ?? null);
     try {
-      await api(`/testimonials/${item.id}`, { method: "PATCH", body: patch });
+      await change(() => api(`/testimonials/${item.id}`, { method: "PATCH", body: patch }));
     } catch (e) {
       setError((e as Error).message);
       load();
@@ -152,7 +215,7 @@ export function InboxTab({ project, publicUrl, badge }: { project: Project; publ
   async function remove(item: InboxItem) {
     if (!window.confirm(`Delete the testimonial from ${item.authorName}? This can't be undone.`)) return;
     setItems((prev) => prev?.filter((t) => t.id !== item.id) ?? null);
-    await api(`/testimonials/${item.id}`, { method: "DELETE" }).catch((e: Error) => (setError(e.message), load()));
+    await change(() => api(`/testimonials/${item.id}`, { method: "DELETE" })).catch((e: Error) => (setError(e.message), load()));
   }
 
   const matching = useMemo(() => (items ?? []).filter((t) => matchesInboxFilter(t, extra)), [items, extra]);
@@ -207,6 +270,7 @@ export function InboxTab({ project, publicUrl, badge }: { project: Project; publ
     clearNotices();
     let changed = 0;
     let skipped = 0;
+    changes.current++;
     try {
       // The server takes a few dozen at a time.
       for (let i = 0; i < ids.length; i += BULK_LIMIT) {
@@ -232,19 +296,25 @@ export function InboxTab({ project, publicUrl, badge }: { project: Project; publ
       setError((e as Error).message);
       load();
     } finally {
+      changes.current++;
       setBusy(false);
     }
   }
 
   const forms = project.settings.forms;
+  const barOn = editor && items !== null && visible.length > 0 && selected.size > 0;
+  const bar = usePresence(barOn);
+  const barCount = useLast(selected.size, barOn);
 
   return (
     <>
+      <div className="inbox-tab" ref={smoothTab}>
       {error && <div className="alert">{error}</div>}
       <div className="filters">
         {VIEWS.map((f) => (
-          <button key={f.key} className={`chip ${view === f.key ? "active" : ""}`} aria-pressed={view === f.key} onClick={() => (setView(f.key), clearNotices())}>
-            {f.label} <span className="count">{counts[f.key] ?? 0}</span>
+          <button key={f.key} className={`chip ${view === f.key ? "active" : ""}`} aria-pressed={view === f.key} onClick={() => show(f.key)}>
+            {/* A count that changes gives a little bump. */}
+            {f.label} <span className="count" key={counts[f.key] ?? 0}>{counts[f.key] ?? 0}</span>
           </button>
         ))}
         <span className="spacer" />
@@ -259,7 +329,7 @@ export function InboxTab({ project, publicUrl, badge }: { project: Project; publ
           </span>
         )}
       </div>
-      {panel === "import" && <ImportPanel projectId={project.id} onDone={load} onClose={() => setPanel(null)} />}
+      {panel === "import" && <ImportPanel projectId={project.id} onDone={() => load()} onClose={() => setPanel(null)} />}
       {panel === "ask" && <AskPanel project={project} onClose={() => setPanel(null)} />}
 
       <div className="filter-bar">
@@ -317,9 +387,9 @@ export function InboxTab({ project, publicUrl, badge }: { project: Project; publ
         </div>
       </div>
 
-      {notice && <div className="notice inbox-notice" role="status">{notice}</div>}
+      {notice && <div key={`notice:${notice}`} className="notice inbox-notice" role="status">{notice}</div>}
       {undo && (
-        <div className="notice inbox-notice undo-notice" role="status">
+        <div key={`undo:${undo.item.id}:${undo.text}`} className="notice inbox-notice undo-notice" role="status">
           {undo.text}{" "}
           <button
             className="link"
@@ -334,10 +404,27 @@ export function InboxTab({ project, publicUrl, badge }: { project: Project; publ
         </div>
       )}
 
+      <p className="sr-only" role="status">{heard}</p>
       {items === null ? (
         <p className="muted">Loading…</p>
-      ) : visible.length === 0 ? (
-        <div className="card empty">
+      ) : (
+        <>
+          {editor && visible.length > 0 && (
+            <label className="check select-all small">
+              <input
+                type="checkbox"
+                checked={allSelected}
+                ref={(el) => {
+                  if (el) el.indeterminate = selected.size > 0 && !allSelected;
+                }}
+                onChange={() => setSelected(allSelected ? new Set() : new Set(visible.map((t) => t.id)))}
+              />
+              {selected.size ? `${selected.size} of ${visible.length} selected` : `Select all ${visible.length}`}
+            </label>
+          )}
+          <div className="inbox" ref={listRef}>
+          {visible.length === 0 ? (
+        <div key="empty" className="card empty">
           {filtering ? (
             <>
               <strong>Nothing in {VIEWS.find((v) => v.key === view)!.label} matches these filters.</strong>
@@ -357,7 +444,7 @@ export function InboxTab({ project, publicUrl, badge }: { project: Project; publ
               <strong>Nothing approved yet</strong>
               <p className="muted">Approved testimonials show on your wall and widgets.</p>
               {(counts.pending ?? 0) > 0 && (
-                <button className="btn secondary small empty-action" onClick={() => setView("pending")}>
+                <button className="btn secondary small empty-action" onClick={() => show("pending")}>
                   Review {plural(counts.pending ?? 0, "new testimonial")}
                 </button>
               )}
@@ -374,50 +461,61 @@ export function InboxTab({ project, publicUrl, badge }: { project: Project; publ
             </>
           )}
         </div>
-      ) : (
-        <>
-          {editor && (
-            <label className="check select-all small">
-              <input
-                type="checkbox"
-                checked={allSelected}
-                ref={(el) => {
-                  if (el) el.indeterminate = selected.size > 0 && !allSelected;
-                }}
-                onChange={() => setSelected(allSelected ? new Set() : new Set(visible.map((t) => t.id)))}
-              />
-              {selected.size ? `${selected.size} of ${visible.length} selected` : `Select all ${visible.length}`}
-            </label>
-          )}
-          <div className="inbox">
-            {visible.map((t) => (
+          ) : (
+            visible.map((t) => (
               <InboxCard
                 key={t.id}
                 item={t}
                 project={project}
                 publicUrl={publicUrl}
                 badge={badge}
+                arrived={arrived.has(t.id)}
                 selected={selected.has(t.id)}
                 onSelect={editor ? () => toggle(t.id) : undefined}
                 onUpdate={(p) => update(t, p)}
                 onDelete={() => remove(t)}
               />
-            ))}
-          </div>
-          {editor && selected.size > 0 && (
-            <BulkBar key={round} count={selected.size} tags={tags} busy={busy} onAction={bulk} onClear={() => setSelected(new Set())} />
+            ))
           )}
+          </div>
         </>
+      )}
+      </div>
+      {bar.mounted && (
+        <BulkBar round={round} leaving={bar.leaving} count={barCount} tags={tags} busy={busy} onAction={bulk} onClear={() => setSelected(new Set())} />
       )}
     </>
   );
 }
 
 /** Actions for the selected testimonials. It stays at the bottom of the screen while you scroll. */
-function BulkBar({ count, tags, busy, onAction, onClear }: { count: number; tags: string[]; busy: boolean; onAction: (a: BulkAction, tag?: string) => void; onClear: () => void }) {
+function BulkBar({
+  round,
+  leaving,
+  count,
+  tags,
+  busy,
+  onAction,
+  onClear,
+}: {
+  /** Goes up after each action, which puts the bar back to its buttons. */
+  round: number;
+  /** True while it slides away. */
+  leaving: boolean;
+  count: number;
+  tags: string[];
+  busy: boolean;
+  onAction: (a: BulkAction, tag?: string) => void;
+  onClear: () => void;
+}) {
   const [tagging, setTagging] = useState(false);
   const [tag, setTag] = useState("");
   const more = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    setTagging(false);
+    setTag("");
+    if (more.current) more.current.open = false;
+  }, [round]);
 
   // The "More" menu closes when you click anywhere else.
   useEffect(() => {
@@ -434,7 +532,7 @@ function BulkBar({ count, tags, busy, onAction, onClear }: { count: number; tags
   const clean = tag.trim().slice(0, 30);
 
   return (
-    <div className="bulk-bar" role="region" aria-label="Selected testimonials" aria-busy={busy}>
+    <div className={`bulk-bar${leaving ? " leaving" : ""}`} role="region" aria-label="Selected testimonials" aria-busy={busy} inert={leaving || undefined}>
       <strong className="bulk-count">{count} selected</strong>
       {tagging ? (
         <form
@@ -484,6 +582,7 @@ function InboxCard({
   project,
   publicUrl,
   badge,
+  arrived,
   selected,
   onSelect,
   onUpdate,
@@ -493,6 +592,8 @@ function InboxCard({
   project: Project;
   publicUrl: string;
   badge: boolean;
+  /** Just came in while the inbox was open. */
+  arrived: boolean;
   selected: boolean;
   /** Editors can select testimonials for bulk actions. */
   onSelect?: () => void;
@@ -500,8 +601,9 @@ function InboxCard({
   onDelete: () => void;
 }) {
   const [tags, setTags] = useState(item.tags.join(", "));
-  // Bulk tagging changes the tags from outside.
-  useEffect(() => setTags(item.tags.join(", ")), [item.tags]);
+  // Bulk tagging (or a teammate) changes the tags from outside. Compared as text, so a refresh doesn't wipe what you're typing.
+  const savedTags = item.tags.join(", ");
+  useEffect(() => setTags(savedTags), [savedTags]);
   const [hint, setHint] = useState<string | null>(null);
   const [sharing, setSharing] = useState(false);
   const quoteRef = useRef<HTMLParagraphElement>(null);
@@ -540,7 +642,7 @@ function InboxCard({
   );
 
   return (
-    <article className={`card inbox-card status-${item.status} ${selected ? "selected" : ""}`}>
+    <article className={`card inbox-card status-${item.status}${selected ? " selected" : ""}${arrived ? " arrived" : ""}`}>
       <header className="inbox-head">
         {onSelect && (
           <input type="checkbox" className="inbox-select" checked={selected} onChange={onSelect} aria-label={`Select the testimonial from ${item.authorName}`} />
@@ -565,7 +667,7 @@ function InboxCard({
       <p className="quote" ref={quoteRef}>
         <Highlighted text={item.text} phrases={highlights} />
       </p>
-      {highlights.length > 0 && (
+      <Reveal show={highlights.length > 0} gap={12}>
         <div className="highlights small">
           <span className="muted">Highlights</span>
           {highlights.map((h) => (
@@ -575,8 +677,10 @@ function InboxCard({
             </span>
           ))}
         </div>
-      )}
-      {hint && <p className="muted small">{hint}</p>}
+      </Reveal>
+      <Reveal show={!!hint} gap={12}>
+        <p className="muted small inbox-hint">{hint}</p>
+      </Reveal>
       {item.answers.length > 0 && (
         <dl className="answers">
           {item.answers.map((a, i) => (
@@ -611,7 +715,7 @@ function InboxCard({
           onClick={() => onUpdate({ favourite: !item.favourite })}
           title="Favourites show first on your wall"
         >
-          <Star size={15} fill={item.favourite ? "currentColor" : "none"} aria-hidden="true" />Favourite
+          <Star key={String(item.favourite)} className={item.favourite ? "pop" : undefined} size={15} fill={item.favourite ? "currentColor" : "none"} aria-hidden="true" />Favourite
         </button>}
         {item.kind !== "feedback" && item.source !== "form" && (
           <button
@@ -648,7 +752,9 @@ function InboxCard({
         <button className="btn ghost small danger" onClick={onDelete}>Delete</button>
       </div>}
       {!can(project, "editor") && shareButton && <div className="inbox-actions">{shareButton}</div>}
-      {sharing && shareButton && <SharePanel item={item} project={project} publicUrl={publicUrl} badge={badge} />}
+      <Reveal show={sharing && !!shareButton} gap={12}>
+        <SharePanel item={item} project={project} publicUrl={publicUrl} badge={badge} />
+      </Reveal>
     </article>
   );
 }

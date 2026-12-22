@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react
 import { ASK_AGAIN_AFTER_DAYS, ASK_LIMIT, ASK_REMINDER_DAYS, parseRecipients, type AskSettings } from "@laurels/shared";
 import { api, can, navigate, type Project } from "./lib.ts";
 import { X } from "lucide-react";
+import { useSmooth } from "./motion.tsx";
 
 interface Sent {
   id: string;
@@ -34,6 +35,8 @@ const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { month
 
 /** Send people a request for a testimonial, with your own words. */
 export function AskPanel({ project, onClose }: { project: Project; onClose: () => void }) {
+  const [smoothRecent] = useSmooth();
+  const [smooth] = useSmooth();
   const [info, setInfo] = useState<AskInfo | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [people, setPeople] = useState("");
@@ -103,7 +106,7 @@ export function AskPanel({ project, onClose }: { project: Project; onClose: () =
   const shown = showAll ? recent : recent.slice(0, 5);
 
   return (
-    <section className="card import-panel" aria-label="Ask for testimonials by email">
+    <section ref={smooth} className="card import-panel" aria-label="Ask for testimonials by email">
       <div className="import-head">
         <h2 className="panel-title">Ask by email</h2>
         <button className="btn ghost small" onClick={onClose} aria-label="Close"><X size={18} aria-hidden="true" /></button>
@@ -210,7 +213,7 @@ export function AskPanel({ project, onClose }: { project: Project; onClose: () =
       {recent.length > 0 && (
         <div className="stack tight">
           <h3 className="panel-subtitle">Recent requests</h3>
-          <ul className="ask-recent">
+          <ul ref={smoothRecent} className="ask-recent">
             {shown.map((s) => (
               <li key={s.id}>
                 <div className="ask-who">

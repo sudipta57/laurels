@@ -11,6 +11,7 @@ import { RichResultsCard } from "./RichResultsCard.tsx";
 import { WallEditor } from "./WallEditor.tsx";
 import { LoadError, lazyPage } from "./lazyPage.tsx";
 import { External } from "./icons.tsx";
+import { useLive, useSmooth } from "./motion.tsx";
 import { Plus } from "lucide-react";
 
 // Tabs that download when first opened.
@@ -48,6 +49,7 @@ export function ProjectPage({ id, tab, config }: { id: string; tab: Tab; config:
       </div>
       <LoadError key={tab}>
       <Suspense fallback={<p className="muted">Loading…</p>}>
+      <div className="page-in">
       {tab === "inbox" && <InboxTab project={project} publicUrl={config.publicUrl} badge={config.badge} />}
       {tab === "numbers" && <NumbersTab project={project} />}
       {tab === "wall" && <WallTab project={project} config={config} onSaved={setProject} />}
@@ -70,6 +72,7 @@ export function ProjectPage({ id, tab, config }: { id: string; tab: Tab; config:
             <p className="muted">Connections (your own storage and email) are set up by the project's admins.</p>
           </div>
         ))}
+      </div>
       </Suspense>
       </LoadError>
     </>
@@ -83,10 +86,15 @@ function WallTab({ project, config, onSaved }: { project: Project; config: AppCo
   const [widgetId, setWidgetId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const widgets = project.settings.widgets;
+  const [smooth] = useSmooth();
+  const [smoothChips] = useSmooth();
 
+  const loadItems = () => api<InboxItem[]>(`/projects/${project.id}/testimonials?status=approved`).then(setItems).catch(() => setItems([]));
   useEffect(() => {
-    api<InboxItem[]>(`/projects/${project.id}/testimonials?status=approved`).then(setItems).catch(() => setItems([]));
-  }, [project.id]);
+    loadItems();
+  }, [project.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Approved somewhere else in the meantime: the preview shows it when you come back.
+  useLive(() => loadItems());
 
   async function addWidget() {
     if (!leaveOk()) return;
@@ -104,8 +112,8 @@ function WallTab({ project, config, onSaved }: { project: Project; config: AppCo
   }
 
   return (
-    <div className="stack">
-      <div className="filters form-tabs" role="group" aria-label="Wall and widgets">
+    <div className="stack" ref={smooth}>
+      <div className="filters form-tabs" role="group" aria-label="Wall and widgets" ref={smoothChips}>
         <button className={`chip ${widgetId === null ? "active" : ""}`} onClick={() => leaveOk() && setWidgetId(null)}>Wall page</button>
         {widgets.map((w) => (
           <button key={w.id} className={`chip ${widgetId === w.id ? "active" : ""}`} onClick={() => leaveOk() && setWidgetId(w.id)}>{w.name}</button>
@@ -144,6 +152,8 @@ function ShareTab({ project, config, onSaved }: { project: Project; config: AppC
   const current = formId ? project.settings.forms.find((f) => f.id === formId) : undefined;
   const { info: connections } = useConnections(project.id, can(project, "editor"));
   const link = current ? `${base}/c/${project.slug}/${current.slug}` : `${base}/c/${project.slug}`;
+  const [smooth] = useSmooth();
+  const [smoothChips] = useSmooth();
 
   async function addForm() {
     if (!leaveOk()) return;
@@ -164,9 +174,9 @@ function ShareTab({ project, config, onSaved }: { project: Project; config: AppC
 
   return (
     <div className="split">
-      <section className="card stack">
+      <section className="card stack" ref={smooth}>
         <h2>1. Collect</h2>
-        <div className="filters form-tabs" role="group" aria-label="Forms">
+        <div className="filters form-tabs" role="group" aria-label="Forms" ref={smoothChips}>
           <button className={`chip ${formId === null ? "active" : ""}`} onClick={() => leaveOk() && setFormId(null)}>Main form</button>
           {project.settings.forms.map((f) => (
             <button key={f.id} className={`chip ${formId === f.id ? "active" : ""}`} onClick={() => leaveOk() && setFormId(f.id)}>{f.name}</button>

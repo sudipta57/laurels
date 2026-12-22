@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { SetupProgress, SetupStep } from "@laurels/shared";
 import { api, navigate, SAVED_EVENT, type ProjectRole } from "./lib.ts";
 import { ChevronDown } from "lucide-react";
+import { Reveal, usePresence, useSmooth } from "./motion.tsx";
 
 type Guide = SetupProgress & { role: ProjectRole };
 
@@ -83,6 +84,8 @@ export function SetupGuide({ projectId, path, compact = false }: { projectId: st
     };
   }, [load]);
 
+  const [smooth] = useSmooth();
+  const pop = usePresence(open);
   if (!guide || guide.hidden || guide.role === "viewer") return null;
 
   async function save(setup: { hidden?: boolean; done?: string[] }) {
@@ -98,11 +101,11 @@ export function SetupGuide({ projectId, path, compact = false }: { projectId: st
   const ticked = (id: SetupStep) => guide.steps.find((s) => s.id === id)?.done ?? false;
   const manualDone = guide.steps.filter((s) => s.done && STEPS[s.id].manual).map((s) => s.id);
 
-  const pop = compact ? " guide-pop" : "";
+  const popClass = compact ? " guide-pop" : "";
   let body;
   if (guide.next === null) {
     body = (
-      <section className={`guide guide-done${pop}`} aria-label="Get started">
+      <section className={`guide guide-done${popClass}`} aria-label="Get started" ref={smooth}>
         <div className="guide-head">
           <Ring done={total} total={total} />
           <span>
@@ -118,7 +121,7 @@ export function SetupGuide({ projectId, path, compact = false }: { projectId: st
   const shown = picked && !ticked(picked) ? picked : guide.next;
 
   body = (
-    <section className={`guide${open || compact ? " open" : ""}${pop}`} aria-label="Get started">
+    <section className={`guide${open || compact ? " open" : ""}${popClass}`} aria-label="Get started" ref={smooth}>
       <button className="guide-head" aria-expanded={compact ? undefined : open} onClick={() => setOpen(!open)} disabled={compact}>
         <Ring done={guide.doneCount} total={total} />
         <span>
@@ -147,7 +150,7 @@ export function SetupGuide({ projectId, path, compact = false }: { projectId: st
                       {done && <span className="sr-only"> (done)</span>}
                     </span>
                   </button>
-                  {showing && (
+                  <Reveal show={showing}>
                     <div className="guide-detail">
                       <p className="muted small">{step.text}</p>
                       <button className="btn small" onClick={() => navigate(`/app/p/${projectId}/${step.tab}`)}>{step.action}</button>
@@ -155,7 +158,7 @@ export function SetupGuide({ projectId, path, compact = false }: { projectId: st
                         <button className="link small" onClick={() => save({ done: [...manualDone, id] })}>{step.manual}</button>
                       )}
                     </div>
-                  )}
+                  </Reveal>
                 </li>
               );
             })}
@@ -189,10 +192,10 @@ export function SetupGuide({ projectId, path, compact = false }: { projectId: st
         <Ring done={allDone ? total : guide.doneCount} total={total} size={22} />
         <span aria-hidden="true">{allDone ? "All set" : `${guide.doneCount} of ${total}`}</span>
       </button>
-      {open && (
+      {pop.mounted && (
         <>
-          <button className="guide-backdrop" aria-label="Close the guide" tabIndex={-1} onClick={() => setOpen(false)} />
-          <div onKeyDown={(e) => e.key === "Escape" && setOpen(false)}>{body}</div>
+          <button className={`guide-backdrop${pop.leaving ? " leaving" : ""}`} aria-label="Close the guide" tabIndex={-1} onClick={() => setOpen(false)} />
+          <div className={`guide-pop-wrap${pop.leaving ? " leaving" : ""}`} inert={pop.leaving || undefined} onKeyDown={(e) => e.key === "Escape" && setOpen(false)}>{body}</div>
         </>
       )}
     </div>

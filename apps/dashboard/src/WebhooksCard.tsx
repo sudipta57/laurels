@@ -3,6 +3,7 @@ import { WEBHOOK_EVENTS, type WebhookEvent } from "@laurels/shared";
 import { CopyField } from "./CopyField.tsx";
 import { api, formatDateTime, type Project } from "./lib.ts";
 import { External } from "./icons.tsx";
+import { useSmooth } from "./motion.tsx";
 
 interface Hook {
   id: string;
@@ -22,6 +23,7 @@ const GUIDE = "https://github.com/sudipta57/laurels/blob/main/docs/integrations/
 
 /** Webhooks: send new responses and approvals to Zapier, Make or your own code. */
 export function WebhooksCard({ project }: { project: Project }) {
+  const [smooth] = useSmooth();
   const [hooks, setHooks] = useState<Hook[] | null>(null);
   const [url, setUrl] = useState("");
   const [events, setEvents] = useState<WebhookEvent[]>([...WEBHOOK_EVENTS]);
@@ -76,7 +78,7 @@ export function WebhooksCard({ project }: { project: Project }) {
   }
 
   return (
-    <aside className="card settings webhooks">
+    <aside ref={smooth} className="card settings webhooks">
       <h2>Webhooks</h2>
       <p className="muted small">
         Send new testimonials to Zapier, Make or your own code. Each one arrives as signed JSON with everything in your inbox, email included.{" "}

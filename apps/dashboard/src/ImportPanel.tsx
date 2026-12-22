@@ -20,6 +20,7 @@ import {
 } from "@laurels/shared";
 import { api, ApiError } from "./lib.ts";
 import { X } from "lucide-react";
+import { useSmooth } from "./motion.tsx";
 
 const FIELD_LABELS: Record<ImportField, string> = {
   authorName: "Name",
@@ -40,9 +41,10 @@ const BATCH = 500;
 const MAX_ROWS = 20_000;
 
 export function ImportPanel({ projectId, onDone, onClose }: { projectId: string; onDone: () => void; onClose: () => void }) {
+  const [smooth] = useSmooth();
   const [mode, setMode] = useState<"link" | "csv" | "appstore">("link");
   return (
-    <section className="card import-panel" aria-label="Import testimonials">
+    <section ref={smooth} className="card import-panel" aria-label="Import testimonials">
       <div className="import-head">
         <div className="segmented" role="tablist">
           <button role="tab" aria-selected={mode === "link"} className={mode === "link" ? "active" : ""} onClick={() => setMode("link")}>
@@ -69,6 +71,7 @@ export function ImportPanel({ projectId, onDone, onClose }: { projectId: string;
 }
 
 function LinkImport({ projectId, onDone, onSwitch }: { projectId: string; onDone: () => void; onSwitch?: (to: "appstore" | "googleplay") => void }) {
+  const [smooth] = useSmooth();
   const [url, setUrl] = useState("");
   const [needsText, setNeedsText] = useState(false);
   const [text, setText] = useState("");
@@ -118,7 +121,7 @@ function LinkImport({ projectId, onDone, onSwitch }: { projectId: string; onDone
   }
 
   return (
-    <form className="stack" onSubmit={submit}>
+    <form ref={smooth} className="stack" onSubmit={submit}>
       <label className="field">
         <span>Link to the post or review</span>
         <input
@@ -195,6 +198,7 @@ function LinkImport({ projectId, onDone, onSwitch }: { projectId: string; onDone
 }
 
 function CsvImport({ projectId, onDone }: { projectId: string; onDone: () => void }) {
+  const [smooth] = useSmooth();
   const [fileName, setFileName] = useState<string | null>(null);
   const [headers, setHeaders] = useState<string[]>([]);
   const [rows, setRows] = useState<string[][]>([]);
@@ -286,7 +290,7 @@ function CsvImport({ projectId, onDone }: { projectId: string; onDone: () => voi
   }
 
   return (
-    <div className="stack">
+    <div ref={smooth} className="stack">
       <details className="switch-guide">
         <summary>Switching from Senja or Testimonial.to?</summary>
         <div className="stack small">
@@ -422,8 +426,9 @@ function PlayReviews(p: {
   progress: string | null;
   onImport: () => void;
 }) {
+  const [smooth] = useSmooth();
   return (
-    <div className="stack">
+    <div ref={smooth} className="stack">
       <div className="notice" role="status">
         <strong>{p.fileName}</strong> is a Google Play reviews file with {p.total.toLocaleString()} reviews. Reviews without words are left out,
         and reviewers show as “{GOOGLE_PLAY_REVIEWER}” because Google's file has no names.
@@ -443,6 +448,7 @@ function PlayReviews(p: {
 
 /** Your own app's App Store reviews, read with your App Store Connect key (used once, not kept). */
 function AppStoreImport({ projectId, onDone }: { projectId: string; onDone: () => void }) {
+  const [smooth] = useSmooth();
   const [app, setApp] = useState("");
   const [issuerId, setIssuerId] = useState("");
   const [keyId, setKeyId] = useState("");
@@ -475,7 +481,7 @@ function AppStoreImport({ projectId, onDone }: { projectId: string; onDone: () =
   }
 
   return (
-    <form className="stack" onSubmit={submit}>
+    <form ref={smooth} className="stack" onSubmit={submit}>
       <p className="small">
         Bring in your own app's reviews from Apple, newest first (up to 1,000). In App Store Connect, open <em>Users and Access</em>, then{" "}
         <em>Integrations</em>, and make an API key that can see your app's reviews. Download its <code>.p8</code> file.

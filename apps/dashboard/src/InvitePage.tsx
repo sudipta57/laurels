@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, authClient, navigate } from "./lib.ts";
 import { ROLE_HELP } from "./TeamTab.tsx";
+import { useSmooth } from "./motion.tsx";
 
 interface Invite {
   projectId: string;
@@ -12,6 +13,7 @@ interface Invite {
 
 /** /app/invite/<token>: join a project someone invited you to. */
 export function InvitePage({ token, myEmail }: { token: string; myEmail: string }) {
+  const [smooth] = useSmooth();
   const [invite, setInvite] = useState<Invite | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -34,7 +36,7 @@ export function InvitePage({ token, myEmail }: { token: string; myEmail: string 
 
   return (
     <div className="center-card">
-      <section className="card stack invite-card">
+      <section ref={smooth} className="card stack invite-card">
         {error && !invite && (
           <>
             <h1>Invitation not found</h1>

@@ -1,8 +1,10 @@
 import { useState, type FormEvent } from "react";
 import { api, can, navigate, useUnsaved, type AppConfig, type Project } from "./lib.ts";
+import { useSmooth } from "./motion.tsx";
 
 /** The project's name and address, and deleting it (owner only). */
 export function ProjectSettingsTab({ project, config, onSaved }: { project: Project; config: AppConfig; onSaved: (p: Project) => void }) {
+  const [smooth] = useSmooth();
   const editor = can(project, "editor");
   const [name, setName] = useState(project.name);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -21,7 +23,7 @@ export function ProjectSettingsTab({ project, config, onSaved }: { project: Proj
   }
 
   return (
-    <div className="stack narrow">
+    <div ref={smooth} className="stack narrow">
       <section className="card stack">
         <h2>Project</h2>
         <form className="inline-form" onSubmit={rename}>
@@ -49,6 +51,7 @@ export function ProjectSettingsTab({ project, config, onSaved }: { project: Proj
 }
 
 function DeleteProjectCard({ project }: { project: Project }) {
+  const [smooth] = useSmooth();
   const [typed, setTyped] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -68,7 +71,7 @@ function DeleteProjectCard({ project }: { project: Project }) {
   }
 
   return (
-    <section className="card stack danger-zone">
+    <section ref={smooth} className="card stack danger-zone">
       <h2>Delete this project</h2>
       <p className="small">
         This deletes {project.name} for good: every testimonial with its uploaded photos and videos, every form, wall, widget and setting, its numbers and its connections, for everyone on the team.

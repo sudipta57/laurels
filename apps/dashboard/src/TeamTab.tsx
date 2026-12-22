@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { CopyField } from "./CopyField.tsx";
 import { api, can, navigate, type Project } from "./lib.ts";
+import { useLive, useSmooth } from "./motion.tsx";
 
 type Role = "admin" | "editor" | "viewer";
 interface Member {
@@ -36,6 +37,11 @@ export function TeamTab({ project }: { project: Project }) {
   useEffect(() => {
     load();
   }, [project.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Someone accepted an invitation in the meantime: show it when you come back.
+  useLive(() => load());
+  const [smoothCard] = useSmooth();
+  const [smoothList] = useSmooth<HTMLUListElement>();
+  const [smoothForm] = useSmooth<HTMLFormElement>();
 
   async function invite(e: FormEvent) {
     e.preventDefault();
@@ -71,13 +77,13 @@ export function TeamTab({ project }: { project: Project }) {
 
   return (
     <div className="split">
-      <section className="card stack">
+      <section className="card stack" ref={smoothCard}>
         <h2>Team</h2>
         {error && <div className="alert">{error}</div>}
         {!team ? (
           <p className="muted">Loading…</p>
         ) : (
-          <ul className="team-list">
+          <ul className="team-list" ref={smoothList}>
             <li>
               <div>
                 <strong>{team.owner.name || team.owner.email}</strong> {team.owner.you && <span className="muted small">(you)</span>}
@@ -124,7 +130,7 @@ export function TeamTab({ project }: { project: Project }) {
 
       <aside className="card settings">
         {admin ? (
-          <form className="stack" onSubmit={invite}>
+          <form className="stack" onSubmit={invite} ref={smoothForm}>
             <h2>Invite someone</h2>
             <label className="field">
               <span>Email</span>

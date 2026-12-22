@@ -3,6 +3,7 @@ import { CopyField } from "./CopyField.tsx";
 import { api, ApiError, can, formatDate, navigate, type Project } from "./lib.ts";
 import { External } from "./icons.tsx";
 import { Check, X } from "lucide-react";
+import { useSmooth } from "./motion.tsx";
 
 export interface ConnectionsInfo {
   storage: {
@@ -98,11 +99,12 @@ export function UploadHint({ project, info, kind }: { project: Project; info: Co
 
 /** Connections: the project's own storage bucket and email sender, plus where Stripe and AI stand. Admins only. */
 export function ConnectionsTab({ project, publicUrl }: { project: Project; publicUrl: string }) {
+  const [smooth] = useSmooth();
   const { info, error, load } = useConnections(project.id);
   if (error) return <div className="alert">{error}</div>;
   if (!info) return <p className="muted">Loading…</p>;
   return (
-    <div className="stack connections">
+    <div ref={smooth} className="stack connections">
       <p className="muted lead-note">
         Laurels works without any of these. Connect your own services for more room, your own email domain, or to keep
         files in your own account. Keys are encrypted, and never shown again once saved.
@@ -118,6 +120,7 @@ export function ConnectionsTab({ project, publicUrl }: { project: Project; publi
 }
 
 function StorageCard({ project, info, publicUrl, onChange }: { project: Project; info: ConnectionsInfo; publicUrl: string; onChange: () => void }) {
+  const [smooth] = useSmooth();
   const s = info.storage;
   const own = s.own;
   const [editing, setEditing] = useState(false);
@@ -187,7 +190,7 @@ function StorageCard({ project, info, publicUrl, onChange }: { project: Project;
   const host = (url: string) => url.replace(/^https?:\/\//, "");
 
   return (
-    <section className="card stack">
+    <section ref={smooth} className="card stack">
       <div className="card-title">
         <h2>Photo and video uploads</h2>
         {own ? <Status tone="own">Your bucket</Status> : s.server ? <Status tone="server">Laurels storage</Status> : <Status tone="off">Not connected</Status>}
@@ -308,6 +311,7 @@ function StorageCard({ project, info, publicUrl, onChange }: { project: Project;
 }
 
 function EmailCard({ project, info, onChange }: { project: Project; info: ConnectionsInfo; onChange: () => void }) {
+  const [smooth] = useSmooth();
   const e = info.email;
   const own = e.own;
   const [editing, setEditing] = useState(false);
@@ -378,7 +382,7 @@ function EmailCard({ project, info, onChange }: { project: Project; info: Connec
   const full = !own && e.server && e.monthlyCap > 0 && e.sentThisMonth >= e.monthlyCap;
 
   return (
-    <section className="card stack">
+    <section ref={smooth} className="card stack">
       <div className="card-title">
         <h2>Email</h2>
         {own ? <Status tone="own">Your sender</Status> : e.server ? <Status tone="server">Laurels sender</Status> : <Status tone="off">Not connected</Status>}

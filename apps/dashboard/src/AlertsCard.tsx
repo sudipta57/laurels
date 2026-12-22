@@ -2,10 +2,12 @@ import { useState } from "react";
 import type { AlertSettings } from "@laurels/shared";
 import { api, useUnsaved, type Project } from "./lib.ts";
 import { External } from "./icons.tsx";
+import { useSmooth } from "./motion.tsx";
 
 type Result = { slack: string; discord: string };
 
 export function AlertsCard({ project, onSaved }: { project: Project; onSaved: (p: Project) => void }) {
+  const [smooth] = useSmooth();
   const [alerts, setAlerts] = useState<AlertSettings>(project.settings.alerts);
   const [saved, setSaved] = useState(true);
   useUnsaved(!saved);
@@ -47,7 +49,7 @@ export function AlertsCard({ project, onSaved }: { project: Project; onSaved: (p
   const hasAny = Boolean(project.settings.alerts.slackWebhookUrl || project.settings.alerts.discordWebhookUrl);
 
   return (
-    <aside className="card settings">
+    <aside ref={smooth} className="card settings">
       <h2>Alerts</h2>
       <p className="muted small">Get a message when a new testimonial arrives.</p>
       <label className="field">

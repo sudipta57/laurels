@@ -4,8 +4,10 @@ import type { ExtraForm, FormQuestion, FormSettings } from "@laurels/shared";
 import { api, useUnsaved, type Project } from "./lib.ts";
 import { SaveBar } from "./SaveBar.tsx";
 import { ChevronDown } from "lucide-react";
+import { useSmooth } from "./motion.tsx";
 
 export function Section({ title, hint, open, children }: { title: string; hint?: string; open?: boolean; children: ReactNode }) {
+  const [smooth] = useSmooth();
   return (
     <details className="fe-section" open={open}>
       <summary>
@@ -13,7 +15,7 @@ export function Section({ title, hint, open, children }: { title: string; hint?:
         {hint && <span className="muted small">{hint}</span>}
         <ChevronDown className="fe-chevron" size={18} aria-hidden="true" />
       </summary>
-      <div className="stack">{children}</div>
+      <div ref={smooth} className="stack">{children}</div>
     </details>
   );
 }
@@ -44,6 +46,7 @@ export function FormEditor({
   /** What's connected, for notes when photos or recorded videos can't be taken. */
   connections?: ConnectionsInfo | null;
 }) {
+  const [smooth] = useSmooth();
   const extra = formId ? project.settings.forms.find((f) => f.id === formId) : undefined;
   const initial: FormSettings = extra ?? project.settings.form;
   const [form, setForm] = useState<FormSettings>(initial);
@@ -92,7 +95,7 @@ export function FormEditor({
   }
 
   return (
-    <aside className="card settings form-editor">
+    <aside ref={smooth} className="card settings form-editor page-in">
       <div className="card-title">
         <h2>{extra ? "Form settings" : "Main form"}</h2>
         {form.paused && <span className="status hidden">Paused</span>}

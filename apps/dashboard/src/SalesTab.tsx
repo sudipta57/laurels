@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { SalesSettings } from "@laurels/shared";
 import { api, copy, formatDateTime, navigate, useUnsaved, type Project } from "./lib.ts";
+import { useSmooth } from "./motion.tsx";
 
 interface SalesInfo {
   webhookUrl: string;
@@ -42,6 +43,7 @@ function Message({ msg }: { msg: Msg }) {
 }
 
 function StripeCard({ project, info, onChange }: { project: Project; info: SalesInfo; onChange: () => void }) {
+  const [smooth] = useSmooth();
   const [secret, setSecret] = useState("");
   const [copied, setCopied] = useState(false);
   const [msg, setMsg] = useState<Msg>(null);
@@ -59,7 +61,7 @@ function StripeCard({ project, info, onChange }: { project: Project; info: Sales
   }
 
   return (
-    <div className="card stack">
+    <div ref={smooth} className="card stack">
       <div className="card-title">
         <h2>1. Connect Stripe</h2>
         {info.stripeConnected ? <span className="status approved">Connected</span> : <span className="status hidden">Not connected</span>}
@@ -87,6 +89,7 @@ function StripeCard({ project, info, onChange }: { project: Project; info: Sales
 }
 
 function EmailCard({ project, onSaved, canSend }: { project: Project; onSaved: (p: Project) => void; canSend: boolean }) {
+  const [smooth] = useSmooth();
   const [s, setS] = useState<SalesSettings>(project.settings.sales);
   const [saved, setSaved] = useState(true);
   useUnsaved(!saved);
@@ -118,7 +121,7 @@ function EmailCard({ project, onSaved, canSend }: { project: Project; onSaved: (
   }
 
   return (
-    <div className="card stack">
+    <div ref={smooth} className="card stack">
       <h2>2. The email</h2>
       <label className="check">
         <input type="checkbox" checked={s.enabled} onChange={(e) => set("enabled", e.target.checked)} />
@@ -194,10 +197,11 @@ function RecentCard({ info }: { info: SalesInfo }) {
 }
 
 function SenderCard({ project, info }: { project: Project; info: SalesInfo }) {
+  const [smooth] = useSmooth();
   const own = info.sender?.own;
   const full = !own && info.sender && info.monthlyCap > 0 && info.sentThisMonth >= info.monthlyCap;
   return (
-    <aside className="card settings stack sender-card">
+    <aside ref={smooth} className="card settings stack sender-card">
       <h2>Sender</h2>
       {own ? (
         <p className="small">Sending with <strong>your own email sender</strong> from {info.sender!.address}. No monthly limit.</p>

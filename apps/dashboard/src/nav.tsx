@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { ChartColumn, CircleUserRound, Ellipsis, Folder, Inbox, LayoutDashboard, Mail, Plug, Settings, Share2, Users, type LucideIcon } from "lucide-react";
 import { authClient, navigate } from "./lib.ts";
+import { usePresence } from "./motion.tsx";
 
 // The menu: a side menu on wide screens; on phones a top bar, tabs along the bottom and a "More" sheet.
 
@@ -67,13 +68,15 @@ export function TabBar({ projectId, tab, email }: { projectId: string; tab: Tab;
   };
   const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
   const moreActive = more || UNDER_MORE.includes(tab);
+  const sheetShown = usePresence(more);
+  const leaving = sheetShown.leaving ? " leaving" : "";
 
   return (
     <>
-      {more && (
+      {sheetShown.mounted && (
         <>
-          <button className="more-backdrop" aria-label="Close" tabIndex={-1} onClick={close} />
-          <div className="more-sheet" id="more-sheet" role="dialog" aria-label="More" ref={sheet} onKeyDown={onKey}>
+          <button className={`more-backdrop${leaving}`} aria-label="Close" tabIndex={-1} onClick={close} />
+          <div className={`more-sheet${leaving}`} id="more-sheet" role="dialog" aria-label="More" ref={sheet} onKeyDown={onKey} inert={sheetShown.leaving || undefined}>
             <span className="more-grab" aria-hidden="true" />
             <nav className="more-grid" aria-label="More pages">
               {UNDER_MORE.map((key) => {

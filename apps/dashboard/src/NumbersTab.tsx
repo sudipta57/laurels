@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { LineChart } from "./LineChart.tsx";
 import { api, type Project } from "./lib.ts";
+import { useSmooth } from "./motion.tsx";
 
 /** What GET /api/projects/:id/stats returns. */
 interface Stats {
@@ -31,6 +32,7 @@ function Tile({ label, value, hint }: { label: string; value: string; hint?: str
 
 /** Form visits and response rate, and views of the wall and each widget. */
 export function NumbersTab({ project }: { project: Project }) {
+  const [smooth] = useSmooth();
   const [days, setDays] = useState<(typeof RANGES)[number]>(30);
   const [stats, setStats] = useState<Stats | null>(null);
   const [loading, setLoading] = useState(true);
@@ -49,7 +51,7 @@ export function NumbersTab({ project }: { project: Project }) {
   const anyViews = !!stats && stats.series.views.some((v) => v > 0);
 
   return (
-    <div className="stack numbers">
+    <div ref={smooth} className="stack numbers">
       <div className="filters" role="group" aria-label="Time range">
         <div className="segmented">
           {RANGES.map((r) => (

@@ -3,6 +3,7 @@ import { CopyField } from "./CopyField.tsx";
 import { DeleteAccountCard, ProfileCard } from "./AccountCards.tsx";
 import { api, authClient, copy, formatDate, formatDateTime, navigate, useIsPhone, type AppConfig } from "./lib.ts";
 import { ArrowLeft } from "lucide-react";
+import { useSmooth } from "./motion.tsx";
 
 interface KeyRow {
   id: string;
@@ -13,6 +14,8 @@ interface KeyRow {
 }
 
 export function SettingsPage({ config }: { config: AppConfig }) {
+  const [smoothKeys] = useSmooth();
+  const [smooth] = useSmooth();
   // Phones have no side menu, so signing out lives here.
   const phone = useIsPhone();
   const [keys, setKeys] = useState<KeyRow[] | null>(null);
@@ -57,7 +60,7 @@ export function SettingsPage({ config }: { config: AppConfig }) {
 
       <div className="stack">
       <ProfileCard />
-      <section className="card stack">
+      <section ref={smooth} className="card stack">
         <h2>API keys</h2>
         <p className="muted small">
           Use a key to connect the Laurels browser extension or your AI app, or to call the API from your own scripts.
@@ -97,7 +100,7 @@ export function SettingsPage({ config }: { config: AppConfig }) {
                 <th />
               </tr>
             </thead>
-            <tbody>
+            <tbody ref={smoothKeys}>
               {keys.map((k) => (
                 <tr key={k.id}>
                   <td>{k.name}</td>
@@ -127,6 +130,8 @@ interface ConnectedApp {
 
 /** How to connect an AI app (Claude, ChatGPT, Cursor…) to the MCP server, and the ones connected. */
 function AiAppsCard({ publicUrl, token }: { publicUrl: string; token: string | null }) {
+  const [smoothApps] = useSmooth();
+  const [smooth] = useSmooth();
   const url = `${publicUrl}/mcp`;
   const [apps, setApps] = useState<ConnectedApp[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -143,7 +148,7 @@ function AiAppsCard({ publicUrl, token }: { publicUrl: string; token: string | n
   const key = token ?? "YOUR_API_KEY";
   const json = JSON.stringify({ mcpServers: { laurels: { url, headers: { Authorization: `Bearer ${key}` } } } }, null, 2);
   return (
-    <section className="card stack">
+    <section ref={smooth} className="card stack">
       <h2>Use with your AI app</h2>
       <p className="muted small">
         Ask Claude, ChatGPT, Cursor and other AI apps about your testimonials: find quotes for a page or a post, approve
@@ -169,7 +174,7 @@ function AiAppsCard({ publicUrl, token }: { publicUrl: string; token: string | n
       ) : apps.length === 0 ? (
         <p className="muted small">No apps connected by sign-in yet. Apps using an API key show under API keys instead.</p>
       ) : (
-        <ul className="team-list">
+        <ul ref={smoothApps} className="team-list">
           {apps.map((a) => (
             <li key={a.clientId}>
               <div>

@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { authClient, type AppConfig } from "./lib.ts";
 import { LogoMark } from "./Logo.tsx";
+import { useSmooth } from "./motion.tsx";
 
 type Mode = "signin" | "signup" | "forgot";
 
@@ -21,6 +22,7 @@ function friendly(code: string | undefined, message: string | undefined): string
 
 /** Sign in, sign up, or ask for a password reset link. `invited` when the visitor opened an invitation link, so they know why. */
 export function AuthPage({ config, invited = false, aiApp = false }: { config: AppConfig; invited?: boolean; aiApp?: boolean }) {
+  const [smooth] = useSmooth();
   const [mode, setMode] = useState<Mode>(startMode);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -62,7 +64,7 @@ export function AuthPage({ config, invited = false, aiApp = false }: { config: A
 
   return (
     <div className="auth">
-      <div className="auth-card card">
+      <div ref={smooth} className="auth-card card">
         <a className="auth-logo" href="/" aria-label="Laurels home"><LogoMark size={48} /></a>
         <h1>{title}</h1>
         {aiApp ? (
