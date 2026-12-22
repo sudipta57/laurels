@@ -20,6 +20,10 @@ import {
   type Database,
 } from "@laurels/db";
 import type { Config } from "./config.ts";
+import { passwordResetEmail } from "./email.ts";
+
+/** Sends one of the server's own emails (password resets). */
+export type SendAuthEmail = (msg: { to: string; subject: string; html: string; text: string }) => Promise<void>;
 
 /** The scope AI apps ask for to use the MCP server: everything the person can do in their projects. */
 export const MCP_SCOPE = "laurels";
@@ -40,7 +44,7 @@ export const fetchClientMetadataPlain: ClientMetadataResourceFetch = (input, ini
   return fetch(url, { ...init, redirect: "manual" });
 };
 
-export function createAuth(db: Database, config: Config, opts: { fetchClientMetadata?: ClientMetadataResourceFetch } = {}) {
+export function createAuth(db: Database, config: Config, opts: { fetchClientMetadata?: ClientMetadataResourceFetch; sendEmail?: SendAuthEmail } = {}) {
   const scopes = ["openid", "profile", "offline_access", MCP_SCOPE];
   return betterAuth({
     baseURL: config.publicUrl,
@@ -66,7 +70,25 @@ export function createAuth(db: Database, config: Config, opts: { fetchClientMeta
     }),
     // Session JWTs would share the access tokens' signing key: nobody needs them, so they're off.
     disabledPaths: ["/token"],
-    emailAndPassword: { enabled: true, autoSignIn: true, minPasswordLength: 8 },
+    emailAndPassword: {
+      enabled: true,
+      autoSignIn: true,
+      minPasswordLength: 8,
+      // A reset signs out every device, in case someone else had the old password.
+      revokeSessionsOnPasswordReset: true,
+      // Only with an email sender: without one, the sign-in page says to ask whoever runs the server.
+      ...(opts.sendEmail
+        ? {
+            sendResetPassword: async ({ user, url }: { user: { email: string }; url: string }) => {
+              await opts.sendEmail!({ to: user.email, ...passwordResetEmail({ link: url }) }).catch((err: unknown) =>
+                console.error("[laurels] password reset email failed", err),
+              );
+            },
+          }
+        : {}),
+    },
+    // People can delete their own account; projects they own, their keys and team places go with it.
+    user: { deleteUser: { enabled: true } },
     socialProviders: {
       ...(config.github ? { github: config.github } : {}),
       ...(config.google ? { google: config.google } : {}),

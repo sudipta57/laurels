@@ -178,6 +178,22 @@ export function inviteEmail(opts: { projectName: string; inviter: string | null;
   return { subject, html, text };
 }
 
+/** A link to choose a new password, sent when someone asks from the sign-in page. */
+export function passwordResetEmail(opts: { link: string }) {
+  const subject = "Reset your Laurels password";
+  const line = "Someone (hopefully you) asked to reset the password for your Laurels account. The link works for one hour.";
+  const after = "If you didn't ask, ignore this email: your password stays the same.";
+  const text = [line, "", `Choose a new password: ${opts.link}`, "", after].join("\n");
+  const html = `<!doctype html><html><body style="margin:0;padding:24px;background:#F3EEE8;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#101614;line-height:1.5">
+<div style="max-width:520px;margin:0 auto;background:#fff;border:1px solid #E2DBD2;border-radius:20px;padding:28px">
+<p style="margin:0 0 16px">${escapeHtml(line)}</p>
+<p style="margin:24px 0"><a href="${escapeHtml(opts.link)}" style="display:inline-block;background:#1D2B4F;color:#fff;text-decoration:none;font-weight:600;padding:14px 24px;border-radius:999px">Choose a new password</a></p>
+<p style="margin:0;color:#545B58;font-size:14px">${escapeHtml(after)}</p>
+</div>
+</body></html>`;
+  return { subject, html, text };
+}
+
 /** The test from Connections: proves the sender works and says which one it is. */
 export function connectionTestEmail(opts: { projectName: string; address: string; own: boolean }) {
   const subject = `Test email from ${opts.projectName} on Laurels`;

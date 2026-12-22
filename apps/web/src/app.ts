@@ -11,13 +11,14 @@ import { salesApiRoutes, salesPublicRoutes } from "./routes/sales.tsx";
 import { emailDepsFromConfig, processDueEmails, type EmailDeps } from "./sales.ts";
 import { askRoutes } from "./routes/ask.ts";
 import { connectionRoutes } from "./routes/connections.ts";
-import { rekeySecrets } from "./connections.ts";
+import { addressOf, rekeySecrets } from "./connections.ts";
 import { memberApiRoutes } from "./routes/members.ts";
 import { mcpRoutes } from "./mcp.ts";
 import { aiAppRoutes } from "./routes/aiapps.ts";
 import { appStoreImportRoutes } from "./routes/appstore.ts";
 import { webhookApiRoutes } from "./routes/webhooks.ts";
 import { createSecretBox } from "./secrets.ts";
+import { formatFrom } from "./email.ts";
 import { createWebhooks } from "./webhooks.ts";
 import type { Testimonial } from "@laurels/db";
 import type { WebhookEvent } from "@laurels/shared";
@@ -39,9 +40,17 @@ export function createApp(
     storageFetch?: typeof fetch;
   },
 ) {
-  const auth = createAuth(db, config, { fetchClientMetadata: deps.fetchClientMetadata });
-  const box = createSecretBox(config.authSecret, config.encryptionKey);
   const email = deps.email ?? emailDepsFromConfig(config);
+  const instance = email.instance;
+  const from = config.email?.from;
+  const sendAuthEmail = instance && from
+    ? async (msg: { to: string; subject: string; html: string; text: string }) => {
+        const res = await instance.send({ from: formatFrom("Laurels", addressOf(from)), ...msg });
+        if (!res.ok) throw new Error(res.error);
+      }
+    : undefined;
+  const auth = createAuth(db, config, { fetchClientMetadata: deps.fetchClientMetadata, sendEmail: sendAuthEmail });
+  const box = createSecretBox(config.authSecret, config.encryptionKey);
   const hooks = createWebhooks(db, box, {
     fetch: deps.webhookFetch,
     allowPrivate: config.webhooksAllowPrivate,
@@ -82,6 +91,8 @@ export function createApp(
       publicUrl: config.publicUrl,
       badge: config.badge,
       providers: [config.github && "github", config.google && "google"].filter(Boolean),
+      // Whether "Forgot password?" can email a link.
+      passwordReset: Boolean(sendAuthEmail),
     }),
   );
   app.route("/", publicRoutes(db, config, deps, emit, box));
