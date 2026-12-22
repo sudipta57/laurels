@@ -94,7 +94,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
 
 .field { display: flex; flex-direction: column; gap: 6px; }
 .field > span { font-weight: 600; font-size: 0.9rem; }
-.field > span.muted, .field > span.warn { font-weight: 400; }
+.field > span.muted, .field > span.warn, .field > span .muted { font-weight: 400; }
 .check { display: flex; gap: 10px; align-items: center; font-size: 0.95rem; }
 
 /* Logo */
@@ -329,6 +329,29 @@ p.builder-steps { padding-left: 0; }
 .steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; }
 .steps .copy-row { margin-top: 6px; }
 .inline-number { width: 72px; display: inline-block; padding: 5px 9px; }
+
+/* Connections */
+.connections { max-width: 860px; }
+.connections .lead-note { margin: 0; }
+.connections-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+@media (max-width: 760px) { .connections-pair { grid-template-columns: 1fr; } }
+.connections .card-title h2 { font-size: 1.125rem; }
+.connections .card > p { margin: 0; }
+.connect-form { border-top: 1px solid var(--line); padding-top: 14px; gap: 12px; }
+.connect-form .segmented { align-self: flex-start; }
+.help-box { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+.help-box summary { cursor: pointer; font-weight: 600; font-size: 0.9rem; }
+.help-box[open] summary { margin-bottom: 10px; }
+.help-box > a { display: inline-block; margin-top: 10px; }
+.meter { height: 8px; background: var(--sand); border-radius: 999px; overflow: hidden; }
+.meter > span { display: block; height: 100%; background: var(--navy); border-radius: 999px; }
+.meter > span.full { background: var(--coral); }
+.check-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 0.9rem; }
+.check-steps li { display: flex; gap: 8px; align-items: baseline; }
+.check-steps li > span[aria-hidden] { font-weight: 700; width: 1em; flex: none; }
+.check-steps li.ok > span[aria-hidden] { color: var(--ok); }
+.check-steps li.bad > span[aria-hidden] { color: var(--danger); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 

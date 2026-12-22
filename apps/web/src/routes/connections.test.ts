@@ -79,11 +79,12 @@ describe("storage connection", () => {
     const info = (await (await api("")).json()) as Info;
     expect(info.storage.own).toMatchObject({ bucket: "acme-media", publicUrl: "https://pub.test", accessKeyId: "••••ABCD" });
     expect(JSON.stringify(info)).not.toContain(bucket.secretAccessKey);
-    expect(info.storage.corsRules).toEqual([{ AllowedOrigins: [ORIGIN], AllowedMethods: ["PUT"], AllowedHeaders: ["content-type"], MaxAgeSeconds: 3600 }]);
+    expect(info.storage.corsRules).toEqual([{ AllowedOrigins: [ORIGIN], AllowedMethods: ["PUT"], AllowedHeaders: ["Content-Type"], MaxAgeSeconds: 3600 }]);
 
-    // Editing without the secret keeps the saved one.
-    const again = await api("/storage", { method: "PUT", json: { ...bucket, secretAccessKey: "" } });
+    // Editing without the keys keeps the saved ones; a new secret needs its key ID.
+    const again = await api("/storage", { method: "PUT", json: { ...bucket, accessKeyId: "", secretAccessKey: "" } });
     expect(again.status).toBe(200);
+    expect((await api("/storage", { method: "PUT", json: { ...bucket, accessKeyId: "" } })).status).toBe(400);
   });
 
   it("says what to fix: wrong keys, files not public, uploads blocked", async () => {
@@ -165,6 +166,10 @@ describe("email connection", () => {
     expect(
       (await api("/email", { method: "PUT", json: { provider: "ses", from: "hi@acme.test", region: "eu-west-1", accessKeyId: "AKIAABCDEFGHIJKLMNOP", secretAccessKey: "x".repeat(40) } })).status,
     ).toBe(200);
+    await api("/email/test", { method: "POST" });
+    expect(sent.at(-1)!.via).toBe("ses:AKIAABCDEFGHIJKLMNOP");
+    // A new region alone keeps the saved SES keys.
+    expect((await api("/email", { method: "PUT", json: { provider: "ses", from: "hi@acme.test", region: "us-east-1" } })).status).toBe(200);
     await api("/email/test", { method: "POST" });
     expect(sent.at(-1)!.via).toBe("ses:AKIAABCDEFGHIJKLMNOP");
 

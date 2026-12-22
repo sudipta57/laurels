@@ -8,7 +8,7 @@ import { ProjectsPage } from "./ProjectsPage.tsx";
 import { SettingsPage } from "./SettingsPage.tsx";
 import { ConsentPage, continueAuthorization, isOAuthSignIn } from "./ConsentPage.tsx";
 
-type Tab = "inbox" | "numbers" | "wall" | "share" | "sales" | "team";
+type Tab = "inbox" | "numbers" | "wall" | "share" | "sales" | "team" | "connections";
 
 const TABS: { key: Tab; label: string; icon: ReactNode }[] = [
   { key: "inbox", label: "Inbox", icon: <path d="M3 13h4l2 3h6l2-3h4M5 5h14l2 8v6H3v-6z" /> },
@@ -17,6 +17,7 @@ const TABS: { key: Tab; label: string; icon: ReactNode }[] = [
   { key: "share", label: "Collect & share", icon: <path d="M15 8a3 3 0 1 0-3-3M9 15a3 3 0 1 0 3 3M18 16a3 3 0 1 0 0-6M6 12a3 3 0 1 0 0 6M8.6 13.5l6.8 3M15.4 7.5l-6.8 3" /> },
   { key: "sales", label: "Sale emails", icon: <path d="M3 6h18v12H3zM3 7l9 6 9-6" /> },
   { key: "team", label: "Team", icon: <path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 6.5M18.5 14.5A6.5 6.5 0 0 1 21.5 20" /> },
+  { key: "connections", label: "Connections", icon: <path d="M9 3v4M15 3v4M7 7h10v3a5 5 0 0 1-10 0zM12 15v6" /> },
 ];
 
 function Icon({ children }: { children: ReactNode }) {
@@ -61,7 +62,7 @@ export function App() {
   }
   if (onConsent) return <ConsentPage myEmail={session.user.email} />;
 
-  const match = path.match(/^\/app\/p\/([^/]+)(?:\/(inbox|numbers|wall|share|sales|team))?\/?$/);
+  const match = path.match(/^\/app\/p\/([^/]+)(?:\/(inbox|numbers|wall|share|sales|team|connections))?\/?$/);
   const tab = ((match?.[2] as Tab | undefined) ?? "inbox") satisfies Tab;
   const onSettings = clean === "/app/settings";
 

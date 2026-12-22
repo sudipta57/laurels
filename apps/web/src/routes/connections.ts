@@ -96,11 +96,14 @@ export function connectionRoutes(db: Database, config: Config, box: SecretBox, e
     const problem = addressProblem("S3 endpoint", input.endpoint) ?? addressProblem("Public address", input.publicUrl);
     if (problem) return c.json({ error: problem }, 400);
     const saved = await loadConnection(db, p.id, "storage");
+    if (input.secretAccessKey && !input.accessKeyId) return c.json({ error: "Paste the access key ID that goes with the new secret." }, 400);
+    const accessKeyId = input.accessKeyId ?? saved?.details.accessKeyId;
     const secretAccessKey = input.secretAccessKey ?? (saved ? await box.open(saved.secret) : null);
+    if (!accessKeyId) return c.json({ error: "Paste the access key ID." }, 400);
     if (!secretAccessKey) return c.json({ error: "Paste the secret access key." }, 400);
     if (!allowCheck(c.get("user").id)) return c.json({ error: "Too many checks. Try again in a while." }, 429);
 
-    const cfg = { endpoint: input.endpoint, bucket: input.bucket, region: input.region, accessKeyId: input.accessKeyId, secretAccessKey, publicUrl: input.publicUrl };
+    const cfg = { endpoint: input.endpoint, bucket: input.bucket, region: input.region, accessKeyId, secretAccessKey, publicUrl: input.publicUrl };
     const check = await checkStorage(cfg, config.publicUrl, fetchImpl);
     if (!check.ok) return c.json({ error: "The bucket isn't ready yet. See what to fix below.", steps: check.steps }, 422);
     const { secretAccessKey: _secret, ...details } = cfg;
@@ -133,9 +136,16 @@ export function connectionRoutes(db: Database, config: Config, box: SecretBox, e
     const saved = await loadConnection(db, p.id, "email");
     // A new secret, or the saved one when only the address (or region) changes.
     const typed = input.provider === "resend" ? input.apiKey : input.secretAccessKey;
-    const secret = typed ?? (saved?.provider === input.provider ? await box.open(saved.secret) : null);
+    const same = saved?.provider === input.provider;
+    const secret = typed ?? (same ? await box.open(saved.secret) : null);
     if (!secret) return c.json({ error: input.provider === "resend" ? "Paste your Resend API key." : "Paste the secret access key." }, 400);
-    const details: Record<string, string> = input.provider === "resend" ? { from: input.from } : { from: input.from, region: input.region, accessKeyId: input.accessKeyId };
+    let details: Record<string, string> = { from: input.from };
+    if (input.provider === "ses") {
+      if (input.secretAccessKey && !input.accessKeyId) return c.json({ error: "Paste the access key ID that goes with the new secret." }, 400);
+      const accessKeyId = input.accessKeyId ?? (same ? saved.details.accessKeyId : undefined);
+      if (!accessKeyId) return c.json({ error: "Paste the access key ID." }, 400);
+      details = { from: input.from, region: input.region, accessKeyId };
+    }
     await save(p.id, "email", input.provider, details, secret, null);
     return c.json({ own: describe(await loadConnection(db, p.id, "email")) });
   });

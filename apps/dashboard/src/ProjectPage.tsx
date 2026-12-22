@@ -10,10 +10,11 @@ import { InboxTab } from "./InboxTab.tsx";
 import { SalesTab } from "./SalesTab.tsx";
 import { NumbersTab } from "./NumbersTab.tsx";
 import { TeamTab } from "./TeamTab.tsx";
+import { ConnectionsTab } from "./ConnectionsTab.tsx";
 import { RichResultsCard } from "./RichResultsCard.tsx";
 import { WallEditor } from "./WallEditor.tsx";
 
-type Tab = "inbox" | "numbers" | "wall" | "share" | "sales" | "team";
+type Tab = "inbox" | "numbers" | "wall" | "share" | "sales" | "team" | "connections";
 
 export function ProjectPage({ id, tab, config }: { id: string; tab: Tab; config: AppConfig }) {
   const [project, setProject] = useState<Project | null>(null);
@@ -30,7 +31,7 @@ export function ProjectPage({ id, tab, config }: { id: string; tab: Tab; config:
     <>
       <div className="page-head">
         <div>
-          <p className="muted small">{{ inbox: "Inbox", numbers: "Numbers", wall: "Wall & widgets", share: "Collect & share", sales: "Sale emails", team: "Team" }[tab]}</p>
+          <p className="muted small">{{ inbox: "Inbox", numbers: "Numbers", wall: "Wall & widgets", share: "Collect & share", sales: "Sale emails", team: "Team", connections: "Connections" }[tab]}</p>
           <h1>
             {project.name} {project.role !== "owner" && <span className="role-pill">{project.role[0]!.toUpperCase() + project.role.slice(1)}</span>}
           </h1>
@@ -52,6 +53,14 @@ export function ProjectPage({ id, tab, config }: { id: string; tab: Tab; config:
           </div>
         ))}
       {tab === "team" && <TeamTab project={project} />}
+      {tab === "connections" &&
+        (can(project, "admin") ? (
+          <ConnectionsTab project={project} publicUrl={config.publicUrl} />
+        ) : (
+          <div className="card empty">
+            <p className="muted">Connections (your own storage and email) are set up by the project's admins.</p>
+          </div>
+        ))}
     </>
   );
 }

@@ -9,7 +9,8 @@ export const authClient = createAuthClient({ basePath: "/api/auth", plugins: [oa
 /* ---------- API ---------- */
 
 export class ApiError extends Error {
-  constructor(public status: number, message: string) {
+  /** data: the whole error response, for errors that carry more than a message. */
+  constructor(public status: number, message: string, public data?: unknown) {
     super(message);
   }
 }
@@ -23,7 +24,7 @@ export async function api<T>(path: string, init?: { method?: string; body?: unkn
   });
   if (res.status === 204) return undefined as T;
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new ApiError(res.status, (data as { error?: string }).error ?? `Request failed (${res.status})`);
+  if (!res.ok) throw new ApiError(res.status, (data as { error?: string }).error ?? `Request failed (${res.status})`, data);
   return data as T;
 }
 

@@ -16,6 +16,8 @@ const address = z
 
 /** Empty or missing: keep the secret already saved. */
 const keptSecret = (max = 200) => z.string().trim().max(max).optional().transform((v) => v || undefined);
+/** Empty or missing: keep the saved access key ID (needed again only with a new secret). */
+const keptKeyId = (ok: (v: string) => boolean, message: string) => keptSecret().refine((v) => v === undefined || ok(v), message);
 
 /** Your own S3-compatible bucket (Cloudflare R2, Amazon S3, Backblaze B2…) for photo and video uploads. */
 export const storageConnectionSchema = z.object({
@@ -30,7 +32,7 @@ export const storageConnectionSchema = z.object({
     .max(40)
     .regex(/^[a-z0-9-]+$/, "Use the region's code, like auto (Cloudflare R2) or eu-west-1")
     .default("auto"),
-  accessKeyId: z.string().trim().min(8, "Paste the whole access key ID").max(200),
+  accessKeyId: keptKeyId((v) => v.length >= 8, "Paste the whole access key ID"),
   secretAccessKey: keptSecret(),
   publicUrl: address,
 });
@@ -53,7 +55,7 @@ export const emailConnectionSchema = z.discriminatedUnion("provider", [
     provider: z.literal("ses"),
     from: fromAddress,
     region: z.string().trim().regex(/^[a-z]{2}(-[a-z]+)+-\d$/, "Use the region's code, like eu-west-1"),
-    accessKeyId: z.string().trim().regex(/^[A-Z0-9]{16,128}$/, "Paste the whole access key ID (capital letters and numbers)"),
+    accessKeyId: keptKeyId((v) => /^[A-Z0-9]{16,128}$/.test(v), "Paste the whole access key ID (capital letters and numbers)"),
     secretAccessKey: keptSecret(),
   }),
 ]);
@@ -66,5 +68,5 @@ export function maskKey(key: string): string {
 
 /** The CORS rule a bucket needs so the collection form can upload to it straight from the browser. */
 export function storageCorsRules(origin: string) {
-  return [{ AllowedOrigins: [origin], AllowedMethods: ["PUT"], AllowedHeaders: ["content-type"], MaxAgeSeconds: 3600 }];
+  return [{ AllowedOrigins: [origin], AllowedMethods: ["PUT"], AllowedHeaders: ["Content-Type"], MaxAgeSeconds: 3600 }];
 }

@@ -133,7 +133,7 @@ export async function checkStorage(cfg: StorageConfig, origin: string, fetchImpl
       ok,
       message: ok
         ? `The collection form can upload to it from ${origin}.`
-        : `The bucket doesn't let the collection form upload yet. Add the CORS rule below, allowing ${origin}.`,
+        : `The bucket doesn't let the collection form upload yet. Add a CORS rule allowing uploads (PUT) from ${origin}.`,
     });
   } catch {
     steps.push({ id: "uploads", ok: false, message: "Couldn't ask the bucket about uploads (CORS)." });
