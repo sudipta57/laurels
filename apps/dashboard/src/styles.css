@@ -159,6 +159,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
 .save-bar.dirty .save-state { color: var(--coral-ink); font-weight: 600; }
 
 /* Account page */
+.narrow { max-width: 760px; }
 .inline-form { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
 .inline-form .grow { flex: 1 1 220px; min-width: 0; }
 .account-email { margin: 0; padding: 10px 0 0; color: var(--body); }

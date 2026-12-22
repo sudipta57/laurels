@@ -9,7 +9,7 @@ import { SettingsPage } from "./SettingsPage.tsx";
 import { SetupGuide } from "./SetupGuide.tsx";
 import { ConsentPage, continueAuthorization, isOAuthSignIn } from "./ConsentPage.tsx";
 
-type Tab = "inbox" | "numbers" | "wall" | "share" | "sales" | "team" | "connections";
+type Tab = "inbox" | "numbers" | "wall" | "share" | "sales" | "team" | "connections" | "settings";
 
 const TABS: { key: Tab; label: string; icon: ReactNode }[] = [
   { key: "inbox", label: "Inbox", icon: <path d="M3 13h4l2 3h6l2-3h4M5 5h14l2 8v6H3v-6z" /> },
@@ -19,6 +19,7 @@ const TABS: { key: Tab; label: string; icon: ReactNode }[] = [
   { key: "sales", label: "Sale emails", icon: <path d="M3 6h18v12H3zM3 7l9 6 9-6" /> },
   { key: "team", label: "Team", icon: <path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 6.5M18.5 14.5A6.5 6.5 0 0 1 21.5 20" /> },
   { key: "connections", label: "Connections", icon: <path d="M9 3v4M15 3v4M7 7h10v3a5 5 0 0 1-10 0zM12 15v6" /> },
+  { key: "settings", label: "Settings", icon: <path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /> },
 ];
 
 function Icon({ children }: { children: ReactNode }) {
@@ -69,7 +70,7 @@ export function App() {
   }
   if (onConsent) return <ConsentPage myEmail={session.user.email} />;
 
-  const match = path.match(/^\/app\/p\/([^/]+)(?:\/(inbox|numbers|wall|share|sales|team|connections))?\/?$/);
+  const match = path.match(/^\/app\/p\/([^/]+)(?:\/(inbox|numbers|wall|share|sales|team|connections|settings))?\/?$/);
   const tab = ((match?.[2] as Tab | undefined) ?? "inbox") satisfies Tab;
   const onSettings = clean === "/app/settings";
 
