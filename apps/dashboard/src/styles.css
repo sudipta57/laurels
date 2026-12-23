@@ -404,6 +404,7 @@ p.builder-steps { padding-left: 0; }
 
 /* Import */
 .spacer { flex: 1; }
+.confirm-email { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; background: var(--sand); border-radius: 12px; padding: 11px 15px; margin: 0 0 16px; }
 .notice { background: var(--ok-soft); border: 1px solid #B7DDC3; color: var(--ok); padding: 11px 15px; border-radius: 12px; }
 .import-panel { margin-bottom: 16px; display: flex; flex-direction: column; gap: 16px; }
 .import-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }

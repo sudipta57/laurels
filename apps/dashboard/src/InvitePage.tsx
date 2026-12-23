@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api, authClient, navigate } from "./lib.ts";
 import { ROLE_HELP } from "./TeamTab.tsx";
 import { useSmooth } from "./motion.tsx";
+import { ConfirmEmail } from "./ConfirmEmail.tsx";
 
 interface Invite {
   projectId: string;
@@ -9,6 +10,8 @@ interface Invite {
   role: "admin" | "editor" | "viewer";
   email: string;
   matches: boolean;
+  /** They must confirm their address before joining. */
+  needsVerification?: boolean;
 }
 
 /** /app/invite/<token>: join a project someone invited you to. */
@@ -52,7 +55,11 @@ export function InvitePage({ token, myEmail }: { token: string; myEmail: string 
             <p>
               as <strong>{invite.role === "admin" ? "an admin" : `a ${invite.role}`}</strong>: {ROLE_HELP[invite.role].toLowerCase()}.
             </p>
-            {invite.matches ? (
+            {invite.matches && invite.needsVerification ? (
+              <ConfirmEmail email={myEmail} callbackURL={`/app/invite/${token}`}>
+                To join, confirm that <strong>{myEmail}</strong> is yours.
+              </ConfirmEmail>
+            ) : invite.matches ? (
               <button className="btn" disabled={busy} onClick={accept}>{busy ? "Joining…" : `Join ${invite.projectName}`}</button>
             ) : (
               <>

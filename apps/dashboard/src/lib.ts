@@ -38,6 +38,8 @@ export interface AppConfig {
   providers: ("github" | "google")[];
   /** Whether "Forgot password?" can email a link (the server has an email sender). */
   passwordReset: boolean;
+  /** Whether people confirm their address (needed to join a team or send Ask by email). */
+  emailVerification?: boolean;
 }
 
 export type ProjectRole = "owner" | "admin" | "editor" | "viewer";

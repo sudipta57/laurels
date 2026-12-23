@@ -1,4 +1,5 @@
 import { Suspense, useEffect } from "react";
+import { ConfirmEmail } from "./ConfirmEmail.tsx";
 import { AuthPage, ResetPasswordPage } from "./AuthPage.tsx";
 import { authClient, navigate, useConfig, useIsPhone, usePath } from "./lib.ts";
 import { ACCOUNT_ICON, Icon, PROJECTS_ICON, SideLink, TabBar, TABS, type Tab } from "./nav.tsx";
@@ -114,6 +115,11 @@ export function App() {
         <LoadError key={match ? `project:${match[1]}` : path}>
         <Suspense fallback={<p className="muted">Loading…</p>}>
         <div className="page-in">
+        {config.emailVerification && !session.user.emailVerified && !inviteToken && (
+          <ConfirmEmail email={session.user.email} callbackURL={path}>
+            Confirm your email address to join teams you're invited to and to send Ask by email.
+          </ConfirmEmail>
+        )}
         {inviteToken ? <InvitePage token={inviteToken} myEmail={session.user.email} /> : onSettings ? <SettingsPage config={config} /> : match ? <ProjectPage key={match[1]} id={match[1]!} tab={tab} config={config} /> : <ProjectsPage publicUrl={config.publicUrl} />}
         </div>
         </Suspense>
