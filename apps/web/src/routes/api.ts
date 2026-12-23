@@ -409,7 +409,7 @@ export function apiRoutes(
     const a = await requireProject(c, db, c.req.param("id"), "viewer");
     if (a instanceof Response) return a;
     const p = a.p;
-    const wall = (await loadWall(db, p, { badge: config.badge }))!;
+    const wall = (await loadWall(db, p, { badge: config.badge, publicUrl: config.publicUrl }))!;
     const format = c.req.query("format") === "html" ? "html" : "json";
     c.header("Content-Disposition", `attachment; filename="${p.slug}-testimonials.${format}"`);
     if (format === "json") {

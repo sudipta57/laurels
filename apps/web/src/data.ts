@@ -37,8 +37,8 @@ export function toPublic(t: Testimonial): PublicTestimonial {
 }
 
 /**
- * The person's Gravatar, or a blank image when they have none (the initials under it
- * then show). Never for anonymous testimonials, or when there's a photo already.
+ * The Gravatar address for this email: the hash in it identifies the person, so it's
+ * only ever fetched by the server (see gravatarProxyUrl), never put in a page.
  */
 export async function gravatarFor(t: Pick<Testimonial, "authorEmail" | "authorAvatarUrl" | "anonymous">): Promise<string | null> {
   const email = t.authorEmail?.trim().toLowerCase();
@@ -46,6 +46,15 @@ export async function gravatarFor(t: Pick<Testimonial, "authorEmail" | "authorAv
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(email));
   const hash = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
   return `https://gravatar.com/avatar/${hash}?s=96&d=blank`;
+}
+
+/**
+ * What walls show instead: Laurels' own address for the picture, which passes the image on
+ * without the email's hash. Null when there's no Gravatar to look up.
+ */
+export function gravatarProxyUrl(publicUrl: string, t: Pick<Testimonial, "id" | "authorEmail" | "authorAvatarUrl" | "anonymous">): string | null {
+  if (!t.authorEmail?.trim() || t.anonymous || t.authorAvatarUrl) return null;
+  return `${publicUrl}/avatar/${t.id}`;
 }
 
 export async function findProjectBySlug(db: Database, slug: string): Promise<Project | undefined> {
@@ -63,6 +72,8 @@ export interface LoadWallOptions {
   wallUrl?: string;
   /** What to say when there's nothing to show yet. */
   emptyText?: string;
+  /** The server's address, for Gravatar pictures passed on through it. */
+  publicUrl?: string;
 }
 
 /** The wall (or one widget) as shown publicly. Null when the widget doesn't exist. */
@@ -80,8 +91,8 @@ export async function loadWall(db: Database, p: Project, opts: LoadWallOptions) 
   const testimonials = await Promise.all(
     chosen.map(async (t) => {
       const pub = toPublic(t);
-      // Opt-in: a hash of the email ends up in the page, and visitors load the image from Gravatar.
-      if (look.gravatar) pub.gravatarUrl = await gravatarFor(t);
+      // Opt-in: the server fetches the picture from Gravatar, so the email's hash stays out of the page.
+      if (look.gravatar && opts.publicUrl) pub.gravatarUrl = gravatarProxyUrl(opts.publicUrl, t);
       return pub;
     }),
   );
@@ -97,7 +108,7 @@ export const TESTIMONIAL_ID = /^[A-Za-z0-9-]{1,64}$/;
  * One approved testimonial on its own, in the wall's look with the "single" template.
  * Null when it doesn't exist, isn't approved, is private feedback or belongs to another project.
  */
-export async function loadTestimonial(db: Database, p: Project, id: string, opts: { badge: boolean }) {
+export async function loadTestimonial(db: Database, p: Project, id: string, opts: { badge: boolean; publicUrl?: string }) {
   if (!TESTIMONIAL_ID.test(id)) return null;
   const row = await db
     .select()
@@ -108,7 +119,7 @@ export async function loadTestimonial(db: Database, p: Project, id: string, opts
   const settings = projectSettings(p);
   const look = { ...settings.wall, layout: "single" as const };
   const pub = toPublic(row);
-  if (look.gravatar) pub.gravatarUrl = await gravatarFor(row);
+  if (look.gravatar && opts.publicUrl) pub.gravatarUrl = gravatarProxyUrl(opts.publicUrl, row);
   return { settings, look, testimonial: pub, ...renderWall([pub], look, { badge: opts.badge }) };
 }
 

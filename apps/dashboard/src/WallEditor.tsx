@@ -180,8 +180,8 @@ export function WallEditor({
           </Toggle>
           {look.gravatar && (
             <p className="muted small">
-              Photos come from gravatar.com using a scrambled form of each person's email, and visitors' browsers load them from there. They show
-              on your site, not in this preview.
+              Laurels fetches each person's photo from gravatar.com and passes it on, so their email never reaches your page or Gravatar's
+              logs of your visitors. Photos show on your site, not in this preview.
             </p>
           )}
         </Section>

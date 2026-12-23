@@ -1,12 +1,12 @@
 import { Hono, type Context } from "hono";
 import { cors } from "hono/cors";
-import { scheduledEmail, testimonial, upload, type Database, type Project, type Testimonial } from "@laurels/db";
+import { project, scheduledEmail, testimonial, upload, type Database, type Project, type Testimonial } from "@laurels/db";
 import { and, count as countRows, eq, gte, isNull } from "drizzle-orm";
 import { type WebhookEvent, jsonForScript, parseVideoUrl, ratingSummary, richResultsData, usesBrandFonts, widgetFontCss, type FormSettings, type ProjectSettings, renderReadmeSvg, submissionSchema, UPLOAD_LIMITS, uploadKeyPattern, type UploadKind } from "@laurels/shared";
 import { z } from "zod";
 import { sendAlerts } from "../alerts.ts";
 import type { Config } from "../config.ts";
-import { findProjectBySlug, formRatings, loadTestimonial, loadWall, projectSettings, TESTIMONIAL_ID } from "../data.ts";
+import { findProjectBySlug, formRatings, gravatarFor, loadTestimonial, loadWall, projectSettings, TESTIMONIAL_ID } from "../data.ts";
 import { createRateLimiter } from "../ratelimit.ts";
 import { bump, isCountable, SINGLE_TARGET, type CountKind } from "../stats.ts";
 import { serverVideosUsed, storageFor } from "../connections.ts";
@@ -24,6 +24,8 @@ export interface PublicDeps {
   storageFetch?: typeof fetch;
   /** Keeps background work alive after the response (Workers: executionCtx.waitUntil). */
   waitUntil: (c: Context, work: Promise<unknown>) => void;
+  /** For fetching Gravatar pictures; tests pass a fake. */
+  gravatarFetch?: typeof fetch;
 }
 
 const FIELDS = new Set([
@@ -381,6 +383,35 @@ export function publicRoutes(
   app.get("/c/:slug/:form", (c) => showForm(c, c.req.param("form")));
   app.post("/c/:slug/:form", (c) => submitForm(c, c.req.param("form")));
 
+  /* ---------- Gravatar pictures ---------- */
+
+  /**
+   * A testimonial's Gravatar, fetched by the server so the page never carries the hash of
+   * the author's email. Only for approved, named testimonials in projects that turned Gravatar on.
+   */
+  app.get("/avatar/:id", async (c) => {
+    const id = c.req.param("id");
+    if (!TESTIMONIAL_ID.test(id)) return c.body(null, 404);
+    const t = await db
+      .select({ t: testimonial, settings: project.settings })
+      .from(testimonial)
+      .innerJoin(project, eq(project.id, testimonial.projectId))
+      .where(and(eq(testimonial.id, id), eq(testimonial.status, "approved"), eq(testimonial.kind, "testimonial")))
+      .get();
+    const s = t && projectSettings({ settings: t.settings });
+    const on = s && (s.wall.gravatar || s.widgets.some((w) => w.gravatar));
+    const source = on ? await gravatarFor(t.t) : null;
+    if (!source) return c.body(null, 404);
+    const res = await (deps.gravatarFetch ?? fetch)(source, { redirect: "manual" }).catch(() => null);
+    const type = res?.headers.get("content-type") ?? "";
+    if (!res || !res.ok || !/^image\/(png|jpeg|gif|webp)$/.test(type.split(";")[0]!.trim())) return c.body(null, 404);
+    return c.body(await res.arrayBuffer(), 200, {
+      "Content-Type": type,
+      "Cache-Control": "public, max-age=86400",
+      "X-Content-Type-Options": "nosniff",
+    });
+  });
+
   /* ---------- Walls ---------- */
 
   const wallUrl = (slug: string) => `${config.publicUrl}/w/${slug}`;
@@ -422,7 +453,7 @@ export function publicRoutes(
   app.get("/w/:slug/embed", async (c) => {
     const p = await findProjectBySlug(db, c.req.param("slug"));
     const widget = widgetParam(c);
-    const wall = p && widget !== false ? await loadWall(db, p, { badge: config.badge, widget, wallUrl: wallUrl(p.slug) }) : null;
+    const wall = p && widget !== false ? await loadWall(db, p, { badge: config.badge, widget, wallUrl: wallUrl(p.slug), publicUrl: config.publicUrl }) : null;
     if (!p || !wall) return c.html(<NotFoundPage />, 404);
     count(c, p.id, "embed_view", widget || "wall");
     c.header("Cache-Control", "public, max-age=60");
@@ -435,7 +466,7 @@ export function publicRoutes(
 
   app.get("/w/:slug/t/:id", async (c) => {
     const p = await findProjectBySlug(db, c.req.param("slug"));
-    const one = p && (await loadTestimonial(db, p, c.req.param("id"), { badge: config.badge }));
+    const one = p && (await loadTestimonial(db, p, c.req.param("id"), { badge: config.badge, publicUrl: config.publicUrl }));
     if (!p || !one) return c.html(<NotFoundPage />, 404);
     count(c, p.id, "wall_view", SINGLE_TARGET);
     const words = one.testimonial.text;
@@ -456,7 +487,7 @@ export function publicRoutes(
 
   app.get("/w/:slug/t/:id/embed", async (c) => {
     const p = await findProjectBySlug(db, c.req.param("slug"));
-    const one = p && (await loadTestimonial(db, p, c.req.param("id"), { badge: config.badge }));
+    const one = p && (await loadTestimonial(db, p, c.req.param("id"), { badge: config.badge, publicUrl: config.publicUrl }));
     if (!p || !one) return c.html(<NotFoundPage />, 404);
     count(c, p.id, "embed_view", SINGLE_TARGET);
     c.header("Cache-Control", "public, max-age=60");
@@ -467,7 +498,7 @@ export function publicRoutes(
   app.get("/w/:slug/readme.svg", async (c) => {
     const p = await findProjectBySlug(db, c.req.param("slug"));
     if (!p) return c.text("Not found", 404);
-    const wall = (await loadWall(db, p, { badge: config.badge }))!;
+    const wall = (await loadWall(db, p, { badge: config.badge, publicUrl: config.publicUrl }))!;
     const count = Number(c.req.query("count") ?? 3) || 3;
     c.header("Content-Type", "image/svg+xml; charset=utf-8");
     c.header("Cache-Control", "public, max-age=3600");
@@ -485,7 +516,7 @@ export function publicRoutes(
     // ?testimonial=<id> shows just that one (approved) testimonial.
     const one = c.req.query("testimonial");
     if (one !== undefined) {
-      const single = p && TESTIMONIAL_ID.test(one) ? await loadTestimonial(db, p, one, { badge: config.badge }) : null;
+      const single = p && TESTIMONIAL_ID.test(one) ? await loadTestimonial(db, p, one, { badge: config.badge, publicUrl: config.publicUrl }) : null;
       if (!p || !single) return c.json({ error: "Not found" }, 404);
       if (float) count(c, p.id, "embed_view", SINGLE_TARGET);
       c.header("Cache-Control", "public, max-age=60");
@@ -502,7 +533,7 @@ export function publicRoutes(
         css: single.css,
       });
     }
-    const wall = p && widget !== false ? await loadWall(db, p, { badge: config.badge, widget, float, wallUrl: wallUrl(p.slug) }) : null;
+    const wall = p && widget !== false ? await loadWall(db, p, { badge: config.badge, widget, float, wallUrl: wallUrl(p.slug), publicUrl: config.publicUrl }) : null;
     if (!p || !wall) return c.json({ error: "Not found" }, 404);
     // The embed script asks with float=1: that's a view on a customer's site. Other API use isn't.
     if (float) count(c, p.id, "embed_view", widget || "wall");

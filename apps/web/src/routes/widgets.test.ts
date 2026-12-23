@@ -119,12 +119,16 @@ describe("highlights and photos", () => {
     expect(await wallHtml()).toContain('Our <mark class="lw-hl">signups went up</mark> the week after.');
   });
 
-  it("use Gravatar only when the wall turns it on, and never for anonymous testimonials", async () => {
-    const { patch, wallHtml } = await one();
-    expect(await wallHtml()).not.toContain("gravatar.com");
+  it("use Gravatar only when the wall turns it on, through the server so the email's hash stays out of the page", async () => {
+    const { t, cookie, p, patch, wallHtml } = await one();
+    const [item] = (await (await t.req(`/api/projects/${p.id}/testimonials`, { cookie })).json()) as { id: string }[];
+    expect(await wallHtml()).not.toContain("/avatar/");
+    expect((await t.req(`/avatar/${item!.id}`)).status).toBe(404);
     await patch({ wall: { gravatar: true } });
     const hash = createHash("sha256").update("ana@example.test").digest("hex");
-    expect(await wallHtml()).toContain(`<img src="https://gravatar.com/avatar/${hash}?s=96&amp;d=blank"`);
+    const html = await wallHtml();
+    expect(html).toContain(`<img src="http://localhost:3000/avatar/${item!.id}"`);
+    expect(html).not.toContain(hash);
   });
 
   it("never look up Gravatar for anonymous testimonials or people with a photo", async () => {
@@ -133,5 +137,24 @@ describe("highlights and photos", () => {
     expect(await gravatarFor({ ...t, anonymous: true })).toBeNull();
     expect(await gravatarFor({ ...t, authorAvatarUrl: "https://cdn.test/a.jpg" })).toBeNull();
     expect(await gravatarFor({ ...t, authorEmail: null })).toBeNull();
+  });
+
+  it("pass the Gravatar picture on, and nothing that isn't an image", async () => {
+    const asked: string[] = [];
+    let reply = () => new Response(new Uint8Array([1, 2, 3]), { headers: { "content-type": "image/png" } });
+    const gravatarFetch = (async (input: RequestInfo | URL) => (asked.push(String(input)), reply())) as typeof fetch;
+    const t = makeTestApp({}, { gravatarFetch });
+    const cookie = await t.signUp();
+    const p = await t.createProject(cookie);
+    await t.req(`/api/projects/${p.id}/import/rows`, { json: { rows: [{ authorName: "Ana", authorEmail: "ana@example.test", text: "Great." }] }, cookie });
+    const [item] = (await (await t.req(`/api/projects/${p.id}/testimonials`, { cookie })).json()) as { id: string; status: string }[];
+    await t.req(`/api/testimonials/${item!.id}`, { method: "PATCH", json: { status: "approved" }, cookie });
+    await t.req(`/api/projects/${p.id}`, { method: "PATCH", json: { settings: { wall: { gravatar: true } } }, cookie });
+    const res = await t.req(`/avatar/${item!.id}`);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toBe("image/png");
+    expect(asked[0]).toMatch(/^https:\/\/gravatar\.com\/avatar\/[0-9a-f]{64}\?s=96&d=blank$/);
+    reply = () => new Response("<html>", { headers: { "content-type": "text/html" } });
+    expect((await t.req(`/avatar/${item!.id}`)).status).toBe(404);
   });
 });
