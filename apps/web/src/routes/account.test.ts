@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { EmailMessage, EmailSender } from "../email.ts";
 import { makeTestApp } from "../test/harness.ts";
+import { oauthClient, oauthConsent } from "@laurels/db";
 
 const PASSWORD = "password-123456";
 
@@ -15,7 +16,7 @@ const signIn = (t: ReturnType<typeof makeTestApp>, email: string, password: stri
   t.req("/api/auth/sign-in/email", { json: { email, password } });
 
 describe("account", () => {
-  it("resets a forgotten password with an emailed link, and signs out every device", async () => {
+  it("resets a forgotten password with an emailed link, and signs out every device and API key", async () => {
     const { t, sent } = withEmail();
     const old = await t.signUp("ana@example.test");
     expect(((await (await t.req("/api/config")).json()) as { passwordReset: boolean }).passwordReset).toBe(true);
@@ -35,7 +36,25 @@ describe("account", () => {
     const token = new URL(visit.headers.get("location")!, "http://x").searchParams.get("token")!;
     expect(token).toBeTruthy();
 
+    // An API key made before the reset.
+    const made = await t.req("/api/keys", { json: { name: "Zapier" }, cookie: old });
+    expect(made.status).toBe(201);
+    const { token: key } = (await made.json()) as { token: string };
+    expect((await t.req("/api/projects", { headers: { Authorization: `Bearer ${key}` } })).status).toBe(200);
+    // And a connected AI app.
+    await t.db.insert(oauthClient).values({ id: "c1", clientId: "ai-app", redirectUris: ["https://ai.example/cb"] } as typeof oauthClient.$inferInsert).run();
+    let current = PASSWORD;
+    const signInCookie = async () => (await signIn(t, "ana@example.test", current)).headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
+    const apps = async () => (await (await t.req("/api/ai-apps", { cookie: await signInCookie() })).json()) as unknown[];
+    const ana = (await (await t.req("/api/auth/get-session", { cookie: old })).json()) as { user: { id: string } };
+    await t.db.insert(oauthConsent).values({ id: "k1", clientId: "ai-app", userId: ana.user.id, scopes: ["laurels"] }).run();
+    expect(await apps()).toHaveLength(1);
+
     expect((await t.req("/api/auth/reset-password", { json: { newPassword: "a-new-password-1", token } })).status).toBe(200);
+    // The key stops working too.
+    expect((await t.req("/api/projects", { headers: { Authorization: `Bearer ${key}` } })).status).toBe(401);
+    current = "a-new-password-1";
+    expect(await apps()).toEqual([]);
     expect((await signIn(t, "ana@example.test", PASSWORD)).status).toBe(401);
     expect((await signIn(t, "ana@example.test", "a-new-password-1")).status).toBe(200);
     // The old session is gone, and the link can't be used twice.

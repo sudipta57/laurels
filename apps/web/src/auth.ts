@@ -1,4 +1,5 @@
 import { betterAuth } from "better-auth";
+import { eq, and, isNull } from "drizzle-orm";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { jwt } from "better-auth/plugins";
 import { cimd } from "@better-auth/cimd";
@@ -6,6 +7,7 @@ import { mcp } from "@better-auth/mcp";
 import type { ClientMetadataResourceFetch } from "@better-auth/oauth-provider";
 import {
   account,
+  apiKey,
   jwks,
   oauthAccessToken,
   oauthClient,
@@ -43,6 +45,19 @@ export const fetchClientMetadataPlain: ClientMetadataResourceFetch = (input, ini
   if (url.protocol !== "https:") throw new Error("Client metadata must be served over https");
   return fetch(url, { ...init, redirect: "manual" });
 };
+
+/**
+ * After a password reset: whoever had the old password may have made API keys or
+ * connected AI apps, so those go too. Signing out browsers alone would leave them working.
+ */
+export async function revokeAppAccess(db: Database, userId: string): Promise<void> {
+  const now = new Date();
+  await db.delete(apiKey).where(eq(apiKey.userId, userId)).run();
+  // MCP checks consent on every request, so this disconnects at once; the tokens are revoked too.
+  await db.delete(oauthConsent).where(eq(oauthConsent.userId, userId)).run();
+  await db.update(oauthRefreshToken).set({ revoked: now }).where(and(eq(oauthRefreshToken.userId, userId), isNull(oauthRefreshToken.revoked))).run();
+  await db.update(oauthAccessToken).set({ revoked: now }).where(and(eq(oauthAccessToken.userId, userId), isNull(oauthAccessToken.revoked))).run();
+}
 
 export function createAuth(
   db: Database,
@@ -85,8 +100,10 @@ export function createAuth(
       enabled: true,
       autoSignIn: true,
       minPasswordLength: 8,
-      // A reset signs out every device, in case someone else had the old password.
+      // A reset signs out every device, in case someone else had the old password,
+      // and removes the API keys and AI apps such a person could have set up.
       revokeSessionsOnPasswordReset: true,
+      onPasswordReset: async ({ user }: { user: { id: string } }) => revokeAppAccess(db, user.id),
       // Only with an email sender: without one, the sign-in page says to ask whoever runs the server.
       ...(opts.sendEmail
         ? {

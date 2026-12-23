@@ -188,7 +188,7 @@ export function ResetPasswordPage() {
         <h1>{done ? "Password changed" : usable ? "Choose a new password" : "Link expired"}</h1>
         {done ? (
           <>
-            <p className="muted">You're signed out everywhere. Sign in with your new password.</p>
+            <p className="muted">You're signed out everywhere, your API keys are deleted and AI apps are disconnected. Sign in with your new password, then make new keys or reconnect apps if you need them.</p>
             <a className="btn wide" href="/app/">Sign in</a>
           </>
         ) : usable ? (
