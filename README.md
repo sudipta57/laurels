@@ -46,6 +46,15 @@ pnpm start             # http://localhost:3000
 
 Open `http://localhost:3000/app/`, create an account, create a project, and share its collection link.
 
+## Try it with demo data
+
+```bash
+pnpm install
+pnpm demo              # http://localhost:3100/app/
+```
+
+This starts a fresh copy with a made-up project full of testimonials, a second form, two widgets, a teammate and two months of numbers. It uses its own database and starts over each time. The demo sign-ins and a 15-minute tour are in [DEMO.md](DEMO.md).
+
 ## Deploy
 
 - **Docker** (any server): [docs/self-hosting/docker.md](docs/self-hosting/docker.md)
