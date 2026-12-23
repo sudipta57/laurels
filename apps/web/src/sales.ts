@@ -4,7 +4,7 @@ import { ASK_REMINDER_DAYS, type FormSettings, type ProjectSettings } from "@lau
 import type { Config } from "./config.ts";
 import { emailFor } from "./connections.ts";
 import { projectSettings } from "./data.ts";
-import { confirmationEmail, formatFrom, inviteEmail, logSender, resendSender, sesSender, testimonialRequestEmail, type EmailSender } from "./email.ts";
+import { confirmationEmail, formatFrom, greetingName, inviteEmail, logSender, resendSender, sesSender, testimonialRequestEmail, type EmailSender } from "./email.ts";
 import type { SecretBox } from "./secrets.ts";
 import type { Buyer } from "./stripe.ts";
 
@@ -242,7 +242,7 @@ export async function processDueEmails(
       : thanks
       ? confirmationEmail({
           projectName: p.name,
-          firstName: e.toName?.split(/\s+/)[0] ?? null,
+          firstName: greetingName(e.toName),
           message: thanks.form.thankYou,
           wallUrl: `${config.publicUrl}/w/${p.slug}`,
           unsubscribeUrl: `${config.publicUrl}/u/${e.id}`,

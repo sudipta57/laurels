@@ -175,7 +175,22 @@ export function publicRoutes(
     const rating = f.askRating && values.rating && /^[1-5]$/.test(values.rating) ? Number(values.rating) : undefined;
     const rewardByEmail = f.reward.enabled && f.reward.delivery !== "page";
     /** The email job sends it (through the project's own Resend key or the server's sender, within the monthly cap). */
+    // The address is whatever was typed, so each one gets at most one thank-you a day from this project.
     const queueThanks = async (testimonialId: string, toEmail: string, toName: string | null) => {
+      const recent = await db
+        .select({ id: scheduledEmail.id })
+        .from(scheduledEmail)
+        .where(
+          and(
+            eq(scheduledEmail.projectId, p.id),
+            eq(scheduledEmail.kind, "thanks"),
+            eq(scheduledEmail.toEmail, toEmail.trim().toLowerCase()),
+            gte(scheduledEmail.createdAt, new Date(Date.now() - 24 * 60 * 60 * 1000)),
+          ),
+        )
+        .get();
+      if (recent) return;
+      toEmail = toEmail.trim().toLowerCase();
       await db
         .insert(scheduledEmail)
         .values({ id: crypto.randomUUID(), projectId: p.id, kind: "thanks", toEmail, toName, sendAt: new Date(), sourceEventId: testimonialId })

@@ -160,6 +160,20 @@ describe("confirmation emails", () => {
     expect(await t.runEmailJob(new Date(Date.now() + 2000))).toMatchObject({ sent: 0 });
   });
 
+  it("send one a day per address, with no link in the greeting, so the form can't be used to spam", async () => {
+    const { t, cookie, p, mail } = await setup();
+    await t.req(`/api/projects/${p.id}`, { method: "PATCH", json: { settings: { sales: { enabled: false }, form: { confirmationEmail: true } } }, cookie });
+    for (const name of ["spam.example/buy", "Again", "Third"]) {
+      await t.req(`/c/${p.slug}`, { form: { authorName: name, authorEmail: "Target@Example.test", text: "Love it", consent: "true" } });
+    }
+    await t.runEmailJob(new Date(Date.now() + 1000));
+    const thanks = mail.instance.filter((m) => m.subject.startsWith("Thank you"));
+    expect(thanks).toHaveLength(1);
+    expect(thanks[0]!.to).toBe("target@example.test");
+    expect(thanks[0]!.text).toContain("Hi,");
+    expect(thanks[0]!.text).not.toContain("spam.example");
+  });
+
   it("send nothing when confirmation emails are off", async () => {
     const { t, p, mail } = await setup();
     await t.req(`/c/${p.slug}`, { form: { authorName: "Ana", authorEmail: "ana@example.test", text: "Love it", consent: "true" } });

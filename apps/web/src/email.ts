@@ -112,6 +112,16 @@ ${p(hi)}${intro ? p(intro) : ""}${p(opts.message)}
 }
 
 /** Sent to someone right after they leave a testimonial (when the form asks for it). */
+/**
+ * The first name for "Hi …," from whatever someone typed into a public form: one short word
+ * with no link in it, so the form can't be used to send strangers a message of someone else's choosing.
+ */
+export function greetingName(typed: string | null | undefined): string | null {
+  const first = typed?.trim().split(/\s+/)[0] ?? "";
+  if (!first || first.length > 30 || /[./:@<>\\]/.test(first)) return null;
+  return first;
+}
+
 export function confirmationEmail(opts: {
   projectName: string;
   firstName: string | null;
