@@ -472,6 +472,28 @@ export const projectMember = sqliteTable(
   ],
 );
 export type ProjectMember = typeof projectMember.$inferSelect;
+/**
+ * Every upload link handed out by a public form. A key can be used by one testimonial only,
+ * links per project per day are limited, and files nobody used are deleted after a day.
+ */
+export const upload = sqliteTable(
+  "upload",
+  {
+    /** The storage name, `<project>/<kind>/<uuid>.<ext>`. */
+    key: text("key").primaryKey(),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => project.id, { onDelete: "cascade" }),
+    /** Which storage the link pointed at: the project's own bucket or the server's. */
+    store: text("store", { enum: ["own", "server"] }).notNull(),
+    /** Set when a testimonial takes the file. */
+    usedAt: integer("used_at", { mode: "timestamp_ms" }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("upload_project_created_idx").on(t.projectId, t.createdAt), index("upload_unused_idx").on(t.usedAt, t.createdAt)],
+);
+export type Upload = typeof upload.$inferSelect;
+
 
 export type Testimonial = typeof testimonial.$inferSelect;
 export type NewTestimonial = typeof testimonial.$inferInsert;
