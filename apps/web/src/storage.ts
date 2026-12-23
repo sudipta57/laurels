@@ -21,7 +21,17 @@ export interface Storage {
 }
 
 /** S3-compatible storage (Cloudflare R2, AWS S3, MinIO…) using path-style URLs. */
-export function createS3Storage(cfg: StorageConfig, fetchImpl: typeof fetch = fetch): Storage {
+/**
+ * Calls to a bucket never follow redirects: the endpoint is typed in by a project admin, and a
+ * redirect could point the server at an address inside its own network.
+ */
+const noRedirects =
+  (fetchImpl: typeof fetch): typeof fetch =>
+  (input, init) =>
+    fetchImpl(input, { ...init, redirect: "manual" });
+
+export function createS3Storage(cfg: StorageConfig, rawFetch: typeof fetch = fetch): Storage {
+  const fetchImpl = noRedirects(rawFetch);
   const client = new AwsClient({
     accessKeyId: cfg.accessKeyId,
     secretAccessKey: cfg.secretAccessKey,
@@ -81,7 +91,8 @@ const CHECK_BODY = "laurels-check";
  * public address, and asks whether the collection form (at `origin`) may upload from the browser (CORS).
  * The test file is deleted afterwards.
  */
-export async function checkStorage(cfg: StorageConfig, origin: string, fetchImpl: typeof fetch = fetch): Promise<{ ok: boolean; steps: StorageCheckStep[] }> {
+export async function checkStorage(cfg: StorageConfig, origin: string, rawFetch: typeof fetch = fetch): Promise<{ ok: boolean; steps: StorageCheckStep[] }> {
+  const fetchImpl = noRedirects(rawFetch);
   const client = new AwsClient({ accessKeyId: cfg.accessKeyId, secretAccessKey: cfg.secretAccessKey, service: "s3", region: cfg.region });
   const key = `laurels-check/${crypto.randomUUID()}.txt`;
   const objectUrl = `${cfg.endpoint.replace(/\/+$/, "")}/${cfg.bucket}/${key}`;
@@ -114,7 +125,7 @@ export async function checkStorage(cfg: StorageConfig, origin: string, fetchImpl
   }
 
   try {
-    const res = await fetchImpl(`${cfg.publicUrl.replace(/\/+$/, "")}/${key}`, { redirect: "manual" });
+    const res = await fetchImpl(`${cfg.publicUrl.replace(/\/+$/, "")}/${key}`);
     const ok = res.status === 200 && (await res.text()).trim() === CHECK_BODY;
     steps.push({
       id: "publicRead",
