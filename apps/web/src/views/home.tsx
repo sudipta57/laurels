@@ -1,4 +1,4 @@
-import { iconSvg } from "@laurels/shared";
+import { iconSvg, type IconName } from "@laurels/shared";
 import { raw } from "hono/html";
 import { Brand, Layout } from "./layout.tsx";
 
@@ -6,49 +6,136 @@ export const REPO_URL = "https://github.com/sudipta57/laurels";
 
 const FIVE_STARS = iconSvg("star", { filled: true, strokeWidth: 1.5 }).repeat(5);
 
-/** Example cards for the demo strip. Shown with an "Example" label, never as real reviews. */
+/** Example cards for the deck. Shown with an "Example" label, never as real reviews. */
 const EXAMPLES = [
   { quote: "Set up our wall in five minutes. The embed just works on our site.", name: "Your customer", role: "Founder, their company", initials: "YC", tint: "#1D2B4F" },
-  { quote: "Recorded a short video straight from the link. No app, no sign-in.", name: "A happy user", role: "Designer", initials: "HU", tint: "#121C36" },
-  { quote: "This is where your best quote goes, with stars, a photo and a link to the original post.", name: "Someone you helped", role: "Indie maker", initials: "SH", tint: "#B8432A" },
+  { quote: "Recorded a short video straight from the link. No app, no sign-in.", name: "A happy user", role: "Designer", initials: "HU", tint: "#B8432A" },
+  { quote: "This is where your best quote goes, with stars, a photo and a link to the original post.", name: "Someone you helped", role: "Indie maker", initials: "SH", tint: "#121C36" },
   { quote: "Imported from X, LinkedIn or a spreadsheet, then approved in one click.", name: "Your next fan", role: "CTO", initials: "NF", tint: "#1D2B4F" },
+  { quote: "Saved a nice comment from a forum with the Chrome extension. Took two seconds.", name: "A loyal reader", role: "Newsletter writer", initials: "LR", tint: "#B8432A" },
+  { quote: "Customers get a friendly email a few days after they buy. Half of them reply.", name: "Your first buyer", role: "Shop owner", initials: "FB", tint: "#121C36" },
+  { quote: "Our wall shows up with stars in Google results now.", name: "A happy client", role: "Agency lead", initials: "HC", tint: "#1D2B4F" },
+  { quote: "Asked Claude to approve the new ones and post the best to our site.", name: "Someone busy", role: "Solo founder", initials: "SB", tint: "#B8432A" },
+  { quote: "It's open source, so the data is ours. We run it on our own server.", name: "A careful team", role: "Engineering", initials: "CT", tint: "#121C36" },
+];
+
+const FEATURES: { icon: IconName; title: string; text: string; wide?: boolean }[] = [
+  { icon: "link", title: "One link to ask", text: "A friendly step-by-step form, with stars, a photo and a consent tick. Share it anywhere.", wide: true },
+  { icon: "video", title: "Video in the browser", text: "Customers record up to 90 seconds right on the page. No app, no account." },
+  { icon: "download", title: "Bring what you have", text: "Import from X, LinkedIn, Product Hunt, app stores or a CSV from your old tool." },
+  { icon: "puzzle", title: "Save from any page", text: "Select kind words anywhere, right-click, and they're in your inbox." },
+  { icon: "mail", title: "Asks after a sale", text: "A Stripe sale sends a polite request a few days later, with one reminder at most." },
+  { icon: "code", title: "One line to embed", text: "Walls, carousels and single quotes for Wix, Webflow, Framer, Shopify, WordPress and plain HTML.", wide: true },
+  { icon: "search", title: "Stars in Google", text: "Walls carry review data search engines read, and load fast." },
+  { icon: "bot", title: "Works with your AI", text: "Connect Claude or ChatGPT to read, approve and tag testimonials for you." },
+  { icon: "webhook", title: "Plays with your stack", text: "Slack and Discord pings, webhooks for Zapier and Make, and an API.", wide: true },
 ];
 
 const HOME_CSS = `
-.nav{max-width:1200px;margin:0 auto;padding:20px 24px;display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}
-.nav nav{display:flex;flex-wrap:wrap;gap:24px;align-items:center;font-weight:500}
-.nav nav a.plain{color:var(--body);text-decoration:none}
-.nav nav a.plain:hover{color:var(--text)}
-.nav .btn{min-height:42px;padding:0 18px}
-.hero{max-width:1200px;margin:0 auto;padding:72px 24px 32px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:24px}
-.hero h1{font-size:clamp(3rem,8vw,6rem);line-height:.95;letter-spacing:-.04em;max-width:960px;margin:0}
-.hero h1 .quote{color:var(--navy);letter-spacing:-.01em}
-.hero p{margin:0;font-size:1.25rem;color:var(--body);max-width:640px}
-.ctas{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
-.small{font-size:.9rem;color:var(--muted)}
-.strip{overflow:hidden;padding:28px 0 88px;position:relative}
-.strip-label{max-width:1200px;margin:0 auto 14px;padding:0 24px;font-size:.8rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.track{display:flex;gap:20px;width:max-content;animation:slide 50s linear infinite;padding-left:20px}
-.strip:hover .track{animation-play-state:paused}
-@keyframes slide{to{transform:translateX(-50%)}}
-.ex{margin:0;width:340px;flex:none;background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:22px;display:flex;flex-direction:column;gap:12px;box-shadow:var(--shadow)}
-.ex .stars-row{display:flex;gap:2px;color:var(--star)}
-.ex blockquote{margin:0}
-.ex figcaption{display:flex;align-items:center;gap:10px;font-size:.9rem}
-.ex .av{width:36px;height:36px;border-radius:50%;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:.8rem}
+:root{--night:#0A0F1E;--night-2:#0E1630;--glow:#FF6845}
+html{scroll-behavior:smooth}
+body{background:var(--bg)}
+.dark{background:var(--night);color:#EEF1F7}
+.dark .muted,.dark .small{color:#9AA6BF}
+
+/* Floating navigation pill */
+.nav{position:fixed;z-index:20;top:14px;left:50%;transform:translateX(-50%);width:min(1100px,calc(100% - 24px));display:flex;gap:16px;align-items:center;justify-content:space-between;padding:10px 12px 10px 20px;border-radius:999px;background:rgba(10,15,30,.82);backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);border:1px solid rgba(255,255,255,.08);box-shadow:0 10px 40px rgba(0,0,0,.25)}
+.nav .brand{color:#F3EEE8;font-size:1.25rem}
+.nav nav{display:flex;gap:22px;align-items:center;font-weight:500;font-size:.95rem}
+.nav nav a.plain{color:#C4CCDD;text-decoration:none}
+.nav nav a.plain:hover{color:#fff}
+.nav .btn{min-height:40px;padding:0 18px;font-size:.95rem}
+.btn.light{background:#F3EEE8;color:var(--ink,#101614)}
+.btn.light:hover{color:#101614}
+.btn.ghost-light{background:transparent;color:#EEF1F7;border-color:rgba(255,255,255,.22)}
+.btn.ghost-light:hover{background:rgba(255,255,255,.06);color:#fff}
+@media (max-width:820px){.nav nav a.plain{display:none}}
+.nav .btn{white-space:nowrap}
+@media (max-width:520px){.nav .btn.ghost-light{display:none}.nav{padding-left:14px}}
+
+/* Hero */
+.hero{position:relative;min-height:100svh;display:grid;place-items:center;overflow:hidden;isolation:isolate;
+  background:radial-gradient(60% 50% at 50% 62%,rgba(255,104,69,.16),transparent 70%),radial-gradient(80% 70% at 50% 0%,#16224A 0%,var(--night) 62%)}
+.hero::before{content:"";position:absolute;inset:0;z-index:-2;background-image:radial-gradient(rgba(255,255,255,.09) 1px,transparent 1px);background-size:22px 22px;
+  -webkit-mask-image:radial-gradient(70% 60% at 50% 55%,#000 30%,transparent 75%);mask-image:radial-gradient(70% 60% at 50% 55%,#000 30%,transparent 75%)}
+#wreath{position:absolute;inset:0;width:100%;height:100%;z-index:-1;opacity:0;transition:opacity 1.2s ease}
+.gl #wreath{opacity:1}
+/* On phones the wreath crowns the headline instead of sitting behind the paragraph. */
+@media (max-width:600px){#wreath{height:44%;top:70px}.gl #wreath{opacity:.75}}
+.hero-fallback{position:absolute;z-index:-1;width:min(78vh,92vw);opacity:.22}
+.gl .hero-fallback{display:none}
+.hero-in{position:relative;max-width:760px;padding:120px 24px 80px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:22px;
+  transform:translateY(calc(var(--hero-out,0) * -60px));opacity:calc(1 - var(--hero-out,0) * 1.4)}
+.pill.glass{background:rgba(255,255,255,.07);color:#DCE3F2;border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(6px)}
+.pill .dot{width:7px;height:7px;border-radius:50%;background:var(--glow);box-shadow:0 0 10px var(--glow);animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+.hero h1{font-size:clamp(3.2rem,9vw,7rem);line-height:.92;letter-spacing:-.045em;margin:0;color:#F7F4EF;text-shadow:0 4px 40px rgba(10,15,30,.65)}
+.hero h1 .quote{color:#FFB59F;letter-spacing:-.01em}
+.hero .lead{margin:0;font-size:1.2rem;color:#C7CFE0;max-width:560px;text-shadow:0 2px 20px rgba(10,15,30,.8)}
+.word{display:inline-block;opacity:0;transform:translateY(.4em) rotate(4deg);filter:blur(8px);animation:word .9s cubic-bezier(.2,.7,.2,1) forwards}
+@keyframes word{to{opacity:1;transform:none;filter:none}}
+.scroll-cue{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;color:#7F8BA6;display:flex;flex-direction:column;align-items:center;gap:8px}
+.scroll-cue::after{content:"";width:1px;height:36px;background:linear-gradient(#7F8BA6,transparent);animation:cue 2s ease-in-out infinite}
+@keyframes cue{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+
+/* Waitlist form */
+.wl{width:100%;max-width:520px;display:flex;flex-direction:column;gap:8px}
+.wl-row{display:flex;gap:6px;padding:6px;border-radius:999px;background:rgba(14,22,48,.72);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(10px);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.wl-row:focus-within{border-color:rgba(255,181,159,.7);box-shadow:0 0 0 4px rgba(255,104,69,.18),0 20px 60px rgba(0,0,0,.35)}
+.wl input[type=email]{flex:1;min-width:0;border:0;background:transparent;color:#fff;font:inherit;font-size:1.05rem;padding:0 16px;outline:none;box-shadow:none}
+.wl input[type=email]::placeholder{color:#8F9AB3}
+.wl .btn{min-height:50px;white-space:nowrap}
+.wl-msg{min-height:1.4em;margin:0;font-size:.9rem;color:#9AA6BF}
+.wl.error .wl-msg{color:#FF9A80}
+.wl-done{display:flex;align-items:center;gap:12px;max-width:520px;padding:14px 20px;border-radius:20px;background:rgba(14,22,48,.85);backdrop-filter:blur(10px);border:1px solid rgba(255,181,159,.4);color:#EEF1F7;text-align:left;animation:word .6s ease forwards}
+.wl-tick{flex:none;width:30px;height:30px;border-radius:50%;background:var(--glow) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23101614' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center/16px no-repeat;box-shadow:0 0 20px rgba(255,104,69,.6)}
+@media (max-width:520px){.wl-row{flex-direction:column;border-radius:24px}.wl input[type=email]{min-height:48px}}
+.note{font-family:var(--quote);font-style:italic;font-size:1.3rem;color:#AEB8CF;display:flex;align-items:center;gap:10px}
+.note svg{width:70px;height:40px}
+.note path{stroke:#AEB8CF;stroke-dasharray:120;stroke-dashoffset:120;animation:draw 1.4s 1.6s ease forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+
+/* The deck that becomes a wall */
+.deck{position:relative;height:300vh;background:linear-gradient(var(--night),var(--night-2) 70%,var(--night))}
+.deck-sticky{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;perspective:1400px;padding:90px 24px 24px}
+.deck-head{position:relative;height:clamp(5.5rem,12vw,8rem);width:100%;text-align:center;margin-bottom:18px}
+.deck-line{position:absolute;inset:0;margin:0;font-size:clamp(2rem,5vw,3.8rem);color:#F3EEE8;transition:opacity .2s linear}
+.deck-line .quote{color:#FFB59F}
+.deck-line + .deck-line{opacity:0}
+.deck-label{font-size:.75rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:#7F8BA6;margin:0 0 14px}
+.deck-stage{transform-style:preserve-3d;transform-origin:50% 40%;will-change:transform}
+.deck-grid{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,300px));gap:16px;transform-style:preserve-3d}
+.ex{margin:0;background:var(--paper);color:var(--text);border:1px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:10px;box-shadow:0 30px 60px rgba(0,0,0,.35);will-change:transform;backface-visibility:hidden}
+.ex .stars-row{display:flex;gap:2px;color:var(--star);font-size:.9rem}
+.ex blockquote{margin:0;font-size:.95rem}
+.ex figcaption{display:flex;align-items:center;gap:10px;font-size:.85rem}
+.ex .av{width:32px;height:32px;border-radius:50%;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:.75rem;flex:none}
 .ex b{display:block}
-.section{max-width:1200px;margin:0 auto;padding:40px 24px 96px}
-.section > h2{max-width:760px;margin-bottom:40px}
-.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px}
-.feat{background:var(--paper);border:1px solid var(--line);border-radius:24px;padding:32px;display:flex;flex-direction:column;gap:12px}
-.feat .k{font-size:.8rem;font-weight:700;color:var(--navy);letter-spacing:.08em}
-.feat h3{margin:0}
-.feat p{margin:0;color:var(--body)}
-.feat.dark{background:var(--navy-dark);border-color:var(--navy-dark);color:var(--bg)}
-.feat.dark .k{color:#FF9A80}
-.feat.dark p{color:#CDD5E4}
+@media (max-width:719px){.deck{height:auto}.deck-sticky{position:static;height:auto;padding:80px 20px}.deck-grid{grid-template-columns:1fr}.deck-line{position:static}.deck-line + .deck-line{display:none}.deck-head{height:auto}}
+
+/* Sections on ivory */
+.section{max-width:1160px;margin:0 auto;padding:110px 24px}
+.eyebrow{font-size:.8rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--star);margin:0 0 12px}
+.section-head{max-width:720px;margin-bottom:48px}
+.section-head h2{font-size:clamp(2.2rem,4.6vw,3.6rem);letter-spacing:-.035em}
+.bento{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.tile{position:relative;background:var(--paper);border:1px solid var(--line);border-radius:24px;padding:26px;display:flex;flex-direction:column;gap:10px;overflow:hidden;transition:transform .35s cubic-bezier(.2,.7,.2,1),box-shadow .35s,border-color .35s}
+.tile.wide{grid-column:span 2}
+.tile:hover{transform:translateY(-4px);box-shadow:0 24px 50px rgba(16,22,20,.10);border-color:var(--line-strong)}
+.tile::after{content:"";position:absolute;inset:auto -30% -60% auto;width:220px;height:220px;border-radius:50%;background:radial-gradient(rgba(255,104,69,.18),transparent 70%);opacity:0;transition:opacity .4s}
+.tile:hover::after{opacity:1}
+.tile .ic{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--navy);color:#F3EEE8;font-size:22px}
+.tile h3{margin:6px 0 0;font-size:1.2rem}
+.tile p{margin:0;color:var(--body)}
+@media (max-width:960px){.bento{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:560px){.bento{grid-template-columns:1fr}.tile.wide{grid-column:auto}}
+
+[data-reveal]{opacity:1}
+.js [data-reveal]{opacity:0;transform:translateY(28px);transition:opacity .8s cubic-bezier(.2,.7,.2,1),transform .8s cubic-bezier(.2,.7,.2,1);transition-delay:calc(var(--i,0) * 70ms)}
+.js [data-reveal].in{opacity:1;transform:none}
+
 .band{background:var(--paper);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.band-in{max-width:960px;margin:0 auto;padding:88px 24px}
+.band-in{max-width:960px;margin:0 auto;padding:100px 24px}
 .table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:20px;background:#fff}
 table{width:100%;border-collapse:collapse;min-width:560px}
 th,td{padding:16px 20px;text-align:left}
@@ -57,17 +144,24 @@ tbody tr{border-top:1px solid #EDE7DF}
 td.us{font-weight:600}
 td.them{color:var(--muted)}
 th.us{color:var(--navy)}
-.split{max-width:1200px;margin:0 auto;padding:96px 24px;display:flex;flex-wrap:wrap;gap:48px;align-items:center}
+.split{max-width:1160px;margin:0 auto;padding:110px 24px;display:flex;flex-wrap:wrap;gap:48px;align-items:center}
 .split > div{flex:1 1 380px;display:flex;flex-direction:column;gap:16px}
 .split p{margin:0;color:var(--body);font-size:1.05rem}
 .arrow-link{display:inline-flex;align-items:center;gap:6px;align-self:flex-start}
-pre.term{flex:1 1 440px;margin:0;background:var(--text);color:var(--navy-soft);border-radius:20px;padding:28px;font:15px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-x:auto}
-pre.term .c{color:#7E8A86}
-.final{background:var(--navy);color:var(--bg)}
-.final-in{max-width:1200px;margin:0 auto;padding:88px 24px;display:flex;flex-direction:column;align-items:center;gap:24px;text-align:center}
-.final h2{font-size:clamp(2.2rem,5vw,3.8rem);margin:0}
-.footer{max-width:1200px;margin:0 auto;padding:32px 24px;display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;font-size:.9rem;color:var(--muted)}
+pre.term{flex:1 1 440px;margin:0;background:var(--night);color:#DFE5F0;border-radius:20px;padding:28px;font:15px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-x:auto;box-shadow:0 30px 60px rgba(10,15,30,.25)}
+pre.term .c{color:#7E8A9E}
+
+/* Final call */
+.final{position:relative;overflow:hidden;background:radial-gradient(50% 60% at 50% 100%,rgba(255,104,69,.22),transparent 70%),var(--night)}
+.final::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.07) 1px,transparent 1px);background-size:22px 22px;-webkit-mask-image:linear-gradient(transparent,#000);mask-image:linear-gradient(transparent,#000)}
+.final-in{position:relative;max-width:1160px;margin:0 auto;padding:130px 24px;display:flex;flex-direction:column;align-items:center;gap:26px;text-align:center}
+.final h2{font-size:clamp(2.4rem,6vw,4.6rem);margin:0;color:#F7F4EF;letter-spacing:-.04em}
+.final h2 .quote{color:#FFB59F}
+.footer{background:var(--night);color:#7F8BA6;border-top:1px solid rgba(255,255,255,.06)}
+.footer-in{max-width:1160px;margin:0 auto;padding:28px 24px;display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;font-size:.9rem}
+.footer a{color:#AEB8CF}
 .footer nav{display:flex;gap:20px}
+@media (prefers-reduced-motion:reduce){.word,.wl-done{opacity:1;transform:none;filter:none}.note path{stroke-dashoffset:0}.js [data-reveal]{opacity:1;transform:none}}
 `;
 
 function ExampleCard(props: (typeof EXAMPLES)[number]) {
@@ -83,8 +177,47 @@ function ExampleCard(props: (typeof EXAMPLES)[number]) {
   );
 }
 
-export function HomePage() {
-  const cards = [...EXAMPLES, ...EXAMPLES];
+/** The email box. Posts as a plain form without the page's script; with it, answers in place. */
+function WaitlistForm(props: { id: string; joined?: string | null; cta?: string }) {
+  const n = Number(props.joined);
+  if (props.joined && Number.isInteger(n) && n > 0) {
+    return (
+      <div class="wl-done" role="status">
+        <span class="wl-tick" aria-hidden="true"></span>
+        <span><b>You're on the list, number {n}.</b> We'll email you when it's your turn.</span>
+      </div>
+    );
+  }
+  return (
+    <form class={`wl${props.joined === "invalid" ? " error" : ""}`} action="/waitlist" method="post" data-waitlist="">
+      <div class="wl-row">
+        <label class="sr" for={props.id}>Your email</label>
+        <input id={props.id} type="email" name="email" required maxlength={200} placeholder="you@company.com" autocomplete="email" />
+        <input class="hp" type="text" name="website" tabindex={-1} autocomplete="off" aria-hidden="true" />
+        <input type="hidden" name="source" value="" />
+        <button class="btn coral" type="submit">{props.cta ?? "Join the waitlist"}</button>
+      </div>
+      <p class="wl-msg" role="status" aria-live="polite">{props.joined === "invalid" ? "Enter a valid email address." : ""}</p>
+    </form>
+  );
+}
+
+/** Splits a line into words that rise in one after another. */
+function Words(props: { text: string; start: number; class?: string }) {
+  return (
+    <>
+      {props.text.split(" ").map((w, i) => (
+        <>
+          <span class={`word${props.class ? ` ${props.class}` : ""}`} style={`animation-delay:${props.start + i * 0.09}s`}>{w}</span>{" "}
+        </>
+      ))}
+    </>
+  );
+}
+
+export function HomePage(props: { waitlist?: boolean; joined?: string | null } = {}) {
+  const waitlist = props.waitlist ?? false;
+  const mark = `<svg class="hero-fallback" viewBox="0 0 64 64" aria-hidden="true"><path d="M27 49C17 44 13 33 20 17M37 49c10-5 14-16 7-32" stroke="#F3E6C8" stroke-width="1.6" fill="none" stroke-linecap="round"/><circle cx="32" cy="48" r="2.4" fill="#FF6845"/></svg>`;
   return (
     <Layout
       title="Laurels: open-source testimonial wall"
@@ -96,58 +229,81 @@ export function HomePage() {
         <nav aria-label="Main">
           <a class="plain" href="#features">Features</a>
           <a class="plain" href="#compare">Compare</a>
-          <a class="plain" href="#selfhost">Self-host</a>
-          <a class="btn outline" href={REPO_URL} rel="noopener">{raw(iconSvg("star", { size: "16px" }))}Star on GitHub</a>
-          <a class="btn" href="/app/">Sign in</a>
+          <a class="plain" href="#selfhost">Open source</a>
+          <a class="btn ghost-light" href={REPO_URL} rel="noopener">{raw(iconSvg("star", { size: "16px" }))}Star</a>
+          {waitlist ? <a class="btn light" href="#waitlist">Join the waitlist</a> : <a class="btn light" href="/app/">Sign in</a>}
         </nav>
       </header>
 
       <main>
-        <section class="hero">
-          <span class="pill">Open source · free forever · no caps</span>
-          <h1>
-            Show off your <span class="quote">laurels.</span>
-          </h1>
-          <p>Collect testimonials with one link, approve the best, and put them on your site with one line of code. No paywall on your own customers' words, and your data stays yours.</p>
-          <div class="ctas">
-            <a class="btn big" href="/app/?signup">Create your free wall</a>
-            <a class="btn big outline" href="#selfhost">Self-host in one command</a>
+        <section class="hero dark" id="waitlist" aria-labelledby="hero-title">
+          <canvas id="wreath" aria-hidden="true"></canvas>
+          {raw(mark)}
+          <div class="hero-in">
+            <span class="pill glass">
+              <span class="dot" aria-hidden="true"></span>
+              {waitlist ? "Opening soon · open source · free forever" : "Open source · free forever · no caps"}
+            </span>
+            <h1 id="hero-title">
+              <Words text="Show off" start={0.2} />
+              <br />
+              <Words text="your" start={0.38} />
+              <span class="word quote" style="animation-delay:.5s">laurels.</span>
+            </h1>
+            <p class="lead">Collect testimonials with one link, keep the best, and put them on your site with one line of code. Your customers' words, never behind a paywall.</p>
+            {waitlist ? (
+              <>
+                <WaitlistForm id="email-top" joined={props.joined} />
+                <span class="note">
+                  {raw(`<svg viewBox="0 0 70 40" aria-hidden="true"><path d="M66 6C50 2 30 6 22 18 16 27 14 31 8 33m0 0 9 3m-9-3 3-9" fill="none" stroke-width="1.6" stroke-linecap="round"/></svg>`)}
+                  one email when it's your turn, that's all
+                </span>
+              </>
+            ) : (
+              <div class="ctas">
+                <a class="btn big coral" href="/app/?signup">Create your free wall</a>
+              </div>
+            )}
           </div>
-          <p class="small">No credit card. Works on Wix, Squarespace, Shopify, Webflow, Framer, WordPress, Notion and any HTML page.</p>
+          <span class="scroll-cue" aria-hidden="true">Scroll</span>
         </section>
 
-        <section class="strip" aria-labelledby="example-label">
-          <div class="strip-label" id="example-label">Example wall · your customers' words go here</div>
-          <div class="track">
-            {cards.map((c) => (
-              <ExampleCard {...c} />
-            ))}
+        <section class="deck dark" aria-labelledby="deck-title">
+          <div class="deck-sticky">
+            <div class="deck-head">
+              <h2 class="deck-line" id="deck-title">Kind words get <span class="quote">lost</span> everywhere.</h2>
+              <h2 class="deck-line" aria-hidden="true">Laurels puts them on <span class="quote">one wall.</span></h2>
+            </div>
+            <p class="deck-label">Example wall · your customers' words go here</p>
+            <div class="deck-stage">
+              <div class="deck-grid">
+                {EXAMPLES.map((c) => (
+                  <ExampleCard {...c} />
+                ))}
+              </div>
+            </div>
           </div>
         </section>
 
         <section class="section" id="features">
-          <h2>Everything between “they loved it” and your homepage.</h2>
-          <div class="cols">
-            <div class="feat">
-              <span class="k">01 · COLLECT</span>
-              <h3>Ask once, get stories</h3>
-              <p>A friendly step-by-step form, with video recorded right in the browser. Import from X, LinkedIn and CSV, or save praise from any page with the Chrome extension.</p>
-            </div>
-            <div class="feat">
-              <span class="k">02 · CURATE</span>
-              <h3>Keep the best</h3>
-              <p>Approve, tag and favourite in one click. Get a Slack or Discord ping for every new one, and ask for a testimonial automatically after a Stripe sale.</p>
-            </div>
-            <div class="feat dark">
-              <span class="k">03 · SHOW</span>
-              <h3>Put them everywhere</h3>
-              <p>Walls, carousels and single quotes that load fast and that search engines can read. Plus a README image for GitHub and share cards for social posts.</p>
-            </div>
+          <div class="section-head" data-reveal="">
+            <p class="eyebrow">Everything included</p>
+            <h2>Everything between “they loved it” and your homepage.</h2>
+          </div>
+          <div class="bento">
+            {FEATURES.map((f, i) => (
+              <div class={`tile${f.wide ? " wide" : ""}`} data-reveal="" style={`--i:${i % 4}`}>
+                <span class="ic">{raw(iconSvg(f.icon))}</span>
+                <h3>{f.title}</h3>
+                <p>{f.text}</p>
+              </div>
+            ))}
           </div>
         </section>
 
         <section class="band" id="compare">
-          <div class="band-in">
+          <div class="band-in" data-reveal="">
+            <p class="eyebrow">No paywall on praise</p>
             <h2>The honest comparison</h2>
             <p class="lead">Typical prices from paid testimonial tools' public pricing pages, December 2026.</p>
             <div class="table-wrap">
@@ -167,35 +323,39 @@ export function HomePage() {
         </section>
 
         <section class="split" id="selfhost">
-          <div>
+          <div data-reveal="">
+            <p class="eyebrow">Open source</p>
             <h2>Your server. Your wall.</h2>
             <p>Run Laurels on any machine with Docker, or on Cloudflare's free tier. Bring your own storage and email, and pay nobody.</p>
             <a class="arrow-link" href={`${REPO_URL}#readme`} rel="noopener">Read the self-hosting guide{raw(iconSvg("arrowRight", { size: "18px" }))}</a>
           </div>
-          <pre class="term">{raw(`<span class="c"># then open http://localhost:3000</span>
+          <pre class="term" data-type="">{raw(`<span class="c"># then open http://localhost:3000</span>
 git clone ${REPO_URL}
 cd laurels &amp;&amp; docker compose up -d`)}</pre>
         </section>
 
-        <section class="final">
-          <div class="final-in">
-            <h2>
+        <section class="final" aria-labelledby="final-title">
+          <div class="final-in" data-reveal="">
+            <h2 id="final-title">
               Your customers already said it.
               <br />
               Let the world <span class="quote">hear it.</span>
             </h2>
-            <a class="btn big coral" href="/app/?signup">Create your free wall</a>
+            {waitlist ? <WaitlistForm id="email-bottom" joined={props.joined} cta="Save my spot" /> : <a class="btn big coral" href="/app/?signup">Create your free wall</a>}
           </div>
         </section>
       </main>
 
       <footer class="footer">
-        <span>Laurels · open source under AGPL-3.0</span>
-        <nav aria-label="Footer">
-          <a href={REPO_URL} rel="noopener">GitHub</a>
-          <a href="/app/">Dashboard</a>
-        </nav>
+        <div class="footer-in">
+          <span>Laurels · open source under AGPL-3.0</span>
+          <nav aria-label="Footer">
+            <a href={REPO_URL} rel="noopener">GitHub</a>
+            {!waitlist && <a href="/app/">Dashboard</a>}
+          </nav>
+        </div>
       </footer>
+      <script type="module" src="/assets/landing/home.js"></script>
     </Layout>
   );
 }

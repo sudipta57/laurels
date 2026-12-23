@@ -21,9 +21,20 @@ describe("landing page", () => {
   it("renders the hero, the labelled example wall and the comparison", async () => {
     const { HomePage } = await import("./views/home.tsx");
     const html = String(HomePage());
-    expect(html).toContain("Show off your");
+    expect(html).toContain("laurels.</span>");
     expect(html).toContain("Example wall");
     expect(html).toContain("The honest comparison");
     expect(html).toContain("/assets/fonts/inter.woff2");
+    expect(html).toContain('href="/app/?signup"');
+    expect(html).not.toContain("data-waitlist");
+  });
+
+  it("swaps sign-up for the waitlist before launch", async () => {
+    const { HomePage } = await import("./views/home.tsx");
+    const html = String(HomePage({ waitlist: true }));
+    expect(html).toContain('action="/waitlist"');
+    expect(html).not.toContain("/app/");
+    expect(String(HomePage({ waitlist: true, joined: "7" }))).toContain("on the list, number 7.");
+    expect(String(HomePage({ waitlist: true, joined: "invalid" }))).toContain("Enter a valid email address.");
   });
 });

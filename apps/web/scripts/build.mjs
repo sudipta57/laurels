@@ -3,6 +3,7 @@ import { build } from "esbuild";
 import { cpSync, existsSync, rmSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { buildLanding } from "./build-landing.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const dist = resolve(root, "dist");
@@ -22,6 +23,7 @@ await build({
   logLevel: "info",
 });
 
+await buildLanding();
 const copies = [
   ["../../packages/db/migrations", "migrations"],
   ["../dashboard/dist", "public/app"],

@@ -2,7 +2,7 @@
  * Icons from Lucide (lucide.dev, ISC licence) for pages built as strings: the public pages,
  * the collection form and the widget. The dashboard uses the same set through lucide-react.
  */
-import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Circle, Square, Star, UserRound, Video, X } from "lucide";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Bot, Check, Circle, Code, Download, Link, Mail, Puzzle, Search, Square, Star, UserRound, Video, Webhook, X } from "lucide";
 
 type IconNode = [tag: string, attrs: Record<string, string | number | undefined>][];
 
@@ -17,6 +17,15 @@ const ICONS = {
   person: UserRound,
   video: Video,
   close: X,
+  // The landing page's feature tiles.
+  link: Link,
+  mail: Mail,
+  code: Code,
+  bot: Bot,
+  search: Search,
+  webhook: Webhook,
+  download: Download,
+  puzzle: Puzzle,
 } satisfies Record<string, IconNode>;
 
 export type IconName = keyof typeof ICONS;
