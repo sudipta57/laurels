@@ -1,7 +1,7 @@
 import { Hono, type Context } from "hono";
 import { cors } from "hono/cors";
-import { scheduledEmail, testimonial, type Database, type Project, type Testimonial } from "@laurels/db";
-import { and, eq } from "drizzle-orm";
+import { scheduledEmail, testimonial, upload, type Database, type Project, type Testimonial } from "@laurels/db";
+import { and, count as countRows, eq, gte, isNull } from "drizzle-orm";
 import { type WebhookEvent, jsonForScript, parseVideoUrl, ratingSummary, richResultsData, usesBrandFonts, widgetFontCss, type FormSettings, type ProjectSettings, renderReadmeSvg, submissionSchema, UPLOAD_LIMITS, uploadKeyPattern, type UploadKind } from "@laurels/shared";
 import { z } from "zod";
 import { sendAlerts } from "../alerts.ts";
@@ -57,6 +57,9 @@ const uploadRequestSchema = z.object({
   size: z.number().int().positive(),
 });
 
+/** Upload links one project's forms may hand out per day: plenty for real answers, not a free file host. */
+export const UPLOADS_PER_DAY = 100;
+
 export function publicRoutes(
   db: Database,
   config: Config,
@@ -76,13 +79,19 @@ export function publicRoutes(
   async function uploadSetup(p: Project, askVideo: boolean) {
     const { storage, own } = box ? await storageFor(db, box, deps.storage, p.id, deps.storageFetch) : { storage: deps.storage, own: false };
     const videoRoom = own || !storage || !config.videoUploadCap || (await serverVideosUsed(db, storage, p.ownerId)) < config.videoUploadCap;
-    return { storage, videoRoom, uploads: { photo: Boolean(storage), video: Boolean(storage) && askVideo && videoRoom } };
+    return { storage, own, videoRoom, uploads: { photo: Boolean(storage), video: Boolean(storage) && askVideo && videoRoom } };
   }
 
-  /** Checks an uploaded file really exists, belongs to this project, and fits the limits. */
+  /**
+   * Checks an uploaded file really exists, belongs to this project, fits the limits, and came from
+   * a link this form handed out that no testimonial has used yet (so deleting one testimonial can't
+   * delete a file another one shows).
+   */
   async function verifiedUpload(storage: Storage | undefined, projectId: string, kind: UploadKind, key: string | undefined): Promise<string | null | "invalid"> {
     if (!key) return null;
     if (!storage || !uploadKeyPattern(projectId, kind).test(key)) return "invalid";
+    const issued = await db.select({ usedAt: upload.usedAt }).from(upload).where(and(eq(upload.key, key), eq(upload.projectId, projectId))).get();
+    if (!issued || issued.usedAt) return "invalid";
     const meta = await storage.head(key).catch(() => null);
     const limits = UPLOAD_LIMITS[kind];
     if (!meta || meta.size > limits.maxBytes || !(meta.contentType in limits.types)) return "invalid";
@@ -251,6 +260,13 @@ export function publicRoutes(
     }
     if (!parsed.success || Object.keys(errors).length) return page(errors, 400);
 
+    // Takes the uploaded files for this testimonial; a second form sending the same key loses.
+    for (const key of [recorded && values.videoKey, photo && values.photoKey]) {
+      if (!key) continue;
+      const [claimed] = await db.update(upload).set({ usedAt: new Date() }).where(and(eq(upload.key, key), isNull(upload.usedAt))).returning({ key: upload.key });
+      if (!claimed) return page({ text: "Your upload was already used. Please add it again." }, 400);
+    }
+
     const { consent: _consent, share: shareChoice, ...fields } = parsed.data;
     const isPrivate = shareChoice === "private";
     const data = {
@@ -292,7 +308,7 @@ export function publicRoutes(
     const p = await findProjectBySlug(db, c.req.param("slug"));
     if (!p) return c.json({ error: "Not found" }, 404);
     const st = projectSettings(p);
-    const { storage, videoRoom } = await uploadSetup(p, true);
+    const { storage, own, videoRoom } = await uploadSetup(p, true);
     if (!storage) return c.json({ error: "Uploads aren't enabled for this form." }, 404);
     const parsed = uploadRequestSchema.safeParse(await c.req.json().catch(() => null));
     if (!parsed.success) return c.json({ error: "Invalid upload request" }, 400);
@@ -305,7 +321,15 @@ export function publicRoutes(
     if (kind === "video" && !videoRoom) return c.json({ error: "This form can't take more uploaded videos. Paste a YouTube or Loom link instead." }, 403);
     if (!allowUpload(`${deps.clientIp(c)}:${p.id}`)) return c.json({ error: "Too many uploads. Please try again in a few minutes." }, 429);
 
+    const today = await db
+      .select({ n: countRows() })
+      .from(upload)
+      .where(and(eq(upload.projectId, p.id), gte(upload.createdAt, new Date(Date.now() - 24 * 60 * 60 * 1000))))
+      .get();
+    if ((today?.n ?? 0) >= UPLOADS_PER_DAY) return c.json({ error: "This form has had a lot of uploads today. Please try again tomorrow, or paste a link instead." }, 429);
+
     const key = `${p.id}/${kind}/${crypto.randomUUID()}.${ext}`;
+    await db.insert(upload).values({ key, projectId: p.id, store: own ? "own" : "server" }).run();
     return c.json({ key, uploadUrl: await storage.presignPut(key, contentType, size) });
   });
 

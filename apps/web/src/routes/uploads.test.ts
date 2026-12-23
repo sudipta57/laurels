@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { upload } from "@laurels/db";
 import { fakeStorage, makeTestApp } from "../test/harness.ts";
+import { UPLOADS_PER_DAY } from "./public.tsx";
 
 async function setup() {
   const fake = fakeStorage();
@@ -57,6 +59,45 @@ describe("uploads", () => {
     const [item] = (await (await t.req(`/api/projects/${p.id}/testimonials`, { cookie })).json()) as Record<string, string>[];
     expect(item!.videoUrl).toBe(`https://media.test/${video.key}`);
     expect(item!.authorAvatarUrl).toBe(`https://media.test/${photo.key}`);
+  });
+
+  it("let each uploaded file go to one testimonial only", async () => {
+    const { t, fake, cookie, p, slot } = await setup();
+    const photo = (await (await slot({ kind: "photo", contentType: "image/jpeg", size: 900 })).json()) as { key: string };
+    fake.put(photo.key, 900, "image/jpeg");
+    expect((await t.req(`/c/${p.slug}`, { form: { ...form, photoKey: photo.key } })).status).toBe(303);
+    // Sending the same key again doesn't attach that file to a second testimonial.
+    const again = await t.req(`/c/${p.slug}`, { form: { ...form, authorName: "Copycat", photoKey: photo.key } });
+    expect(again.status).toBe(400);
+    // Nor does a file name nobody handed out, even in this project's folder.
+    const made = `${p.id}/photo/00000000-0000-4000-8000-000000000000.jpg`;
+    fake.put(made, 900, "image/jpeg");
+    expect((await t.req(`/c/${p.slug}`, { form: { ...form, authorName: "Maker", photoKey: made } })).status).toBe(400);
+    const items = (await (await t.req(`/api/projects/${p.id}/testimonials`, { cookie })).json()) as unknown[];
+    expect(items).toHaveLength(1);
+  });
+
+  it("hand out a limited number of upload links per day", async () => {
+    const { t, p, slot } = await setup();
+    await t.db
+      .insert(upload)
+      .values(Array.from({ length: UPLOADS_PER_DAY }, (_, i) => ({ key: `${p.id}/photo/${i}.jpg`, projectId: p.id, store: "server" as const })))
+      .run();
+    expect((await slot({ kind: "photo", contentType: "image/jpeg", size: 900 })).status).toBe(429);
+  });
+
+  it("delete files nobody sent with a form after a day", async () => {
+    const { t, fake, p, slot } = await setup();
+    const used = (await (await slot({ kind: "photo", contentType: "image/jpeg", size: 900 })).json()) as { key: string };
+    const unused = (await (await slot({ kind: "photo", contentType: "image/jpeg", size: 900 })).json()) as { key: string };
+    fake.put(used.key, 900, "image/jpeg");
+    fake.put(unused.key, 900, "image/jpeg");
+    expect((await t.req(`/c/${p.slug}`, { form: { ...form, photoKey: used.key } })).status).toBe(303);
+    await t.runEmailJob(new Date(Date.now() + 60 * 60 * 1000));
+    expect(fake.has(unused.key)).toBe(true);
+    await t.runEmailJob(new Date(Date.now() + 25 * 60 * 60 * 1000));
+    expect(fake.has(unused.key)).toBe(false);
+    expect(fake.has(used.key)).toBe(true);
   });
 
   it("reject another project's file or a file that grew after signing", async () => {

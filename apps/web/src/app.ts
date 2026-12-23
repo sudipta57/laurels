@@ -17,7 +17,7 @@ import { mcpRoutes } from "./mcp.ts";
 import { aiAppRoutes } from "./routes/aiapps.ts";
 import { appStoreImportRoutes } from "./routes/appstore.ts";
 import { webhookApiRoutes } from "./routes/webhooks.ts";
-import { planOwnerCleanup, type MediaDeps } from "./media.ts";
+import { cleanOrphanUploads, planOwnerCleanup, type MediaDeps } from "./media.ts";
 import { createSecretBox } from "./secrets.ts";
 import { formatFrom } from "./email.ts";
 import { createWebhooks } from "./webhooks.ts";
@@ -115,6 +115,7 @@ export function createApp(
   /** Sends due sale emails (and moves saved keys to ENCRYPTION_KEY). Node runs it on a timer; Workers from a cron trigger. */
   const runEmailJob = async (now?: Date) => {
     await rekeySecrets(db, box).catch((err: unknown) => console.error("[laurels] re-encrypting saved keys failed", err));
+    await cleanOrphanUploads(db, media, now).catch((err: unknown) => console.error("[laurels] cleaning unused uploads failed", err));
     return processDueEmails(db, config, box, email, now);
   };
 

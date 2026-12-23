@@ -4,8 +4,8 @@
  * name, and only a name this project's form upload would have made (`<project>/<kind>/<uuid>.<ext>`)
  * is deleted: an imported testimonial pointing at someone else's file can't get it removed.
  */
-import { and, eq, isNotNull, or } from "drizzle-orm";
-import { project, testimonial, type Database } from "@laurels/db";
+import { and, eq, inArray, isNotNull, isNull, lt, or } from "drizzle-orm";
+import { project, testimonial, upload, type Database } from "@laurels/db";
 import { uploadKeyPattern, type UploadKind } from "@laurels/shared";
 import { loadConnection, storageConfigOf } from "./connections.ts";
 import type { SecretBox } from "./secrets.ts";
@@ -81,4 +81,37 @@ export async function planOwnerCleanup(db: Database, deps: MediaDeps, ownerId: s
   return async () => {
     for (const run of plans) await run();
   };
+}
+
+/** Files uploaded but never sent with a form are deleted after this long. */
+export const ORPHAN_UPLOAD_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Deletes uploads that no testimonial took within a day (someone gave up on the form, or
+ * someone used the form as free file storage). Runs with the email job; a batch at a time.
+ */
+export async function cleanOrphanUploads(db: Database, deps: MediaDeps, now = new Date()): Promise<number> {
+  const rows = await db
+    .select()
+    .from(upload)
+    .where(and(isNull(upload.usedAt), lt(upload.createdAt, new Date(now.getTime() - ORPHAN_UPLOAD_MS))))
+    .limit(200)
+    .all();
+  if (!rows.length) return 0;
+  const own = new Map<string, Storage | null>();
+  for (const r of rows) {
+    let store: Storage | null | undefined = deps.server ?? null;
+    if (r.store === "own") {
+      if (!own.has(r.projectId)) {
+        const row = await loadConnection(db, r.projectId, "storage");
+        const cfg = row ? await storageConfigOf(deps.box, row) : null;
+        own.set(r.projectId, cfg ? createS3Storage(cfg, deps.fetch) : null);
+      }
+      store = own.get(r.projectId);
+    }
+    // If the project's bucket was disconnected since, its owner manages that file now.
+    await store?.delete(r.key).catch((err: unknown) => console.error("[laurels] couldn't delete an unused upload", r.key, err));
+  }
+  await db.delete(upload).where(inArray(upload.key, rows.map((r) => r.key))).run();
+  return rows.length;
 }
