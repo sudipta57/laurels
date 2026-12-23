@@ -40,6 +40,8 @@ export interface AppConfig {
   passwordReset: boolean;
   /** Whether people confirm their address (needed to join a team or send Ask by email). */
   emailVerification?: boolean;
+  /** Before launch: no sign-up, only the server's admins can sign in. */
+  waitlist?: boolean;
 }
 
 export type ProjectRole = "owner" | "admin" | "editor" | "viewer";

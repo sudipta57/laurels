@@ -56,7 +56,7 @@ export function makeTestApp(env: Record<string, string> = {}, opts: { storage?: 
     return (await res.json()) as { id: string; slug: string };
   }
 
-  return { app, db, req, signUp, createProject, flush, runEmailJob };
+  return { app, db, config, req, signUp, createProject, flush, runEmailJob };
 }
 
 /** In-memory stand-in for S3: "uploads" are recorded with put(). */

@@ -20,7 +20,7 @@ import {
 import { sendAlerts } from "../alerts.ts";
 import { createKey, userFromBearer } from "../apikeys.ts";
 import type { Auth } from "../auth.ts";
-import type { Config } from "../config.ts";
+import { mayUseApp, WAITLIST_CLOSED, type Config } from "../config.ts";
 import { requireProject, requireTestimonial, type Role } from "../access.ts";
 import { loadWall, projectSettings, toInboxItem, toPublic } from "../data.ts";
 import { loadStats } from "../stats.ts";
@@ -70,6 +70,12 @@ export function apiRoutes(
     if (!result) return c.json({ error: "Not signed in" }, 401);
     c.set("user", result.user as User);
     c.set("authVia", "session");
+    await next();
+  });
+
+  // While the waitlist is on, only admins get past here, whichever way they signed in.
+  api.use("*", async (c, next) => {
+    if (!mayUseApp(config, c.get("user").email)) return c.json({ error: WAITLIST_CLOSED, code: "waitlist" }, 403);
     await next();
   });
 

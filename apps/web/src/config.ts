@@ -22,6 +22,13 @@ export interface Config {
   videoUploadCap: number;
   /** Let webhooks post to private addresses and plain http (local testing only). */
   webhooksAllowPrivate: boolean;
+  /**
+   * Before launch: the landing page takes waitlist sign-ups, nobody can make an account, and only
+   * `adminEmails` can sign in or use the app, its API and the AI connector.
+   */
+  waitlist: boolean;
+  /** Who runs this server (lowercased): always allowed in, and the admins of the admin dashboard. */
+  adminEmails: string[];
 }
 
 type Env = Record<string, string | undefined>;
@@ -80,6 +87,11 @@ export function loadConfig(env: Env): Config {
     encryptionKey,
     badge: (env.LAURELS_BADGE ?? "on") !== "off",
     webhooksAllowPrivate: env.WEBHOOKS_ALLOW_PRIVATE === "1",
+    waitlist: env.WAITLIST === "on",
+    adminEmails: (env.ADMIN_EMAILS ?? "")
+      .split(",")
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean),
     trustedOrigins: [
       publicUrl,
       // The dashboard's Vite dev server.
@@ -110,3 +122,11 @@ function emailConfig(env: Env): Config["email"] {
       return undefined;
   }
 }
+
+/** Whether this person may use the app: anyone normally, only admins while the waitlist is on. */
+export function mayUseApp(config: Pick<Config, "waitlist" | "adminEmails">, email: string | null | undefined): boolean {
+  return !config.waitlist || (!!email && config.adminEmails.includes(email.toLowerCase()));
+}
+
+/** Said to anyone else while the waitlist is on. */
+export const WAITLIST_CLOSED = "Laurels isn't open yet. Join the waitlist on the home page.";

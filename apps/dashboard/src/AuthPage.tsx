@@ -23,7 +23,8 @@ function friendly(code: string | undefined, message: string | undefined): string
 /** Sign in, sign up, or ask for a password reset link. `invited` when the visitor opened an invitation link, so they know why. */
 export function AuthPage({ config, invited = false, aiApp = false }: { config: AppConfig; invited?: boolean; aiApp?: boolean }) {
   const [smooth] = useSmooth();
-  const [mode, setMode] = useState<Mode>(startMode);
+  // Before launch there's no sign-up: the page is for whoever runs the server.
+  const [mode, setMode] = useState<Mode>(() => (config.waitlist ? "signin" : startMode()));
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -146,7 +147,9 @@ export function AuthPage({ config, invited = false, aiApp = false }: { config: A
         )}
 
         <p className="muted small center-text">
-          {mode === "signin" ? (
+          {mode === "signin" && config.waitlist ? (
+            <>Laurels isn't open yet. <a href="/#waitlist">Join the waitlist</a></>
+          ) : mode === "signin" ? (
             <>New here? <button className="link" onClick={() => switchTo("signup")}>Create an account</button></>
           ) : mode === "signup" ? (
             <>Already have an account? <button className="link" onClick={() => switchTo("signin")}>Sign in</button></>

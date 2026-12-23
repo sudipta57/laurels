@@ -8,7 +8,7 @@ import { z } from "zod";
 import { userFromBearer } from "./apikeys.ts";
 import { MCP_SCOPE, mcpResource, type Auth } from "./auth.ts";
 import { hasConsent } from "./routes/aiapps.ts";
-import type { Config } from "./config.ts";
+import { mayUseApp, WAITLIST_CLOSED, type Config } from "./config.ts";
 import { INTERNAL_USER, type ApiEnv } from "./routes/api.ts";
 
 /**
@@ -309,6 +309,12 @@ export function mcpRoutes(api: Hono<ApiEnv>, db: Database, config: Config, auth:
 
   /** Serves the request as `user`. */
   const serve = (c: Context, request: Request, user: User, token: string, clientId: string, scopes: string[]) => {
+    if (!mayUseApp(config, user.email)) {
+      return new Response(JSON.stringify({ jsonrpc: "2.0", id: null, error: { code: -32001, message: WAITLIST_CLOSED } }), {
+        status: 403,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
     const call: Call = async (method, path, body) => {
       const res = await api.request(
         path,

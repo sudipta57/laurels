@@ -103,6 +103,8 @@ export function createApp(
       passwordReset: Boolean(sendAuthEmail),
       // Whether people confirm their address (then needed to join a team or send Ask by email).
       emailVerification: Boolean(sendAuthEmail),
+      // Before launch: no sign-up, and the sign-in page points to the waitlist.
+      waitlist: config.waitlist,
     }),
   );
   app.route("/", publicRoutes(db, config, deps, emit, box));
