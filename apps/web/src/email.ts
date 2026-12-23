@@ -234,3 +234,23 @@ export function connectionTestEmail(opts: { projectName: string; address: string
 </body></html>`;
   return { subject, html, text };
 }
+
+/** Sent once when someone joins the waitlist on the landing page. */
+export function waitlistWelcomeEmail(opts: { name: string | null; position: number; homeUrl: string }) {
+  const hi = greetingName(opts.name);
+  const subject = "You're on the Laurels waitlist";
+  const lines = [
+    `${hi ? `Hi ${hi}, thanks` : "Thanks"} for joining the Laurels waitlist. You're number ${opts.position}.`,
+    "Laurels is a free, open-source way to collect testimonials and show them on your site. We're letting people in a few at a time, and we'll email you when it's your turn.",
+  ];
+  const after = "If you didn't sign up, ignore this email: we won't write again.";
+  const text = [...lines, "", opts.homeUrl, "", after].join("\n");
+  const html = `<!doctype html><html><body style="margin:0;padding:24px;background:#F3EEE8;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#101614;line-height:1.5">
+<div style="max-width:520px;margin:0 auto;background:#fff;border:1px solid #E2DBD2;border-radius:20px;padding:28px">
+${lines.map((l) => `<p style="margin:0 0 16px">${escapeHtml(l)}</p>`).join("\n")}
+<p style="margin:24px 0"><a href="${escapeHtml(opts.homeUrl)}" style="display:inline-block;background:#1D2B4F;color:#fff;text-decoration:none;font-weight:600;padding:14px 24px;border-radius:999px">See what's coming</a></p>
+<p style="margin:0;color:#545B58;font-size:14px">${escapeHtml(after)}</p>
+</div>
+</body></html>`;
+  return { subject, html, text };
+}

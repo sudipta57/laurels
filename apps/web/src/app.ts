@@ -17,6 +17,7 @@ import { mcpRoutes } from "./mcp.ts";
 import { aiAppRoutes } from "./routes/aiapps.ts";
 import { appStoreImportRoutes } from "./routes/appstore.ts";
 import { webhookApiRoutes } from "./routes/webhooks.ts";
+import { waitlistRoutes } from "./routes/waitlist.ts";
 import { cleanOrphanUploads, planOwnerCleanup, type MediaDeps } from "./media.ts";
 import { createSecretBox } from "./secrets.ts";
 import { formatFrom } from "./email.ts";
@@ -107,6 +108,7 @@ export function createApp(
       waitlist: config.waitlist,
     }),
   );
+  app.route("/", waitlistRoutes(db, config, { clientIp: deps.clientIp, waitUntil: deps.waitUntil, sendEmail: sendAuthEmail }));
   app.route("/", publicRoutes(db, config, deps, emit, box));
   app.route("/", salesPublicRoutes(db, box));
   const api = apiRoutes(db, auth, config, [salesApiRoutes(db, config, box, email), webhookApiRoutes(db, config, box, hooks), memberApiRoutes(db, config, Boolean(sendAuthEmail)), askRoutes(db, config, box, email, deps.waitUntil, Boolean(sendAuthEmail)), connectionRoutes(db, config, box, email, { storage: deps.storage, fetch: deps.storageFetch }), aiAppRoutes(db), appStoreImportRoutes(db, { fetch: deps.importFetch })], emit, { deps: media, later: deps.waitUntil });
