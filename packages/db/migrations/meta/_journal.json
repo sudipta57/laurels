@@ -99,6 +99,13 @@
       "when": 1798026567341,
       "tag": "0013_known_lizard",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "6",
+      "when": 1798059550508,
+      "tag": "0014_chief_silver_fox",
+      "breakpoints": true
     }
   ]
 }

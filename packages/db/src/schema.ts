@@ -497,3 +497,29 @@ export type Upload = typeof upload.$inferSelect;
 
 export type Testimonial = typeof testimonial.$inferSelect;
 export type NewTestimonial = typeof testimonial.$inferInsert;
+
+/**
+ * People waiting for Laurels to open (the landing page's waitlist, while `WAITLIST=on`).
+ * Kept apart from accounts: joining makes no account and signs nobody in.
+ */
+export const waitlist = sqliteTable(
+  "waitlist",
+  {
+    id: text("id").primaryKey(),
+    /** Lowercased, one row per address. */
+    email: text("email").notNull().unique(),
+    name: text("name"),
+    /** What they'd use it for, in their words (optional). */
+    note: text("note"),
+    /** Where they came from: the page's `?ref=` or `utm_source`, if any. */
+    source: text("source"),
+    /** When the "you're on the list" email went out; null if it was skipped (daily cap, no sender). */
+    welcomedAt: integer("welcomed_at", { mode: "timestamp_ms" }),
+    /** When an admin let them in (for the admin dashboard, later). */
+    invitedAt: integer("invited_at", { mode: "timestamp_ms" }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("waitlist_created_idx").on(t.createdAt)],
+);
+
+export type WaitlistEntry = typeof waitlist.$inferSelect;
