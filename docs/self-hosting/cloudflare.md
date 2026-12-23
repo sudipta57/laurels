@@ -23,6 +23,8 @@ Copy the `database_id` it prints into `apps/web/wrangler.toml`.
 
 In `wrangler.toml`, set `PUBLIC_URL` under `[vars]` to your Worker's address or custom domain.
 
+`VIDEO_UPLOAD_CAP` under `[vars]` is how many videos each account may upload to your storage (`"0"` means no limit). If other people sign up on your instance, set a small number (the hosted version uses `"5"`): after that, people connect their own bucket in Connections, or share a YouTube or Loom link. Photos aren't limited.
+
 Set secrets:
 
 ```bash
