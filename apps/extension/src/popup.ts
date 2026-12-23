@@ -67,10 +67,11 @@ $("connectForm").addEventListener("submit", async (e) => {
 
 async function showResult(r: ConnectResult) {
   if (r.status === "none") return;
-  await takeConnectError();
+  const error = await takeConnectError();
   await init();
-  if (r.status === "connected") message("Connected. Select text on any page, right-click, and choose “Save to Laurels”.", true);
-  else message(r.message);
+  if (r.status === "connected") return message("Connected. Select text on any page, right-click, and choose “Save to Laurels”.", true);
+  if (error?.baseUrl) $<HTMLInputElement>("baseUrl").value = error.baseUrl;
+  message(r.message);
 }
 
 $("project").addEventListener("change", (e) => saveSettings({ projectId: (e.target as HTMLSelectElement).value }));
@@ -93,5 +94,9 @@ finishConnecting().then(async (r) => {
   if (r.status !== "none") return showResult(r);
   await init();
   const error = await takeConnectError();
-  if (error) message(error);
+  if (error) {
+    // Show the address that was tried, so a typo is easy to spot.
+    if (error.baseUrl) $<HTMLInputElement>("baseUrl").value = error.baseUrl;
+    message(error.message);
+  }
 });

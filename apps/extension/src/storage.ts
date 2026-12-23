@@ -57,16 +57,17 @@ export async function finishConnecting(): Promise<ConnectResult> {
   } catch (err) {
     const message = err instanceof ApiError && err.status === 401 ? "That key didn't work. Create a new one and try again." : (err as Error).message;
     // Kept so the popup can say what went wrong if the background finished while it was closed.
-    await chrome.storage.session.set({ connectError: message });
+    await chrome.storage.session.set({ connectError: message, connectAddress: connecting.baseUrl });
     return { status: "failed", message };
   }
 }
 
-/** The error from a connection the background finished while the popup was closed, shown once. */
-export async function takeConnectError(): Promise<string | undefined> {
-  const { connectError } = (await chrome.storage.session.get("connectError")) as { connectError?: string };
-  if (connectError) await chrome.storage.session.remove("connectError");
-  return connectError;
+/** The error (and the address tried) from a connection that failed while the popup was closed, given once. */
+export async function takeConnectError(): Promise<{ message: string; baseUrl?: string } | undefined> {
+  const r = (await chrome.storage.session.get(["connectError", "connectAddress"])) as { connectError?: string; connectAddress?: string };
+  if (!r.connectError) return undefined;
+  await chrome.storage.session.remove(["connectError", "connectAddress"]);
+  return { message: r.connectError, baseUrl: r.connectAddress };
 }
 
 export class ApiError extends Error {

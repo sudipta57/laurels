@@ -63,6 +63,8 @@ try {
   await reopened.waitForSelector("#message:not([hidden])", { timeout: 10000 });
   const badKey = await reopened.$eval("#message", (el) => el.textContent);
   check("a bad key kept through the prompt says so", badKey.includes("didn't work"), badKey);
+  const shownAddress = await reopened.$eval("#baseUrl", (el) => el.value);
+  check("the address tried stays in the box", shownAddress === BASE, shownAddress);
   await reopened.close();
   reopened = await reopen({ baseUrl: BASE, apiKey: token });
   await reopened.waitForSelector("#connected:not([hidden])", { timeout: 10000 });
