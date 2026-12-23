@@ -35,7 +35,7 @@ In the Laurels dashboard, open your project and go to "Wall & widgets". Each wid
 
 = Can I use my own Laurels server? =
 
-Yes. Set its address in Settings → Laurels, or per wall: `[laurels wall="your-slug" url="https://reviews.example.com"]`.
+Yes. Set its address in Settings → Laurels, or per wall: `[laurels wall="your-slug" url="https://reviews.example.com"]`. The `url` attribute counts only in posts by people who may add scripts to your site (administrators, on most sites); for everyone else the Settings address is used.
 
 == External services ==
 

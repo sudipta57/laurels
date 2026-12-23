@@ -80,7 +80,9 @@ function laurels_shortcode( $atts ) {
 	}
 
 	$base = laurels_base_url();
-	if ( '' !== $atts['url'] && laurels_is_http_url( $atts['url'] ) ) {
+	// The url attribute loads a script from that address, so only people who may add
+	// scripts to the site anyway (unfiltered_html) can use it. Others get the settings address.
+	if ( '' !== $atts['url'] && laurels_is_http_url( $atts['url'] ) && laurels_author_can_set_url() ) {
 		$base = untrailingslashit( esc_url_raw( $atts['url'] ) );
 	}
 
@@ -105,6 +107,18 @@ function laurels_shortcode( $atts ) {
 	return sprintf( '<div class="laurels-wall" data-laurels-wall="%1$s"%3$s>%2$s</div>', esc_attr( $slug ), $fallback, $widget_attr );
 }
 add_shortcode( 'laurels', 'laurels_shortcode' );
+
+/**
+ * Whether the post the shortcode sits in was written by someone allowed to add scripts.
+ * Outside a post (a widget area, say), only an admin's own settings count, so no.
+ */
+function laurels_author_can_set_url() {
+	$post = get_post();
+	if ( ! $post || empty( $post->post_author ) ) {
+		return false;
+	}
+	return user_can( (int) $post->post_author, 'unfiltered_html' );
+}
 
 /* ---------- Settings ---------- */
 
