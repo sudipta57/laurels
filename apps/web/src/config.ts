@@ -26,6 +26,36 @@ export interface Config {
 
 type Env = Record<string, string | undefined>;
 
+/**
+ * An http(s) address from a setting: trimmed, "https://" added when it was left off, no trailing
+ * slash. Null when it still isn't a usable address.
+ */
+export function settingUrl(value: string): string | null {
+  const v = value.trim().replace(/^["']|["']$/g, "");
+  const withScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(v) ? v : `https://${v}`;
+  try {
+    const u = new URL(withScheme);
+    if (u.protocol !== "https:" && u.protocol !== "http:") return null;
+    return withScheme.replace(/\/+$/, "");
+  } catch {
+    return null;
+  }
+}
+
+/** The server's own storage, or undefined (uploads off) when it isn't set up or an address is unusable. */
+function storageConfig(env: Env): StorageConfig | undefined {
+  const t = (k: string) => env[k]?.trim() || undefined;
+  const [endpointRaw, bucket, accessKeyId, secretAccessKey, publicRaw] = ["S3_ENDPOINT", "S3_BUCKET", "S3_ACCESS_KEY_ID", "S3_SECRET_ACCESS_KEY", "S3_PUBLIC_URL"].map(t);
+  if (!endpointRaw || !bucket || !accessKeyId || !secretAccessKey || !publicRaw) return undefined;
+  const endpoint = settingUrl(endpointRaw);
+  const publicUrl = settingUrl(publicRaw);
+  for (const [name, ok] of [["S3_ENDPOINT", endpoint], ["S3_PUBLIC_URL", publicUrl]] as const) {
+    if (!ok) console.error(`[laurels] ${name} isn't a web address (it should start with https://), so uploads are off.`);
+  }
+  if (!endpoint || !publicUrl) return undefined;
+  return { endpoint, bucket, region: t("S3_REGION") ?? "auto", accessKeyId, secretAccessKey, publicUrl };
+}
+
 export function loadConfig(env: Env): Config {
   const publicUrl = (env.PUBLIC_URL ?? "http://localhost:3000").replace(/\/+$/, "");
   const authSecret = env.BETTER_AUTH_SECRET ?? "";
@@ -56,17 +86,7 @@ export function loadConfig(env: Env): Config {
       ...(publicUrl.startsWith("http://localhost") ? ["http://localhost:5173"] : []),
       ...(env.TRUSTED_ORIGINS ?? "").split(",").map((s) => s.trim()).filter(Boolean),
     ],
-    storage:
-      env.S3_ENDPOINT && env.S3_BUCKET && env.S3_ACCESS_KEY_ID && env.S3_SECRET_ACCESS_KEY && env.S3_PUBLIC_URL
-        ? {
-            endpoint: env.S3_ENDPOINT,
-            bucket: env.S3_BUCKET,
-            region: env.S3_REGION ?? "auto",
-            accessKeyId: env.S3_ACCESS_KEY_ID,
-            secretAccessKey: env.S3_SECRET_ACCESS_KEY,
-            publicUrl: env.S3_PUBLIC_URL,
-          }
-        : undefined,
+    storage: storageConfig(env),
     email: emailConfig(env),
     emailMonthlyCap: Math.max(0, Number(env.EMAIL_MONTHLY_CAP ?? 50) || 0),
     videoUploadCap: Math.max(0, Math.floor(Number(env.VIDEO_UPLOAD_CAP ?? 0) || 0)),
