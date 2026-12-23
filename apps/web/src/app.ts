@@ -101,11 +101,13 @@ export function createApp(
       providers: [config.github && "github", config.google && "google"].filter(Boolean),
       // Whether "Forgot password?" can email a link.
       passwordReset: Boolean(sendAuthEmail),
+      // Whether people confirm their address (then needed to join a team or send Ask by email).
+      emailVerification: Boolean(sendAuthEmail),
     }),
   );
   app.route("/", publicRoutes(db, config, deps, emit, box));
   app.route("/", salesPublicRoutes(db, box));
-  const api = apiRoutes(db, auth, config, [salesApiRoutes(db, config, box, email), webhookApiRoutes(db, config, box, hooks), memberApiRoutes(db, config), askRoutes(db, config, box, email, deps.waitUntil), connectionRoutes(db, config, box, email, { storage: deps.storage, fetch: deps.storageFetch }), aiAppRoutes(db), appStoreImportRoutes(db, { fetch: deps.importFetch })], emit, { deps: media, later: deps.waitUntil });
+  const api = apiRoutes(db, auth, config, [salesApiRoutes(db, config, box, email), webhookApiRoutes(db, config, box, hooks), memberApiRoutes(db, config, Boolean(sendAuthEmail)), askRoutes(db, config, box, email, deps.waitUntil, Boolean(sendAuthEmail)), connectionRoutes(db, config, box, email, { storage: deps.storage, fetch: deps.storageFetch }), aiAppRoutes(db), appStoreImportRoutes(db, { fetch: deps.importFetch })], emit, { deps: media, later: deps.waitUntil });
   app.route("/api", api);
   // Your own AI app (Claude, ChatGPT, Cursor…) reads and manages testimonials through the same API.
   app.route("/", mcpRoutes(api, db, config, auth));

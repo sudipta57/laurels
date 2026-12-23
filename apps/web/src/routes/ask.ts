@@ -17,7 +17,8 @@ const ASK_KINDS = ["ask", "ask_reminder"] as const;
 export type SkipReason = "unsubscribed" | "already-left-one" | "recently-asked";
 
 /** "Ask by email" from the inbox: editors send testimonial requests to people they name. */
-export function askRoutes(db: Database, config: Config, box: SecretBox, email: EmailDeps, waitUntil: (c: Context, work: Promise<unknown>) => void) {
+/** `verifyEmails`: the server can send confirmation links, so its own sender needs a confirmed address. */
+export function askRoutes(db: Database, config: Config, box: SecretBox, email: EmailDeps, waitUntil: (c: Context, work: Promise<unknown>) => void, verifyEmails = false) {
   const app = new Hono<ApiEnv>();
   // Per person on the team: enough for a real list, not for spamming.
   const allowAsk = createRateLimiter(10, 60 * 60 * 1000);
@@ -83,6 +84,10 @@ export function askRoutes(db: Database, config: Config, box: SecretBox, email: E
 
     const sender = await senderFor(p);
     if (!sender.ok) return c.json({ error: "There's no way to send email yet. An admin can connect your own email in Connections." }, 400);
+    // The server's sender, shared by everyone, only for people who proved their address.
+    if (!sender.own && verifyEmails && !c.get("user").emailVerified) {
+      return c.json({ error: "Confirm your email address before sending through this server: we'll send you a link.", code: "verify-email" }, 403);
+    }
     if (!allowAsk(c.get("user").id)) return c.json({ error: "That's a lot of emails in an hour. Try again later." }, 429);
 
     const people = [...new Map(list.map((x) => [x.email, x])).values()];

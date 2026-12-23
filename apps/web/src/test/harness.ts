@@ -1,4 +1,6 @@
 import { createNodeDatabase } from "@laurels/db/node";
+import { user } from "@laurels/db";
+import { eq } from "drizzle-orm";
 import { createApp } from "../app.ts";
 import { loadConfig } from "../config.ts";
 import type { EmailDeps } from "../sales.ts";
@@ -38,9 +40,11 @@ export function makeTestApp(env: Record<string, string> = {}, opts: { storage?: 
     return app.request(`${ORIGIN}${path}`, { method: init.method ?? (body ? "POST" : "GET"), headers, body });
   }
 
-  async function signUp(email = `user${Math.random().toString(36).slice(2)}@example.test`) {
+  /** Signs up; the address counts as confirmed unless `verified: false`. */
+  async function signUp(email = `user${Math.random().toString(36).slice(2)}@example.test`, opts: { verified?: boolean } = {}) {
     const res = await req("/api/auth/sign-up/email", { json: { name: "Test", email, password: "password-123456" } });
     if (!res.ok) throw new Error(`sign-up failed: ${res.status} ${await res.text()}`);
+    if (opts.verified !== false) await db.update(user).set({ emailVerified: true }).where(eq(user.email, email.toLowerCase())).run();
     const cookie = res.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
     return cookie;
   }

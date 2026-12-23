@@ -21,7 +21,11 @@ const newToken = () => {
   return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 };
 
-export function memberApiRoutes(db: Database, config: Config) {
+/** Said when someone must confirm their address first; the dashboard offers to send the link. */
+export const VERIFY_FIRST = "Confirm your email address first: we'll send you a link.";
+
+/** `verifyEmails`: the server can send confirmation links, so joining needs a confirmed address. */
+export function memberApiRoutes(db: Database, config: Config, verifyEmails = false) {
   const app = new Hono<ApiEnv>();
   const inviteUrl = (token: string) => `${config.publicUrl}/app/invite/${token}`;
 
@@ -138,6 +142,8 @@ export function memberApiRoutes(db: Database, config: Config) {
       role: found.m.role,
       email: found.m.email,
       matches: me.email.toLowerCase() === found.m.email,
+      // The address must be proven to be theirs, or anyone could sign up as it and join.
+      needsVerification: verifyEmails && !me.emailVerified,
     });
   });
 
@@ -152,6 +158,7 @@ export function memberApiRoutes(db: Database, config: Config) {
       return c.json({ error: `This invitation is for ${found.m.email}. Sign in with that email to accept it.` }, 403);
     }
     if (found.ownerId === me.id) return c.json({ error: "You already own this project." }, 409);
+    if (verifyEmails && !me.emailVerified) return c.json({ error: VERIFY_FIRST, code: "verify-email" }, 403);
     await db
       .update(projectMember)
       .set({ userId: me.id, acceptedAt: new Date(), inviteToken: null })

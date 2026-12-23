@@ -137,4 +137,13 @@ describe("ask by email", () => {
     expect((await ask({ people: [{ email: "a@example.test" }] }, viewer)).status).toBe(403);
     expect((await t.req(`/api/projects/${p.id}/ask`, { cookie: viewer })).status).toBe(403);
   });
+  it("needs a confirmed address to send through the server's sender", async () => {
+    const { t, sent } = await setup();
+    const fresh = await t.signUp("new@example.test", { verified: false });
+    const own = await t.createProject(fresh);
+    const res = await t.req(`/api/projects/${own.id}/ask`, { json: { subject: "Hi", message: "Words?", people: [{ email: "stranger@example.test" }] }, cookie: fresh });
+    expect(res.status).toBe(403);
+    expect(await res.json()).toMatchObject({ code: "verify-email" });
+    expect(sent).toHaveLength(0);
+  });
 });

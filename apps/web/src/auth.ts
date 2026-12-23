@@ -22,7 +22,7 @@ import {
   type Database,
 } from "@laurels/db";
 import type { Config } from "./config.ts";
-import { passwordResetEmail } from "./email.ts";
+import { passwordResetEmail, verifyEmailEmail } from "./email.ts";
 
 /** Sends one of the server's own emails (password resets). */
 export type SendAuthEmail = (msg: { to: string; subject: string; html: string; text: string }) => Promise<void>;
@@ -115,6 +115,21 @@ export function createAuth(
           }
         : {}),
     },
+    // Confirming an address is asked for only where it matters (joining a team, Ask by email),
+    // and only with an email sender: without one, nobody could.
+    ...(opts.sendEmail
+      ? {
+          emailVerification: {
+            autoSignInAfterVerification: true,
+            expiresIn: 24 * 60 * 60,
+            sendVerificationEmail: async ({ user, url }: { user: { email: string }; url: string }) => {
+              await opts.sendEmail!({ to: user.email, ...verifyEmailEmail({ link: url }) }).catch((err: unknown) =>
+                console.error("[laurels] verification email failed", err),
+              );
+            },
+          },
+        }
+      : {}),
     // People can delete their own account; projects they own, their keys and team places go with it.
     user: {
       deleteUser: {

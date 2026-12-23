@@ -149,4 +149,27 @@ describe("team members", () => {
     expect((await t.req(`/api/invites/${two}/accept`, { method: "POST", cookie: alt2 })).status).toBe(410);
     expect((await t.req(`/api/projects/${p.id}`, { cookie: alt2 })).status).toBe(404);
   });
+  it("need the invited address to be confirmed before joining", async () => {
+    const { t, p, sent, invite } = await setup();
+    const { inviteUrl } = (await (await invite("new@example.test", "editor")).json()) as { inviteUrl: string };
+    const token = inviteUrl.split("/").pop()!;
+    // Anyone could sign up as that address; until it's confirmed, they can't join.
+    const cookie = await t.signUp("new@example.test", { verified: false });
+    expect(await (await t.req(`/api/invites/${token}`, { cookie })).json()).toMatchObject({ matches: true, needsVerification: true });
+    const refused = await t.req(`/api/invites/${token}/accept`, { method: "POST", cookie });
+    expect(refused.status).toBe(403);
+    expect(await refused.json()).toMatchObject({ code: "verify-email" });
+
+    // The confirmation link comes by email; opening it confirms the address.
+    sent.length = 0;
+    expect((await t.req("/api/auth/send-verification-email", { json: { email: "new@example.test", callbackURL: `/app/invite/${token}` }, cookie })).status).toBe(200);
+    const mail = sent.find((m) => m.to === "new@example.test")!;
+    expect(mail.subject).toBe("Confirm your email for Laurels");
+    const link = new URL(mail.text.match(/https?:\/\/\S+/)![0]);
+    const visit = await t.req(link.pathname + link.search);
+    expect(visit.status).toBe(302);
+    expect(visit.headers.get("location")).toBe(`/app/invite/${token}`);
+    expect((await t.req(`/api/invites/${token}/accept`, { method: "POST", cookie })).status).toBe(200);
+    expect((await t.req(`/api/projects/${p.id}`, { cookie })).status).toBe(200);
+  });
 });
