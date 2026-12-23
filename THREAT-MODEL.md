@@ -121,7 +121,7 @@ Laurels is an open-source testimonial wall: people collect testimonials through 
 - input: keys typed in the dashboard; `BETTER_AUTH_SECRET`, `ENCRYPTION_KEY`.
 - invariants:
   - I23 Secrets are stored sealed with `ENCRYPTION_KEY` (`v2:`), never sent back to the browser, and removed with the project or account. Enforced: `apps/web/src/secrets.ts` `createSecretBox`, `apps/web/src/connections.ts`.
-  - I24 Only project admins may read connection status or change a connection; responses carry no secrets. Enforced: `apps/web/src/routes/connections.ts`.
+  - I24 Only project admins may change a connection or see its details (bucket, addresses, key ID); editors see only which kind is connected. Responses carry no secrets. Enforced: `apps/web/src/routes/connections.ts`.
 - sinks: database, API responses, logs.
 
 ### S8 Stored files and their deletion

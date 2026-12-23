@@ -7,7 +7,8 @@ import { useSmooth } from "./motion.tsx";
 
 export interface ConnectionsInfo {
   storage: {
-    own: { provider: "s3"; endpoint: string; bucket: string; region: string; publicUrl: string; accessKeyId: string; checkedAt: string | null } | null;
+    /** Editors get only the provider and when it was checked; admins get the rest. */
+    own: { provider: "s3"; endpoint?: string; bucket?: string; region?: string; publicUrl?: string; accessKeyId?: string; checkedAt: string | null } | null;
     server: boolean;
     videoCap: number;
     videosUsed: number;
@@ -132,7 +133,7 @@ function StorageCard({ project, info, publicUrl, onChange }: { project: Project;
   const set = (k: keyof typeof blank, v: string) => setForm((f) => ({ ...f, [k]: v.trim() }));
 
   function startEditing() {
-    setForm(own ? { endpoint: own.endpoint, bucket: own.bucket, region: own.region, accessKeyId: "", secretAccessKey: "", publicUrl: own.publicUrl } : blank);
+    setForm(own ? { endpoint: own.endpoint ?? "", bucket: own.bucket ?? "", region: own.region ?? "auto", accessKeyId: "", secretAccessKey: "", publicUrl: own.publicUrl ?? "" } : blank);
     setSteps(null);
     setMsg(null);
     setEditing(true);
@@ -198,7 +199,13 @@ function StorageCard({ project, info, publicUrl, onChange }: { project: Project;
 
       {own ? (
         <p className="small">
-          Uploads go to <strong>{own.bucket}</strong> and show from {host(own.publicUrl)}. Key {own.accessKeyId}.
+          {own.bucket ? (
+            <>
+              Uploads go to <strong>{own.bucket}</strong> and show from {host(own.publicUrl ?? "")}. Key {own.accessKeyId}.
+            </>
+          ) : (
+            <>Uploads go to the project's own bucket.</>
+          )}
           {own.checkedAt && <span className="muted"> Last checked {formatDate(own.checkedAt)}.</span>}
         </p>
       ) : s.server ? (

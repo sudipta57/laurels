@@ -112,6 +112,20 @@ describe("storage connection", () => {
     expect((await t.req(`/api/projects/${p.id}/connections`, { cookie: other })).status).toBe(404);
   });
 
+  it("shows editors what's connected, but not the bucket or key", async () => {
+    const { api, t, p, cookie } = await setup();
+    await api("/storage", { method: "PUT", json: bucket });
+    const res = await t.req(`/api/projects/${p.id}/members`, { json: { email: "ed@example.test", role: "editor" }, cookie });
+    const token = ((await res.json()) as { inviteUrl: string }).inviteUrl.split("/").pop()!;
+    const ed = await t.signUp("ed@example.test");
+    await t.req(`/api/invites/${token}/accept`, { method: "POST", cookie: ed });
+    const info = (await (await t.req(`/api/projects/${p.id}/connections`, { cookie: ed })).json()) as Info;
+    expect(info.storage.own).toEqual({ provider: "s3", checkedAt: expect.any(String) });
+    expect(JSON.stringify(info)).not.toContain("acme-media");
+    expect(JSON.stringify(info)).not.toContain("ABCD");
+    expect((await t.req(`/api/projects/${p.id}/connections/storage`, { method: "PUT", json: bucket, cookie: ed })).status).toBe(403);
+  });
+
   it("sends uploads to the project's own bucket, with no video cap", async () => {
     const server = fakeStorage();
     const { t, p, api, cookie, s3 } = await setup({ VIDEO_UPLOAD_CAP: "1" }, fakeS3(), server);

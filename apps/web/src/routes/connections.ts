@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { connection, type Database } from "@laurels/db";
 import { emailConnectionSchema, maskKey, storageConnectionSchema, storageCorsRules } from "@laurels/shared";
-import { requireProject } from "../access.ts";
+import { canDo, requireProject } from "../access.ts";
 import type { Config } from "../config.ts";
 import { emailFor, loadConnection, serverVideosUsed, storageConfigOf, type Connection, type ConnectionKind } from "../connections.ts";
 import { connectionTestEmail, formatFrom } from "../email.ts";
@@ -61,21 +61,23 @@ export function connectionRoutes(db: Database, config: Config, box: SecretBox, e
   }
 
   app.get("/projects/:id/connections", async (c) => {
-    // Editors see what's connected (forms and Ask by email depend on it); admins change it.
+    // Editors see what's connected (forms and Ask by email depend on it); admins change it,
+    // and only admins see the bucket, its address and the key's first characters.
     const a = await requireProject(c, db, c.req.param("id"), "editor");
     if (a instanceof Response) return a;
     const p = a.p;
+    const admin = canDo(a.role, "admin");
     const [storageRow, emailRow, via] = await Promise.all([loadConnection(db, p.id, "storage"), loadConnection(db, p.id, "email"), emailFor(db, box, config, email, p.id)]);
     return c.json({
       storage: {
-        own: describe(storageRow),
+        own: admin ? describe(storageRow) : storageRow && { provider: storageRow.provider, checkedAt: storageRow.checkedAt },
         server: Boolean(deps.storage),
         videoCap: deps.storage ? config.videoUploadCap : 0,
         videosUsed: deps.storage && config.videoUploadCap ? await serverVideosUsed(db, deps.storage, p.ownerId) : 0,
         corsRules: storageCorsRules(config.publicUrl),
       },
       email: {
-        own: describe(emailRow),
+        own: admin ? describe(emailRow) : emailRow && { provider: emailRow.provider, from: (emailRow.details.from as string | undefined) ?? "" },
         /** The sender in use when it isn't the project's own. */
         server: Boolean(email.instance && config.email),
         working: Boolean(via),
