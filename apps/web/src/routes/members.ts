@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { and, eq } from "drizzle-orm";
 import { project, projectMember, scheduledEmail, user, type Database } from "@laurels/db";
 import { z } from "zod";
-import { canDo, requireProject } from "../access.ts";
+import { canDo, projectAccess, requireProject } from "../access.ts";
 import type { Config } from "../config.ts";
 import type { ApiEnv } from "./api.ts";
 
@@ -13,6 +13,8 @@ const inviteSchema = z.object({
 });
 const roleSchema = z.object({ role: z.enum(ROLES) });
 const MAX_MEMBERS = 25;
+/** Invitations stop working after two weeks; an admin can send a new one. */
+export const INVITE_TTL_MS = 14 * 24 * 60 * 60 * 1000;
 
 const newToken = () => {
   const bytes = crypto.getRandomValues(new Uint8Array(24));
@@ -22,6 +24,17 @@ const newToken = () => {
 export function memberApiRoutes(db: Database, config: Config) {
   const app = new Hono<ApiEnv>();
   const inviteUrl = (token: string) => `${config.publicUrl}/app/invite/${token}`;
+
+  /**
+   * Why a pending invitation no longer works, or null when it still does: it's too old, or
+   * whoever sent it isn't an admin of the project any more (removed, left or demoted).
+   */
+  const inviteProblem = async (m: { projectId: string; invitedBy: string | null; createdAt: Date }): Promise<string | null> => {
+    if (Date.now() - m.createdAt.getTime() > INVITE_TTL_MS) return "This invitation has expired. Ask for a new one.";
+    const sender = m.invitedBy ? await projectAccess(db, m.projectId, m.invitedBy) : undefined;
+    if (!sender || !canDo(sender.role, "admin")) return "This invitation was taken back. Ask for a new one.";
+    return null;
+  };
 
   /** The owner, members and open invitations. Only admins see invitation links. */
   app.get("/projects/:id/members", async (c) => {
@@ -44,7 +57,7 @@ export function memberApiRoutes(db: Database, config: Config) {
         email: m.email,
         name: name ?? null,
         role: m.role,
-        status: m.acceptedAt ? "joined" : "invited",
+        status: m.acceptedAt ? "joined" : Date.now() - m.createdAt.getTime() > INVITE_TTL_MS ? "expired" : "invited",
         you: m.userId === me,
         inviteUrl: admin && m.inviteToken ? inviteUrl(m.inviteToken) : null,
       })),
@@ -62,8 +75,10 @@ export function memberApiRoutes(db: Database, config: Config) {
     if (owner?.email.toLowerCase() === email) return c.json({ error: "That's the project's owner" }, 400);
     const existing = await db.select({ id: projectMember.id }).from(projectMember).where(eq(projectMember.projectId, a.p.id)).all();
     if (existing.length >= MAX_MEMBERS) return c.json({ error: `Up to ${MAX_MEMBERS} people per project` }, 400);
-    const dupe = await db.select({ id: projectMember.id }).from(projectMember).where(and(eq(projectMember.projectId, a.p.id), eq(projectMember.email, email))).get();
-    if (dupe) return c.json({ error: "They're already on the team or invited" }, 409);
+    const dupe = await db.select().from(projectMember).where(and(eq(projectMember.projectId, a.p.id), eq(projectMember.email, email))).get();
+    // An invitation that no longer works is replaced by the new one.
+    if (dupe && !dupe.acceptedAt && (await inviteProblem(dupe))) await db.delete(projectMember).where(eq(projectMember.id, dupe.id)).run();
+    else if (dupe) return c.json({ error: "They're already on the team or invited" }, 409);
 
     const token = newToken();
     const id = crypto.randomUUID();
@@ -114,6 +129,8 @@ export function memberApiRoutes(db: Database, config: Config) {
   app.get("/invites/:token", async (c) => {
     const found = await findInvite(c.req.param("token"));
     if (!found) return c.json({ error: "This invitation was used already or taken back." }, 404);
+    const problem = await inviteProblem(found.m);
+    if (problem) return c.json({ error: problem }, 410);
     const me = c.get("user");
     return c.json({
       projectId: found.m.projectId,
@@ -128,6 +145,8 @@ export function memberApiRoutes(db: Database, config: Config) {
   app.post("/invites/:token/accept", async (c) => {
     const found = await findInvite(c.req.param("token"));
     if (!found) return c.json({ error: "This invitation was used already or taken back." }, 404);
+    const problem = await inviteProblem(found.m);
+    if (problem) return c.json({ error: problem }, 410);
     const me = c.get("user");
     if (me.email.toLowerCase() !== found.m.email) {
       return c.json({ error: `This invitation is for ${found.m.email}. Sign in with that email to accept it.` }, 403);

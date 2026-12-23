@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { eq } from "drizzle-orm";
+import { projectMember } from "@laurels/db";
 import type { EmailMessage, EmailSender } from "../email.ts";
 import { makeTestApp } from "../test/harness.ts";
+import { INVITE_TTL_MS } from "./members.ts";
 
 async function setup() {
   const sent: EmailMessage[] = [];
@@ -108,5 +111,42 @@ describe("team members", () => {
     expect(await status(`/api/projects/${p.id}`, ed)).toBe(404);
     const stranger = await t.signUp("stranger@example.test");
     expect(await status(`/api/projects/${p.id}/members`, stranger)).toBe(404);
+  });
+  it("expire after two weeks, and can be sent again", async () => {
+    const { t, p, owner, invite } = await setup();
+    const res = await invite("late@example.test", "editor");
+    const { id, inviteUrl } = (await res.json()) as { id: string; inviteUrl: string };
+    const token = inviteUrl.split("/").pop()!;
+    await t.db.update(projectMember).set({ createdAt: new Date(Date.now() - INVITE_TTL_MS - 1000) }).where(eq(projectMember.id, id)).run();
+    const late = await t.signUp("late@example.test");
+    expect((await t.req(`/api/invites/${token}`, { cookie: late })).status).toBe(410);
+    expect((await t.req(`/api/invites/${token}/accept`, { method: "POST", cookie: late })).status).toBe(410);
+    const team = (await (await t.req(`/api/projects/${p.id}/members`, { cookie: owner })).json()) as { members: { status: string }[] };
+    expect(team.members).toEqual([expect.objectContaining({ status: "expired" })]);
+    // Inviting again replaces it with a fresh link that works.
+    const again = await invite("late@example.test", "editor");
+    expect(again.status).toBe(201);
+    const fresh = ((await again.json()) as { inviteUrl: string }).inviteUrl.split("/").pop()!;
+    expect((await t.req(`/api/invites/${fresh}/accept`, { method: "POST", cookie: late })).status).toBe(200);
+  });
+
+  it("stop working once the admin who sent them is removed or demoted", async () => {
+    const { t, p, owner, join, invite } = await setup();
+    const ad = await join("ad@example.test", "admin");
+    const team = (await (await t.req(`/api/projects/${p.id}/members`, { cookie: owner })).json()) as { members: { id: string; email: string }[] };
+    const adId = team.members.find((m) => m.email === "ad@example.test")!.id;
+    const fromAd = async (email: string) =>
+      ((await (await invite(email, "admin", ad)).json()) as { inviteUrl: string }).inviteUrl.split("/").pop()!;
+    const one = await fromAd("alt1@example.test");
+    const two = await fromAd("alt2@example.test");
+    // Demoted: their invitations no longer work.
+    await t.req(`/api/projects/${p.id}/members/${adId}`, { method: "PATCH", json: { role: "viewer" }, cookie: owner });
+    const alt1 = await t.signUp("alt1@example.test");
+    expect((await t.req(`/api/invites/${one}/accept`, { method: "POST", cookie: alt1 })).status).toBe(410);
+    // Removed: the same.
+    await t.req(`/api/projects/${p.id}/members/${adId}`, { method: "DELETE", cookie: owner });
+    const alt2 = await t.signUp("alt2@example.test");
+    expect((await t.req(`/api/invites/${two}/accept`, { method: "POST", cookie: alt2 })).status).toBe(410);
+    expect((await t.req(`/api/projects/${p.id}`, { cookie: alt2 })).status).toBe(404);
   });
 });

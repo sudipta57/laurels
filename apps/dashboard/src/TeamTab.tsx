@@ -9,7 +9,7 @@ interface Member {
   email: string;
   name: string | null;
   role: Role;
-  status: "joined" | "invited";
+  status: "joined" | "invited" | "expired";
   you: boolean;
   inviteUrl: string | null;
 }
@@ -97,6 +97,7 @@ export function TeamTab({ project }: { project: Project }) {
                   <strong>{m.name || m.email}</strong> {m.you && <span className="muted small">(you)</span>}
                   {m.name && <div className="muted small">{m.email}</div>}
                   {m.status === "invited" && <div className="muted small">Invited, hasn't joined yet</div>}
+                  {m.status === "expired" && <div className="muted small">Invitation expired. Invite them again to send a new one.</div>}
                 </div>
                 <div className="team-actions">
                   {admin ? (
@@ -110,11 +111,11 @@ export function TeamTab({ project }: { project: Project }) {
                   )}
                   {(admin || m.you) && (
                     <button className="btn ghost small danger" onClick={() => remove(m)}>
-                      {m.you ? "Leave" : m.status === "invited" ? "Cancel invite" : "Remove"}
+                      {m.you ? "Leave" : m.status !== "joined" ? "Cancel invite" : "Remove"}
                     </button>
                   )}
                 </div>
-                {m.inviteUrl && (
+                {m.inviteUrl && m.status === "invited" && (
                   <div className="team-link">
                     <CopyField label="Invitation link" value={m.inviteUrl} />
                   </div>
