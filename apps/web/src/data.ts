@@ -17,7 +17,8 @@ export function projectSettings(p: Pick<Project, "settings">): ProjectSettings {
 }
 
 export function toPublic(t: Testimonial): PublicTestimonial {
-  // Anonymous testimonials keep the words and role but drop anything that identifies the person.
+  // Anonymous testimonials keep the words and role but drop anything that identifies the person:
+  // their own video shows them, and the link back to the original post names them there.
   return {
     id: t.id,
     authorName: t.anonymous ? ANONYMOUS_NAME : t.authorName,
@@ -26,8 +27,8 @@ export function toPublic(t: Testimonial): PublicTestimonial {
     authorAvatarUrl: t.anonymous ? null : t.authorAvatarUrl,
     text: t.text,
     rating: t.rating,
-    videoUrl: t.videoUrl,
-    sourceUrl: t.sourceUrl,
+    videoUrl: t.anonymous ? null : t.videoUrl,
+    sourceUrl: t.anonymous ? null : t.sourceUrl,
     favourite: t.favourite,
     createdAt: t.createdAt.toISOString(),
     highlights: t.highlights,
@@ -134,6 +135,8 @@ export function toInboxItem(t: Testimonial) {
     authorName: t.authorName,
     authorCompany: t.authorCompany,
     authorAvatarUrl: t.authorAvatarUrl,
+    videoUrl: t.videoUrl,
+    sourceUrl: t.sourceUrl,
     status: t.status,
     tags: t.tags,
     authorEmail: t.authorEmail,

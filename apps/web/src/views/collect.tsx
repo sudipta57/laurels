@@ -341,7 +341,7 @@ export function CollectPage(props: {
                 {(
                   [
                     ["public", "Yes, with my name"],
-                    ["anonymous", "Yes, but without my name or photo"],
+                    ["anonymous", "Yes, but without my name, photo or video"],
                     ["private", "No, it's just for the team"],
                   ] as const
                 ).map(([value, label]) => (
