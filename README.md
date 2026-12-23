@@ -116,7 +116,7 @@ See [.env.example](.env.example). Key settings:
 | `DATABASE_PATH` | SQLite file (default `./data/laurels.db`) |
 | `GITHUB_CLIENT_ID` / `_SECRET`, `GOOGLE_CLIENT_ID` / `_SECRET` | Optional social sign-in |
 | `LAURELS_BADGE` | `on` or `off`: the "Made with Laurels" badge |
-| `TRUST_PROXY` | Set to `1` behind a reverse proxy, so rate limits use the real client IP |
+| `TRUST_PROXY` | How many reverse proxies of yours sit in front (`1` for one, `2` for a CDN plus a proxy), so rate limits use the real client IP |
 | `ENCRYPTION_KEY` | Another long random string, used only to encrypt the keys people save (recommended) |
 | `S3_*` | Optional photo and video uploads: see [storage docs](docs/self-hosting/storage.md) |
 | `VIDEO_UPLOAD_CAP` | Uploaded videos per account in the server's storage (default 0: no limit) |

@@ -9,6 +9,7 @@ import { createApp } from "./app.ts";
 import { loadConfig } from "./config.ts";
 import { createS3Storage } from "./storage.ts";
 import { fetchClientMetadataResource } from "@better-auth/cimd/node";
+import { forwardedClientIp } from "./ratelimit.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const firstExisting = (...paths: string[]) => paths.map((p) => resolve(here, p)).find((p) => existsSync(p));
@@ -21,15 +22,14 @@ const assetsDir = firstExisting("public/assets", "../public/assets");
 
 const config = loadConfig(process.env);
 const db = createNodeDatabase(process.env.DATABASE_PATH ?? "./data/laurels.db", migrationsDir);
-const trustProxy = process.env.TRUST_PROXY === "1";
+/** How many proxies of yours sit in front (TRUST_PROXY=1 for one, 2 for a CDN plus a proxy…). */
+const trustProxy = Math.max(0, Number.parseInt(process.env.TRUST_PROXY ?? "", 10) || 0);
 
 const { app, runEmailJob } = createApp(db, config, {
   storage: config.storage ? createS3Storage(config.storage) : undefined,
   clientIp: (c) => {
-    if (trustProxy) {
-      const fwd = c.req.header("x-forwarded-for")?.split(",")[0]?.trim();
-      if (fwd) return fwd;
-    }
+    const fwd = forwardedClientIp(c.req.header("x-forwarded-for"), trustProxy);
+    if (fwd) return fwd;
     return getConnInfo(c).remote.address ?? "unknown";
   },
   waitUntil: (_c, work) => {

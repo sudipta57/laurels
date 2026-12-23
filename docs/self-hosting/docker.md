@@ -26,7 +26,7 @@ Open `PUBLIC_URL/app/` and create your account.
 
 ## Behind a reverse proxy
 
-Put Caddy, Nginx or Traefik in front for HTTPS, forward to port 3000, and set `TRUST_PROXY=1` so rate limits see real visitor IPs.
+Put Caddy, Nginx or Traefik in front for HTTPS, forward to port 3000, and set `TRUST_PROXY=1` so rate limits see real visitor IPs (`2` if a CDN such as Cloudflare also sits in front of that proxy). Laurels counts from the right of `X-Forwarded-For`, so visitors can't make up their own address.
 
 Caddy example:
 
