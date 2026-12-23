@@ -26,6 +26,9 @@ LAURELS_BADGE = "on"
 EMAIL_MONTHLY_CAP = "50"
 # Uploaded videos per account in the server's storage (0 = no limit). The hosted version uses 5.
 VIDEO_UPLOAD_CAP = "0"
+# Before launch: "on" makes the home page a waitlist and closes sign-up; only ADMIN_EMAILS get in.
+WAITLIST = "off"
+ADMIN_EMAILS = ""
 # Secrets (set with `wrangler secret put NAME`, or in .dev.vars for local dev):
 #   BETTER_AUTH_SECRET (required)
 #   ENCRYPTION_KEY (recommended: encrypts saved keys; openssl rand -base64 32)
