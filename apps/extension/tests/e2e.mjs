@@ -48,7 +48,30 @@ try {
   const extId = new URL(worker.url()).host;
   check("extension loaded", Boolean(extId), extId);
 
-  // 3. Connect from the popup.
+  // 3a. Chrome closes the popup while it asks for access. The popup keeps the address and key first,
+  // and they're used when it opens again (or by the background, once access is granted).
+  const reopen = async (connecting) => {
+    const before = await browser.newPage();
+    await before.goto(`chrome-extension://${extId}/popup.html`);
+    await before.evaluate((c) => chrome.storage.session.set({ connecting: c }), connecting);
+    await before.close();
+    const after = await browser.newPage();
+    await after.goto(`chrome-extension://${extId}/popup.html`);
+    return after;
+  };
+  let reopened = await reopen({ baseUrl: BASE, apiKey: "lw_not_a_real_key" });
+  await reopened.waitForSelector("#message:not([hidden])", { timeout: 10000 });
+  const badKey = await reopened.$eval("#message", (el) => el.textContent);
+  check("a bad key kept through the prompt says so", badKey.includes("didn't work"), badKey);
+  await reopened.close();
+  reopened = await reopen({ baseUrl: BASE, apiKey: token });
+  await reopened.waitForSelector("#connected:not([hidden])", { timeout: 10000 });
+  check("connects after the prompt closed the popup", (await reopened.$eval("#who", (el) => el.textContent)).includes(email));
+  await reopened.click("#disconnect");
+  await reopened.waitForSelector("#connect:not([hidden])");
+  await reopened.close();
+
+  // 3b. Connect from the popup.
   const popup = await browser.newPage();
   await popup.goto(`chrome-extension://${extId}/popup.html`);
   await popup.waitForSelector("#connect:not([hidden])");

@@ -1,4 +1,4 @@
-import { setPending } from "./storage.ts";
+import { finishConnecting, setPending } from "./storage.ts";
 
 const POST_PATTERNS = ["https://x.com/*/status/*", "https://twitter.com/*/status/*", "https://mobile.twitter.com/*/status/*"];
 
@@ -19,4 +19,9 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
     title: info.menuItemId === "post-link" ? undefined : tab?.title,
   });
   await chrome.windows.create({ url: chrome.runtime.getURL("save.html"), type: "popup", width: 440, height: 620 });
+});
+
+// The popup closes while Chrome asks for access, so the connection is finished here.
+chrome.permissions.onAdded.addListener(() => {
+  void finishConnecting();
 });

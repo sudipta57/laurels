@@ -1,5 +1,5 @@
 import { normaliseBaseUrl } from "./page.ts";
-import { api, ApiError, clearSettings, getSettings, saveSettings } from "./storage.ts";
+import { api, clearSettings, finishConnecting, getSettings, saveSettings, setConnecting, takeConnectError, type ConnectResult } from "./storage.ts";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -54,19 +54,24 @@ $("connectForm").addEventListener("submit", async (e) => {
   if (!baseUrl) return message("Enter your Laurels address, starting with https://");
   if (!apiKey.startsWith("lw_")) return message("Paste an API key from Account → API keys. It starts with lw_");
 
-  // Ask for access to this one Laurels server only.
+  // Ask for access to this one Laurels server only. Chrome may close this popup while it asks,
+  // so the address and key are kept first and the background finishes once access is granted.
+  await setConnecting({ baseUrl, apiKey });
   const granted = await chrome.permissions.request({ origins: [`${baseUrl}/*`] });
-  if (!granted) return message("The extension needs access to your Laurels address to save testimonials.");
-
-  try {
-    const me = await api<{ email: string }>({ baseUrl, apiKey }, "/me");
-    await saveSettings({ baseUrl, apiKey, email: me.email });
-    await init();
-    message("Connected. Select text on any page, right-click, and choose “Save to Laurels”.", true);
-  } catch (err) {
-    message(err instanceof ApiError && err.status === 401 ? "That key didn't work. Create a new one and try again." : (err as Error).message);
+  if (!granted) {
+    await chrome.storage.session.remove("connecting");
+    return message("The extension needs access to your Laurels address to save testimonials.");
   }
+  await showResult(await finishConnecting());
 });
+
+async function showResult(r: ConnectResult) {
+  if (r.status === "none") return;
+  await takeConnectError();
+  await init();
+  if (r.status === "connected") message("Connected. Select text on any page, right-click, and choose “Save to Laurels”.", true);
+  else message(r.message);
+}
 
 $("project").addEventListener("change", (e) => saveSettings({ projectId: (e.target as HTMLSelectElement).value }));
 
@@ -83,4 +88,10 @@ $<HTMLInputElement>("baseUrl").addEventListener("input", (e) => {
   if (base) $<HTMLAnchorElement>("keysLink").href = `${base}/app/settings`;
 });
 
-init();
+// The background may already have finished a connection while the popup was closed.
+finishConnecting().then(async (r) => {
+  if (r.status !== "none") return showResult(r);
+  await init();
+  const error = await takeConnectError();
+  if (error) message(error);
+});
