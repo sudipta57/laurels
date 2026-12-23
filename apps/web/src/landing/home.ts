@@ -99,6 +99,14 @@ function deckTarget() {
   return { enter: clamp(1 - rect.top / window.innerHeight), p: clamp(-rect.top / Math.max(total, 1)) };
 }
 
+/** Each card's centre in the flat grid, relative to the grid's centre: measured once, and on resize. */
+let places: { x: number; y: number }[] = [];
+function measureDeck() {
+  const grid = deck?.querySelector<HTMLElement>(".deck-grid");
+  if (!grid) return;
+  places = cards.map((c) => ({ x: c.offsetLeft + c.offsetWidth / 2 - grid.offsetWidth / 2, y: c.offsetTop + c.offsetHeight / 2 - grid.offsetHeight / 2 }));
+}
+
 function drawDeck(enter: number, p: number) {
   // 0 to 0.45: the pile fans out on a tilted plane; 0.45 to 0.85: the plane lies flat as a wall.
   const fan = ease(clamp(p / 0.45));
@@ -106,12 +114,10 @@ function drawDeck(enter: number, p: number) {
   const rise = ease(enter);
   const stage = deck!.querySelector<HTMLElement>(".deck-stage")!;
   stage.style.transform = `rotateX(${(1 - flat) * 52}deg) rotateZ(${(1 - flat) * -18}deg) scale(${0.86 + flat * 0.14})`;
-  const grid = deck!.querySelector<HTMLElement>(".deck-grid")!;
+  if (places.length !== cards.length) measureDeck();
   cards.forEach((card, i) => {
     const s = stacked[i]!;
-    // Untransformed place in the grid, relative to the grid's centre.
-    const cx = card.offsetLeft + card.offsetWidth / 2 - grid.offsetWidth / 2;
-    const cy = card.offsetTop + card.offsetHeight / 2 - grid.offsetHeight / 2;
+    const { x: cx, y: cy } = places[i]!;
     // Cards leave the pile one after another, and all have landed when the fan is done.
     const k = clamp(fan * (1 + cards.length * 0.03) - i * 0.03);
     // Before that, the pile rises out of the dark as the section comes up: the top card first.
@@ -130,7 +136,7 @@ function drawDeck(enter: number, p: number) {
 let deckRaf = 0;
 function layoutDeck() {
   if (!deck) return;
-  if (still || window.innerWidth < 720) {
+  if (still || window.innerWidth < 600) {
     // Small screens and "reduce motion" get a plain list (cards rise in one by one on small screens).
     for (const c of cards) (c.style.transform = ""), (c.style.opacity = "");
     shown.ready = false;
@@ -139,10 +145,13 @@ function layoutDeck() {
   const target = deckTarget();
   if (!shown.ready) Object.assign(shown, target, { ready: true });
   cancelAnimationFrame(deckRaf);
-  const step = () => {
-    // Follow the scroll with a little lag: big jumps glide instead of snapping.
-    shown.enter += (target.enter - shown.enter) * 0.12;
-    shown.p += (target.p - shown.p) * 0.12;
+  let last = performance.now();
+  const step = (now = performance.now()) => {
+    // Follow the scroll with a little lag, the same at any frame rate: wheel steps glide instead of snapping.
+    const k = 1 - Math.exp(-Math.min(now - last, 64) / 110);
+    last = now;
+    shown.enter += (target.enter - shown.enter) * k;
+    shown.p += (target.p - shown.p) * k;
     const done = Math.abs(target.enter - shown.enter) < 0.0005 && Math.abs(target.p - shown.p) < 0.0005;
     if (done) Object.assign(shown, target);
     drawDeck(shown.enter, shown.p);
@@ -152,7 +161,7 @@ function layoutDeck() {
 }
 
 // On small screens the cards are a list that rises in as you reach it.
-if (window.innerWidth < 720) for (const c of cards) (c.setAttribute("data-reveal", ""), io.observe(c));
+if (window.innerWidth < 600) for (const c of cards) (c.setAttribute("data-reveal", ""), io.observe(c));
 
 /* ---------- The terminal types itself ---------- */
 
@@ -190,5 +199,8 @@ function onScroll() {
   });
 }
 window.addEventListener("scroll", onScroll, { passive: true });
-window.addEventListener("resize", onScroll);
+window.addEventListener("resize", () => {
+  places = [];
+  onScroll();
+});
 onScroll();

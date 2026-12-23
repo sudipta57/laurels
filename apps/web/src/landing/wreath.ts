@@ -233,10 +233,14 @@ export function startWreath(canvas: HTMLCanvasElement, opts: { still: boolean })
 
   window.addEventListener("pointermove", onMove, { passive: true });
   let visible = true;
-  const io = new IntersectionObserver(([e]) => {
-    visible = Boolean(e?.isIntersecting);
-    if (visible) frame();
-  });
+  // Drawn only while at least a fifth of the hero shows, so the cards below get the whole GPU.
+  const io = new IntersectionObserver(
+    ([e]) => {
+      visible = (e?.intersectionRatio ?? 0) >= 0.2;
+      if (visible) frame();
+    },
+    { threshold: [0, 0.2] },
+  );
   io.observe(canvas);
 
   const t0 = performance.now();

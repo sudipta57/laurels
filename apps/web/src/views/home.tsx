@@ -111,7 +111,7 @@ body{background:var(--bg)}
 .ex figcaption{display:flex;align-items:center;gap:10px;font-size:.85rem}
 .ex .av{width:32px;height:32px;border-radius:50%;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:.75rem;flex:none}
 .ex b{display:block}
-@media (max-width:719px){.deck{height:auto}.deck-sticky{position:static;height:auto;padding:80px 20px}.deck-grid{grid-template-columns:1fr}.deck-line{position:static}.deck-line + .deck-line{display:none}.deck-head{height:auto}}
+@media (max-width:599px){.deck{height:auto}.deck-sticky{position:static;height:auto;padding:80px 20px}.deck-grid{grid-template-columns:1fr}.deck-line{position:static}.deck-line + .deck-line{display:none}.deck-head{height:auto}}
 
 /* Sections on ivory */
 .section{max-width:1160px;margin:0 auto;padding:110px 24px}
