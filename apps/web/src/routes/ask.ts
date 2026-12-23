@@ -7,7 +7,7 @@ import { requireProject } from "../access.ts";
 import { projectSettings } from "../data.ts";
 import { createRateLimiter } from "../ratelimit.ts";
 import { emailFor } from "../connections.ts";
-import { instanceSentThisMonth, processDueEmails, type EmailDeps } from "../sales.ts";
+import { instanceMonthlyCap, instanceSentThisMonth, processDueEmails, type EmailDeps } from "../sales.ts";
 import type { SecretBox } from "../secrets.ts";
 import type { ApiEnv } from "./api.ts";
 
@@ -66,7 +66,7 @@ export function askRoutes(db: Database, config: Config, box: SecretBox, email: E
     return c.json({
       template: projectSettings(p).ask,
       sender: sender.ok ? (sender.own ? "own" : "server") : null,
-      monthlyCap: sender.own ? 0 : config.emailMonthlyCap,
+      monthlyCap: sender.own ? 0 : await instanceMonthlyCap(db, config, p.ownerId),
       sentThisMonth: sender.own ? 0 : await instanceSentThisMonth(db, p.ownerId),
       recent: recent.map((r) => ({ ...r, answered: answered.has(r.toEmail) })),
     });
@@ -121,11 +121,12 @@ export function askRoutes(db: Database, config: Config, box: SecretBox, email: E
     for (const r of optedOut) why.set(r.e, "unsubscribed");
     const toSend = people.filter((x) => !why.has(x.email));
 
-    if (!sender.own && config.emailMonthlyCap > 0 && toSend.length) {
-      const left = Math.max(0, config.emailMonthlyCap - (await instanceSentThisMonth(db, p.ownerId, now)));
+    const cap = sender.own ? 0 : await instanceMonthlyCap(db, config, p.ownerId, now);
+    if (cap > 0 && toSend.length) {
+      const left = Math.max(0, cap - (await instanceSentThisMonth(db, p.ownerId, now)));
       if (toSend.length > left) {
         return c.json(
-          { error: left ? `You can send ${left} more email${left === 1 ? "" : "s"} this month. Remove some people, or ask an admin to connect your own email for no limit.` : `You've sent this month's ${config.emailMonthlyCap} emails. An admin can connect your own email for no limit.` },
+          { error: left ? `You can send ${left} more email${left === 1 ? "" : "s"} this month. Remove some people, or ask an admin to connect your own email for no limit.` : `You've sent this month's ${cap} emails. An admin can connect your own email for no limit.` },
           400,
         );
       }

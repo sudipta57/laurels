@@ -8,7 +8,7 @@ import { projectSettings } from "../data.ts";
 import { formatFrom, testimonialRequestEmail } from "../email.ts";
 import { emailFor } from "../connections.ts";
 import { createRateLimiter } from "../ratelimit.ts";
-import { instanceSentThisMonth, scheduleFromSale, type EmailDeps } from "../sales.ts";
+import { instanceMonthlyCap, instanceSentThisMonth, scheduleFromSale, type EmailDeps } from "../sales.ts";
 import type { SecretBox } from "../secrets.ts";
 import { buyerFromEvent, verifyStripeSignature } from "../stripe.ts";
 import { Layout } from "../views/layout.tsx";
@@ -124,7 +124,7 @@ export function salesApiRoutes(db: Database, config: Config, box: SecretBox, ema
       stripeConnected: Boolean(p.stripeWebhookSecret),
       /** How emails go out: the project's own sender (from Connections), the server's, or none. */
       sender: via ? { own: via.own, address: via.address } : null,
-      monthlyCap: config.emailMonthlyCap,
+      monthlyCap: await instanceMonthlyCap(db, config, p.ownerId),
       sentThisMonth: await instanceSentThisMonth(db, p.ownerId),
       recent,
     });

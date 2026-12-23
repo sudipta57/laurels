@@ -7,7 +7,7 @@ import type { Config } from "../config.ts";
 import { emailFor, loadConnection, serverVideosUsed, storageConfigOf, type Connection, type ConnectionKind } from "../connections.ts";
 import { connectionTestEmail, formatFrom } from "../email.ts";
 import { createRateLimiter } from "../ratelimit.ts";
-import { instanceSentThisMonth, type EmailDeps } from "../sales.ts";
+import { instanceMonthlyCap, instanceSentThisMonth, type EmailDeps } from "../sales.ts";
 import type { SecretBox } from "../secrets.ts";
 import { checkStorage, type Storage } from "../storage.ts";
 import { webhookUrlProblem } from "../webhooks.ts";
@@ -79,7 +79,7 @@ export function connectionRoutes(db: Database, config: Config, box: SecretBox, e
         /** The sender in use when it isn't the project's own. */
         server: Boolean(email.instance && config.email),
         working: Boolean(via),
-        monthlyCap: config.emailMonthlyCap,
+        monthlyCap: await instanceMonthlyCap(db, config, p.ownerId),
         sentThisMonth: emailRow ? 0 : await instanceSentThisMonth(db, p.ownerId),
       },
       stripe: { connected: Boolean(p.stripeWebhookSecret) },

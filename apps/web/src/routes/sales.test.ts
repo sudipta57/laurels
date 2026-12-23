@@ -40,7 +40,7 @@ describe("sale emails", () => {
   it("stores the Stripe secret encrypted and never returns it", async () => {
     const { t, cookie, p } = await setup();
     const info = await (await t.req(`/api/projects/${p.id}/sales`, { cookie })).text();
-    expect(JSON.parse(info)).toMatchObject({ stripeConnected: true, webhookUrl: `http://localhost:3000/webhooks/stripe/${p.id}`, monthlyCap: 50 });
+    expect(JSON.parse(info)).toMatchObject({ stripeConnected: true, webhookUrl: `http://localhost:3000/webhooks/stripe/${p.id}`, monthlyCap: 10 });
     expect(info).not.toContain("whsec_");
     const row = await t.db.select().from(project).where(eq(project.id, p.id)).get();
     expect(row!.stripeWebhookSecret).toMatch(/^v1:/);

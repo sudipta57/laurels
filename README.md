@@ -120,7 +120,7 @@ See [.env.example](.env.example). Key settings:
 | `ENCRYPTION_KEY` | Another long random string, used only to encrypt the keys people save (recommended) |
 | `S3_*` | Optional photo and video uploads: see [storage docs](docs/self-hosting/storage.md) |
 | `VIDEO_UPLOAD_CAP` | Uploaded videos per account in the server's storage (default 0: no limit) |
-| `EMAIL_*`, `EMAIL_MONTHLY_CAP` | Optional server email sender, and emails per account per month through it (default 50) |
+| `EMAIL_*`, `EMAIL_MONTHLY_CAP` | Optional server email sender, and emails per account per month through it (default 50; at most 10 in an account's first week) |
 | `EMAIL_JOB_INTERVAL` | Seconds between runs of the email job on Node (default 300, at least 10) |
 | `TRUSTED_ORIGINS` | Other addresses allowed to sign in and make changes, comma-separated (for example `http://localhost:3100` when `PUBLIC_URL` is a tunnel) |
 | `WEBHOOKS_ALLOW_PRIVATE` | Set to `1` only when testing on your own machine: lets webhooks and a project's own storage use local addresses |

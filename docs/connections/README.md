@@ -17,4 +17,4 @@ Laurels works without any paid service. In each project, **Connections** (admins
 
 ## Self-hosting
 
-Self-hosters can set the server's own storage and email with environment variables (`S3_*`, `EMAIL_*`; see [.env.example](../../.env.example)). Projects can still connect their own, and **Connections** shows which one is in use. `VIDEO_UPLOAD_CAP` limits videos in the server's storage per account (no limit by default), and `EMAIL_MONTHLY_CAP` limits emails through the server's sender (50 by default).
+Self-hosters can set the server's own storage and email with environment variables (`S3_*`, `EMAIL_*`; see [.env.example](../../.env.example)). Projects can still connect their own, and **Connections** shows which one is in use. `VIDEO_UPLOAD_CAP` limits videos in the server's storage per account (no limit by default), and `EMAIL_MONTHLY_CAP` limits emails through the server's sender (50 by default, and at most 10 in an account's first week).

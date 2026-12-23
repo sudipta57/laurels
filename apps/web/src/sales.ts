@@ -96,6 +96,22 @@ export async function instanceSentThisMonth(db: Database, ownerId: string, now =
   return row?.n ?? 0;
 }
 
+/** Accounts younger than this get the smaller cap below through the server's sender. */
+export const NEW_ACCOUNT_DAYS = 7;
+export const NEW_ACCOUNT_CAP = 10;
+
+/**
+ * How many emails a project owner may send through the server's sender this month (0: no limit).
+ * A brand-new account gets a small allowance for its first week, so opening accounts
+ * one after another doesn't hand out a full month of the server's email each time.
+ */
+export async function instanceMonthlyCap(db: Database, config: Pick<Config, "emailMonthlyCap">, ownerId: string, now = new Date()): Promise<number> {
+  if (config.emailMonthlyCap <= 0) return 0;
+  const owner = await db.select({ createdAt: user.createdAt }).from(user).where(eq(user.id, ownerId)).get();
+  const young = !owner || now.getTime() - owner.createdAt.getTime() < NEW_ACCOUNT_DAYS * 24 * 60 * 60 * 1000;
+  return young ? Math.min(config.emailMonthlyCap, NEW_ACCOUNT_CAP) : config.emailMonthlyCap;
+}
+
 /** The link in an "ask by email" message: the chosen form, or the main one if it was deleted. */
 export function askLink(config: Config, p: Pick<Project, "slug">, settings: ProjectSettings, form: string, emailId: string): string {
   const extra = form === "main" ? undefined : settings.forms.find((f) => f.id === form);
@@ -203,8 +219,9 @@ export async function processDueEmails(
     const sender: EmailSender = via.sender;
     const from = formatFrom(s.fromName || p.name, via.address);
     const viaInstance = !via.own;
-    if (viaInstance && config.emailMonthlyCap > 0 && (await instanceSentThisMonth(db, p.ownerId, now)) >= config.emailMonthlyCap) {
-      await mark("skipped", `Monthly limit of ${config.emailMonthlyCap} emails reached. Connect your own email for unlimited.`);
+    const cap = viaInstance ? await instanceMonthlyCap(db, config, p.ownerId, now) : 0;
+    if (cap > 0 && (await instanceSentThisMonth(db, p.ownerId, now)) >= cap) {
+      await mark("skipped", `Monthly limit of ${cap} emails reached. Connect your own email for unlimited.`);
       continue;
     }
 

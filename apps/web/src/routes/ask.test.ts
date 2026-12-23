@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { emailOptout } from "@laurels/db";
+import { emailOptout, user } from "@laurels/db";
 import type { EmailMessage, EmailSender } from "../email.ts";
 import { makeTestApp } from "../test/harness.ts";
 
@@ -145,5 +145,12 @@ describe("ask by email", () => {
     expect(res.status).toBe(403);
     expect(await res.json()).toMatchObject({ code: "verify-email" });
     expect(sent).toHaveLength(0);
+  });
+  it("gives accounts in their first week a smaller share of the server's email", async () => {
+    const { t, info } = await setup();
+    // Default cap is 50 a month; a new account gets 10 until it's a week old.
+    expect((await info()).monthlyCap).toBe(10);
+    await t.db.update(user).set({ createdAt: new Date(Date.now() - 8 * DAY) }).run();
+    expect((await info()).monthlyCap).toBe(50);
   });
 });
