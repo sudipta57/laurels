@@ -24,7 +24,8 @@ function friendly(code: string | undefined, message: string | undefined): string
 export function AuthPage({ config, invited = false, aiApp = false }: { config: AppConfig; invited?: boolean; aiApp?: boolean }) {
   const [smooth] = useSmooth();
   // Before launch there's no sign-up: the page is for whoever runs the server.
-  const [mode, setMode] = useState<Mode>(() => (config.waitlist ? "signin" : startMode()));
+  // Before launch, sign-up is for people invited from the waitlist: their email's link opens it.
+  const [mode, setMode] = useState<Mode>(startMode);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -148,7 +149,12 @@ export function AuthPage({ config, invited = false, aiApp = false }: { config: A
 
         <p className="muted small center-text">
           {mode === "signin" && config.waitlist ? (
-            <>Laurels isn't open yet. <a href="/#waitlist">Join the waitlist</a></>
+            <>
+              Laurels isn't open yet. <a href="/#waitlist">Join the waitlist</a>, or if you've been invited,{" "}
+              <button className="link" onClick={() => switchTo("signup")}>make your account</button>.
+            </>
+          ) : mode === "signup" && config.waitlist ? (
+            <>Only for addresses invited from the waitlist. Already have an account? <button className="link" onClick={() => switchTo("signin")}>Sign in</button></>
           ) : mode === "signin" ? (
             <>New here? <button className="link" onClick={() => switchTo("signup")}>Create an account</button></>
           ) : mode === "signup" ? (

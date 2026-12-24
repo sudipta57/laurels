@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { ChartColumn, CircleUserRound, Ellipsis, Folder, Inbox, LayoutDashboard, Mail, Plug, Settings, Share2, Users, type LucideIcon } from "lucide-react";
+import { ChartColumn, CircleUserRound, Ellipsis, Folder, Inbox, LayoutDashboard, Mail, Plug, Settings, Share2, ShieldCheck, Users, type LucideIcon } from "lucide-react";
 import { authClient, navigate } from "./lib.ts";
 import { usePresence } from "./motion.tsx";
 
@@ -39,6 +39,7 @@ export function SideLink({ href, active, icon, children }: { href: string; activ
 
 export const PROJECTS_ICON = Folder;
 export const ACCOUNT_ICON = CircleUserRound;
+export const ADMIN_ICON = ShieldCheck;
 
 /** The four pages people use most, along the bottom; the rest are under More. Short names fit five across. */
 const BOTTOM: { key: Tab; short: string }[] = [

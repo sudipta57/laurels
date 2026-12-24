@@ -188,3 +188,21 @@ export function slugify(name: string): string {
     .slice(0, 40)
     .replace(/-+$/g, "");
 }
+
+/** Whether the signed-in person runs this server (is in ADMIN_EMAILS). False until known. */
+export function useIsAdmin(userId: string | undefined): boolean {
+  const [admin, setAdmin] = useState(false);
+  useEffect(() => {
+    setAdmin(false);
+    if (!userId) return;
+    let live = true;
+    api<{ admin?: boolean }>("/me").then(
+      (me) => live && setAdmin(Boolean(me.admin)),
+      () => {},
+    );
+    return () => {
+      live = false;
+    };
+  }, [userId]);
+  return admin;
+}

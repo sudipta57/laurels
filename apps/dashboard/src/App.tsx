@@ -1,8 +1,9 @@
 import { Suspense, useEffect } from "react";
 import { ConfirmEmail } from "./ConfirmEmail.tsx";
 import { AuthPage, ResetPasswordPage } from "./AuthPage.tsx";
-import { authClient, navigate, useConfig, useIsPhone, usePath } from "./lib.ts";
-import { ACCOUNT_ICON, Icon, PROJECTS_ICON, SideLink, TabBar, TABS, type Tab } from "./nav.tsx";
+import { authClient, navigate, useConfig, useIsAdmin, useIsPhone, usePath } from "./lib.ts";
+import { ACCOUNT_ICON, ADMIN_ICON, Icon, PROJECTS_ICON, SideLink, TabBar, TABS, type Tab } from "./nav.tsx";
+import type { AdminTab } from "./AdminPage.tsx";
 import { Logo } from "./Logo.tsx";
 import { ProjectsPage } from "./ProjectsPage.tsx";
 import { SetupGuide } from "./SetupGuide.tsx";
@@ -14,6 +15,7 @@ const ProjectPage = lazyPage(() => import("./ProjectPage.tsx").then((m) => m.Pro
 const SettingsPage = lazyPage(() => import("./SettingsPage.tsx").then((m) => m.SettingsPage));
 const InvitePage = lazyPage(() => import("./InvitePage.tsx").then((m) => m.InvitePage));
 const ConsentPage = lazyPage(() => import("./ConsentPage.tsx").then((m) => m.ConsentPage));
+const AdminPage = lazyPage(() => import("./AdminPage.tsx").then((m) => m.AdminPage));
 const loading = <div className="center muted">Loading…</div>;
 
 export function App() {
@@ -21,6 +23,7 @@ export function App() {
   const config = useConfig();
   const path = usePath();
   const phone = useIsPhone();
+  const admin = useIsAdmin(session?.user.id);
 
   // Signed in from a "?signup" link: drop it, so signing out later shows the sign-in form.
   useEffect(() => {
@@ -53,6 +56,8 @@ export function App() {
   const match = path.match(/^\/app\/p\/([^/]+)(?:\/(inbox|numbers|wall|share|sales|team|connections|settings))?\/?$/);
   const tab = ((match?.[2] as Tab | undefined) ?? "inbox") satisfies Tab;
   const onSettings = clean === "/app/settings";
+  const adminMatch = clean.match(/^\/app\/admin(?:\/(waitlist|launch|activity))?$/);
+  const adminTab = adminMatch ? ((adminMatch[1] as AdminTab | undefined) ?? "overview") : null;
 
   const projectId = match?.[1];
   const guide = projectId && <SetupGuide key={projectId} projectId={projectId} path={path} compact={phone} />;
@@ -67,6 +72,17 @@ export function App() {
           <Logo onClick={(e) => (e.preventDefault(), navigate("/app/"))} />
           <div className="topbar-end">
             {guide}
+            {!projectId && admin && (
+              <a
+                className={`topbar-link${adminTab ? " active" : ""}`}
+                href="/app/admin"
+                aria-current={adminTab ? "page" : undefined}
+                onClick={(e) => (e.preventDefault(), navigate("/app/admin"))}
+              >
+                <Icon of={ADMIN_ICON} />
+                Admin
+              </a>
+            )}
             {!projectId && (
               <a
                 className={`topbar-link${onSettings ? " active" : ""}`}
@@ -84,9 +100,14 @@ export function App() {
         <aside className="side">
           <Logo onClick={(e) => (e.preventDefault(), navigate("/app/"))} />
           <nav aria-label="Main">
-            <SideLink href="/app/" active={!match && !onSettings} icon={PROJECTS_ICON}>
+            <SideLink href="/app/" active={!match && !onSettings && !adminTab} icon={PROJECTS_ICON}>
               Projects
             </SideLink>
+            {admin && (
+              <SideLink href="/app/admin" active={Boolean(adminTab)} icon={ADMIN_ICON}>
+                Admin
+              </SideLink>
+            )}
             {match && (
               <>
                 <div className="side-label">This project</div>
@@ -120,7 +141,7 @@ export function App() {
             Confirm your email address to join teams you're invited to and to send Ask by email.
           </ConfirmEmail>
         )}
-        {inviteToken ? <InvitePage token={inviteToken} myEmail={session.user.email} /> : onSettings ? <SettingsPage config={config} /> : match ? <ProjectPage key={match[1]} id={match[1]!} tab={tab} config={config} /> : <ProjectsPage publicUrl={config.publicUrl} />}
+        {inviteToken ? <InvitePage token={inviteToken} myEmail={session.user.email} /> : adminTab && admin ? <AdminPage tab={adminTab} /> : onSettings ? <SettingsPage config={config} /> : match ? <ProjectPage key={match[1]} id={match[1]!} tab={tab} config={config} /> : <ProjectsPage publicUrl={config.publicUrl} />}
         </div>
         </Suspense>
         </LoadError>
