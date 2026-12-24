@@ -20,7 +20,8 @@ import {
 import { sendAlerts } from "../alerts.ts";
 import { createKey, userFromBearer } from "../apikeys.ts";
 import type { Auth } from "../auth.ts";
-import { mayUseApp, WAITLIST_CLOSED, type Config } from "../config.ts";
+import { CONFIRM_INVITED, isAdmin, WAITLIST_CLOSED, type Config } from "../config.ts";
+import { appAccess } from "../instance.ts";
 import { requireProject, requireTestimonial, type Role } from "../access.ts";
 import { loadWall, projectSettings, toInboxItem, toPublic } from "../data.ts";
 import { loadStats } from "../stats.ts";
@@ -73,9 +74,12 @@ export function apiRoutes(
     await next();
   });
 
-  // While the waitlist is on, only admins get past here, whichever way they signed in.
+  // While the waitlist is on, only admins and invited people get past here, whichever way they signed in.
   api.use("*", async (c, next) => {
-    if (!mayUseApp(config, c.get("user").email)) return c.json({ error: WAITLIST_CLOSED, code: "waitlist" }, 403);
+    const access = await appAccess(db, config, c.get("user"));
+    if (access === "waitlist") return c.json({ error: WAITLIST_CLOSED, code: "waitlist" }, 403);
+    // They may still see who they are, to show the "confirm your email" banner.
+    if (access === "verify-email" && c.req.path !== "/api/me") return c.json({ error: CONFIRM_INVITED, code: "verify-email" }, 403);
     await next();
   });
 
@@ -129,7 +133,7 @@ export function apiRoutes(
 
   api.get("/me", (c) => {
     const u = c.get("user");
-    return c.json({ id: u.id, name: u.name, email: u.email, image: u.image });
+    return c.json({ id: u.id, name: u.name, email: u.email, image: u.image, admin: isAdmin(config, u.email) });
   });
 
   /* ---------- Projects ---------- */

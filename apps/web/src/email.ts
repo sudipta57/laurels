@@ -254,3 +254,23 @@ ${lines.map((l) => `<p style="margin:0 0 16px">${escapeHtml(l)}</p>`).join("\n")
 </body></html>`;
   return { subject, html, text };
 }
+
+/** Sent when an admin lets someone in from the waitlist. */
+export function waitlistInviteEmail(opts: { name: string | null; link: string }) {
+  const hi = greetingName(opts.name);
+  const subject = "You're in: your Laurels account is ready to make";
+  const lines = [
+    `${hi ? `Hi ${hi}, it's` : "It's"} your turn. Thanks for waiting!`,
+    "Make your account with this email address, confirm it, and you can start collecting testimonials right away.",
+  ];
+  const after = "Laurels is free and open source. Reply to this email if anything gets in your way.";
+  const text = [...lines, "", `Make your account: ${opts.link}`, "", after].join("\n");
+  const html = `<!doctype html><html><body style="margin:0;padding:24px;background:#F3EEE8;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#101614;line-height:1.5">
+<div style="max-width:520px;margin:0 auto;background:#fff;border:1px solid #E2DBD2;border-radius:20px;padding:28px">
+${lines.map((l) => `<p style="margin:0 0 16px">${escapeHtml(l)}</p>`).join("\n")}
+<p style="margin:24px 0"><a href="${escapeHtml(opts.link)}" style="display:inline-block;background:#1D2B4F;color:#fff;text-decoration:none;font-weight:600;padding:14px 24px;border-radius:999px">Make my account</a></p>
+<p style="margin:0;color:#545B58;font-size:14px">${escapeHtml(after)}</p>
+</div>
+</body></html>`;
+  return { subject, html, text };
+}

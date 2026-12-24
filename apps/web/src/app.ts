@@ -18,6 +18,8 @@ import { aiAppRoutes } from "./routes/aiapps.ts";
 import { appStoreImportRoutes } from "./routes/appstore.ts";
 import { webhookApiRoutes } from "./routes/webhooks.ts";
 import { waitlistRoutes } from "./routes/waitlist.ts";
+import { adminRoutes } from "./routes/admin.ts";
+import { createInstanceSettings } from "./instance.ts";
 import { cleanOrphanUploads, planOwnerCleanup, type MediaDeps } from "./media.ts";
 import { createSecretBox } from "./secrets.ts";
 import { formatFrom } from "./email.ts";
@@ -69,6 +71,12 @@ export function createApp(
   /** Tells the project's webhooks, in the background. */
   const emit = (c: Context, type: WebhookEvent, t: Testimonial | Testimonial[]) => deps.waitUntil(c, hooks.emit(type, t));
   const app = new Hono();
+  // Settings saved in the admin dashboard (like opening sign-up) apply within seconds, without a redeploy.
+  const settings = createInstanceSettings(db, config);
+  app.use("*", async (_c, next) => {
+    await settings.sync().catch((err: unknown) => console.error("[laurels] reading settings failed", err));
+    await next();
+  });
 
   // Embeds must work inside other sites' iframes, so frame-ancestors stays open.
   // YouTube embeds fail without a Referer, so keep the browser's default referrer policy.
@@ -111,13 +119,14 @@ export function createApp(
   app.route("/", waitlistRoutes(db, config, { clientIp: deps.clientIp, waitUntil: deps.waitUntil, sendEmail: sendAuthEmail }));
   app.route("/", publicRoutes(db, config, deps, emit, box));
   app.route("/", salesPublicRoutes(db, box));
-  const api = apiRoutes(db, auth, config, [salesApiRoutes(db, config, box, email), webhookApiRoutes(db, config, box, hooks), memberApiRoutes(db, config, Boolean(sendAuthEmail)), askRoutes(db, config, box, email, deps.waitUntil, Boolean(sendAuthEmail)), connectionRoutes(db, config, box, email, { storage: deps.storage, fetch: deps.storageFetch }), aiAppRoutes(db), appStoreImportRoutes(db, { fetch: deps.importFetch })], emit, { deps: media, later: deps.waitUntil });
+  const api = apiRoutes(db, auth, config, [salesApiRoutes(db, config, box, email), webhookApiRoutes(db, config, box, hooks), memberApiRoutes(db, config, Boolean(sendAuthEmail)), askRoutes(db, config, box, email, deps.waitUntil, Boolean(sendAuthEmail)), connectionRoutes(db, config, box, email, { storage: deps.storage, fetch: deps.storageFetch }), aiAppRoutes(db), appStoreImportRoutes(db, { fetch: deps.importFetch }), adminRoutes(db, config, settings, sendAuthEmail)], emit, { deps: media, later: deps.waitUntil });
   app.route("/api", api);
   // Your own AI app (Claude, ChatGPT, Cursor…) reads and manages testimonials through the same API.
   app.route("/", mcpRoutes(api, db, config, auth));
 
   /** Sends due sale emails (and moves saved keys to ENCRYPTION_KEY). Node runs it on a timer; Workers from a cron trigger. */
   const runEmailJob = async (now?: Date) => {
+    await settings.sync().catch(() => {});
     await rekeySecrets(db, box).catch((err: unknown) => console.error("[laurels] re-encrypting saved keys failed", err));
     await cleanOrphanUploads(db, media, now).catch((err: unknown) => console.error("[laurels] cleaning unused uploads failed", err));
     return processDueEmails(db, config, box, email, now);

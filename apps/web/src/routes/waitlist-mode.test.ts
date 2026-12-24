@@ -23,13 +23,13 @@ describe("waitlist mode", () => {
     expect(await (await t.req("/api/config")).json()).toMatchObject({ waitlist: true });
   });
 
-  it("lets nobody make an account, not even from a script", async () => {
+  it("lets nobody but an admin make an account, not even from a script", async () => {
     const t = makeTestApp({ WAITLIST: "on", ADMIN_EMAILS: ADMIN });
-    for (const email of ["new@example.test", ADMIN]) {
-      const res = await t.req("/api/auth/sign-up/email", { json: { name: "X", email, password: "password-123456" } });
-      expect(res.status).toBe(403);
-      expect(((await res.json()) as { message: string }).message).toMatch(/isn't open yet/);
-    }
+    const res = await t.req("/api/auth/sign-up/email", { json: { name: "X", email: "new@example.test", password: "password-123456" } });
+    expect(res.status).toBe(403);
+    expect(((await res.json()) as { message: string }).message).toMatch(/isn't open yet/);
+    // A fresh server's admin can still make theirs.
+    expect((await t.req("/api/auth/sign-up/email", { json: { name: "X", email: ADMIN, password: "password-123456" } })).status).toBe(200);
   });
 
   it("signs in admins only", async () => {

@@ -22,7 +22,8 @@ import {
   verification,
   type Database,
 } from "@laurels/db";
-import { mayUseApp, WAITLIST_CLOSED, type Config } from "./config.ts";
+import { WAITLIST_CLOSED, type Config } from "./config.ts";
+import { mayEnter } from "./instance.ts";
 import { passwordResetEmail, verifyEmailEmail } from "./email.ts";
 
 /** Sends one of the server's own emails (password resets). */
@@ -131,13 +132,13 @@ export function createAuth(
           },
         }
       : {}),
-    // While the waitlist is on, nobody can make an account and only admins get a session, however
-    // they try (password, a social button, an emailed link, an AI app's sign-in).
+    // While the waitlist is on, only admins and people invited from the waitlist can make an account
+    // or get a session, however they try (password, a social button, an emailed link, an AI app's sign-in).
     databaseHooks: {
       user: {
         create: {
-          before: async () => {
-            if (config.waitlist) throw new APIError("FORBIDDEN", { message: WAITLIST_CLOSED });
+          before: async (u: { email: string }) => {
+            if (!(await mayEnter(db, config, u.email))) throw new APIError("FORBIDDEN", { message: WAITLIST_CLOSED });
           },
         },
       },
@@ -146,7 +147,7 @@ export function createAuth(
           before: async (s: { userId: string }) => {
             if (!config.waitlist) return;
             const u = await db.select({ email: user.email }).from(user).where(eq(user.id, s.userId)).get();
-            if (!mayUseApp(config, u?.email)) throw new APIError("FORBIDDEN", { message: WAITLIST_CLOSED });
+            if (!(await mayEnter(db, config, u?.email))) throw new APIError("FORBIDDEN", { message: WAITLIST_CLOSED });
           },
         },
       },

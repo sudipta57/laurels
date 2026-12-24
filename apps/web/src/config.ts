@@ -123,10 +123,13 @@ function emailConfig(env: Env): Config["email"] {
   }
 }
 
-/** Whether this person may use the app: anyone normally, only admins while the waitlist is on. */
-export function mayUseApp(config: Pick<Config, "waitlist" | "adminEmails">, email: string | null | undefined): boolean {
-  return !config.waitlist || (!!email && config.adminEmails.includes(email.toLowerCase()));
+/** Whether this address runs the server (from ADMIN_EMAILS): always let in, and sees the admin dashboard. */
+export function isAdmin(config: Pick<Config, "adminEmails">, email: string | null | undefined): boolean {
+  return !!email && config.adminEmails.includes(email.toLowerCase());
 }
 
 /** Said to anyone else while the waitlist is on. */
 export const WAITLIST_CLOSED = "Laurels isn't open yet. Join the waitlist on the home page.";
+
+/** Said to someone invited from the waitlist who hasn't confirmed their address yet. */
+export const CONFIRM_INVITED = "Confirm your email address to get started: use the link we sent you, or send a new one from the banner.";
