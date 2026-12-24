@@ -61,6 +61,8 @@ export interface Project {
   settings: ProjectSettings;
   createdAt: string;
   counts?: { total: number; pending: number };
+  /** Set when the server's admins took its public pages down. */
+  takenDown?: { at: string; reason: string | null } | null;
 }
 
 export interface InboxItem extends PublicTestimonial {

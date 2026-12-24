@@ -56,7 +56,7 @@ export function App() {
   const match = path.match(/^\/app\/p\/([^/]+)(?:\/(inbox|numbers|wall|share|sales|team|connections|settings))?\/?$/);
   const tab = ((match?.[2] as Tab | undefined) ?? "inbox") satisfies Tab;
   const onSettings = clean === "/app/settings";
-  const adminMatch = clean.match(/^\/app\/admin(?:\/(waitlist|launch|activity))?$/);
+  const adminMatch = clean.match(/^\/app\/admin(?:\/(waitlist|accounts|projects|emails|health|launch|activity))?$/);
   const adminTab = adminMatch ? ((adminMatch[1] as AdminTab | undefined) ?? "overview") : null;
 
   const projectId = match?.[1];

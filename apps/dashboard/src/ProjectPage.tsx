@@ -47,6 +47,12 @@ export function ProjectPage({ id, tab, config }: { id: string; tab: Tab; config:
           </a>
         </div>
       </div>
+      {project.takenDown && (
+        <div className="alert" role="status">
+          The people who run this Laurels server took this project's public pages down
+          {project.takenDown.reason ? `: ${project.takenDown.reason}` : "."} Its wall, collection form and widgets show "not found", and its emails don't go out. Reply to any email from Laurels to ask about it.
+        </div>
+      )}
       <LoadError key={tab}>
       <Suspense fallback={<p className="muted">Loading…</p>}>
       <div className="page-in">

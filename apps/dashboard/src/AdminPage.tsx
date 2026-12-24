@@ -2,13 +2,18 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, formatDate, formatDateTime, navigate } from "./lib.ts";
 import { LineChart } from "./LineChart.tsx";
 import { useSmooth } from "./motion.tsx";
+import { AccountsTab, EmailsTab, HealthTab, ProjectsTab } from "./AdminManage.tsx";
 
 /** The admin dashboard, for the people in ADMIN_EMAILS: the waitlist, who's let in, and the launch switch. */
 
-export type AdminTab = "overview" | "waitlist" | "launch" | "activity";
+export type AdminTab = "overview" | "waitlist" | "accounts" | "projects" | "emails" | "health" | "launch" | "activity";
 export const ADMIN_TABS: { key: AdminTab; label: string }[] = [
   { key: "overview", label: "Overview" },
   { key: "waitlist", label: "Waitlist" },
+  { key: "accounts", label: "Accounts" },
+  { key: "projects", label: "Projects" },
+  { key: "emails", label: "Emails" },
+  { key: "health", label: "Health" },
   { key: "launch", label: "Launch" },
   { key: "activity", label: "Activity" },
 ];
@@ -65,7 +70,18 @@ export function AdminPage({ tab }: { tab: AdminTab }) {
           </button>
         ))}
       </div>
-      {tab === "overview" ? <OverviewTab /> : tab === "waitlist" ? <WaitlistTab /> : tab === "launch" ? <LaunchTab /> : <ActivityTab />}
+      {
+        {
+          overview: <OverviewTab />,
+          waitlist: <WaitlistTab />,
+          accounts: <AccountsTab />,
+          projects: <ProjectsTab />,
+          emails: <EmailsTab />,
+          health: <HealthTab />,
+          launch: <LaunchTab />,
+          activity: <ActivityTab />,
+        }[tab]
+      }
     </div>
   );
 }
@@ -413,6 +429,18 @@ const ACTION_WORDS: Record<string, string> = {
   "waitlist.remove": "Removed from the waitlist",
   "waitlist.export": "Exported the waitlist:",
   "settings.signupMode": "Set sign-up to",
+  "account.suspend": "Suspended",
+  "account.unsuspend": "Lifted the suspension of",
+  "account.signOut": "Signed out everywhere:",
+  "account.confirmEmail": "Confirmed the email of",
+  "account.delete": "Deleted the account",
+  "project.takeDown": "Took down",
+  "project.restore": "Put back up",
+  "project.delete": "Deleted the project",
+  "emails.retry": "Retried",
+  "emails.cancel": "Cancelled",
+  "job.run": "Ran the email job",
+  "errors.clear": "Cleared",
 };
 
 function ActivityTab() {
@@ -436,6 +464,7 @@ function ActivityTab() {
               <span className="muted small">{formatDateTime(r.createdAt)}</span>
               <span>
                 {ACTION_WORDS[r.action] ?? r.action} <strong>{r.action === "settings.signupMode" ? (r.target === "open" ? "open to everyone" : "waitlist") : r.target}</strong>
+                {typeof r.detail?.reason === "string" && <span className="muted">: {r.detail.reason}</span>}
               </span>
               <span className="muted small">{r.adminEmail}</span>
             </li>
