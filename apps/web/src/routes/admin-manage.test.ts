@@ -110,7 +110,7 @@ describe("admin: projects", () => {
 
 describe("admin: the email queue", () => {
   const queue = (t: ReturnType<typeof makeTestApp>, projectId: string, id: string, status: "pending" | "failed" | "sent", sendAt = new Date()) =>
-    t.db.insert(scheduledEmail).values({ id, projectId, kind: "ask", toEmail: `${id}@example.test`, sendAt, status, note: status === "failed" ? "Bounced" : null, message: "Would you?" }).run();
+    t.db.insert(scheduledEmail).values({ id, projectId, kind: "ask", toEmail: `${id}@example.test`, sendAt, status, note: status === "failed" ? "Bounced" : null }).run();
 
   it("lists, retries failed emails and cancels waiting ones", async () => {
     const { t, admin, p } = await setup();
