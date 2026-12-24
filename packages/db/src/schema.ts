@@ -19,6 +19,10 @@ export const user = sqliteTable("user", {
   image: text("image"),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
+  /** Set by an admin: no sign-in, no API, and the account's projects' public pages are off. */
+  suspendedAt: integer("suspended_at", { mode: "timestamp_ms" }),
+  /** Why, for the admins (never shown to the person). */
+  suspendedReason: text("suspended_reason"),
 });
 
 export const session = sqliteTable(
@@ -245,6 +249,10 @@ export const project = sqliteTable(
     stripeWebhookSecret: text("stripe_webhook_secret"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
+    /** Set by an admin (for abuse): the wall, form, widgets and emails stop; the team still sees the project. */
+    takenDownAt: integer("taken_down_at", { mode: "timestamp_ms" }),
+    /** Why, shown to the project's team. */
+    takenDownReason: text("taken_down_reason"),
   },
   (t) => [uniqueIndex("project_slug_uq").on(t.slug), index("project_owner_idx").on(t.ownerId)],
 );
@@ -553,3 +561,20 @@ export const adminAction = sqliteTable(
 );
 
 export type AdminAction = typeof adminAction.$inferSelect;
+
+/**
+ * Unexpected errors, so admins can see them in the dashboard (a Worker's logs can't be read from the app).
+ * Only the newest few hundred are kept.
+ */
+export const errorLog = sqliteTable(
+  "error_log",
+  {
+    id: text("id").primaryKey(),
+    /** Where: a request like `POST /api/projects`, or a job like `cron`. */
+    source: text("source").notNull(),
+    message: text("message").notNull(),
+    stack: text("stack"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("error_log_created_idx").on(t.createdAt)],
+);
