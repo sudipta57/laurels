@@ -1,4 +1,4 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, isNull } from "drizzle-orm";
 import { Hono } from "hono";
 import { emailOptout, project, scheduledEmail, type Database } from "@laurels/db";
 import { salesSecretsSchema } from "@laurels/shared";
@@ -23,7 +23,7 @@ export function salesPublicRoutes(db: Database, box: SecretBox) {
   app.post("/webhooks/stripe/:projectId", async (c) => {
     const id = c.req.param("projectId");
     if (!UUID.test(id)) return c.json({ error: "Not found" }, 404);
-    const p = await db.select().from(project).where(eq(project.id, id)).get();
+    const p = await db.select().from(project).where(and(eq(project.id, id), isNull(project.takenDownAt))).get();
     const secret = p ? await box.open(p.stripeWebhookSecret) : null;
     if (!p || !secret) return c.json({ error: "Not found" }, 404);
 

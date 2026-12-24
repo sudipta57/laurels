@@ -411,7 +411,7 @@ export function publicRoutes(
       .select({ t: testimonial, settings: project.settings })
       .from(testimonial)
       .innerJoin(project, eq(project.id, testimonial.projectId))
-      .where(and(eq(testimonial.id, id), eq(testimonial.status, "approved"), eq(testimonial.kind, "testimonial")))
+      .where(and(eq(testimonial.id, id), eq(testimonial.status, "approved"), eq(testimonial.kind, "testimonial"), isNull(project.takenDownAt)))
       .get();
     const s = t && projectSettings({ settings: t.settings });
     const on = s && (s.wall.gravatar || s.widgets.some((w) => w.gravatar));

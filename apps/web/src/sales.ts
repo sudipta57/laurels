@@ -133,15 +133,16 @@ export async function processDueEmails(
 ): Promise<Record<"sent" | "skipped" | "failed", number>> {
   const counts = { sent: 0, skipped: 0, failed: 0 };
   const due = await db
-    .select({ e: scheduledEmail, p: project })
+    .select({ e: scheduledEmail, p: project, ownerSuspendedAt: user.suspendedAt })
     .from(scheduledEmail)
     .innerJoin(project, eq(project.id, scheduledEmail.projectId))
+    .innerJoin(user, eq(user.id, project.ownerId))
     .where(and(eq(scheduledEmail.status, "pending"), lte(scheduledEmail.sendAt, now), only ? inArray(scheduledEmail.id, only) : undefined))
     .orderBy(scheduledEmail.sendAt)
     .limit(limit)
     .all();
 
-  for (const { e, p } of due) {
+  for (const { e, p, ownerSuspendedAt } of due) {
     const mark = async (status: "sent" | "skipped" | "failed", note: string | null, viaInstance = false) => {
       await db
         .update(scheduledEmail)
@@ -150,6 +151,10 @@ export async function processDueEmails(
         .run();
       counts[status]++;
     };
+    if (p.takenDownAt || ownerSuspendedAt) {
+      await mark("skipped", p.takenDownAt ? "The project was taken down" : "The owner's account is suspended");
+      continue;
+    }
     const settings = projectSettings(p);
     const s = settings.sales;
     const isThanks = e.kind === "thanks";

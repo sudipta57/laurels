@@ -1,5 +1,5 @@
-import { and, desc, eq, isNotNull } from "drizzle-orm";
-import { project, testimonial, type Database, type Project, type Testimonial } from "@laurels/db";
+import { and, desc, eq, isNotNull, isNull } from "drizzle-orm";
+import { project, testimonial, user, type Database, type Project, type Testimonial } from "@laurels/db";
 import {
   ANONYMOUS_NAME,
   projectSettingsSchema,
@@ -57,8 +57,18 @@ export function gravatarProxyUrl(publicUrl: string, t: Pick<Testimonial, "id" | 
   return `${publicUrl}/avatar/${t.id}`;
 }
 
+/**
+ * A project for its public pages (wall, form, widgets). None when an admin took it down or
+ * suspended its owner: those pages then show "not found".
+ */
 export async function findProjectBySlug(db: Database, slug: string): Promise<Project | undefined> {
-  return db.select().from(project).where(eq(project.slug, slug.toLowerCase())).get();
+  const row = await db
+    .select({ p: project })
+    .from(project)
+    .innerJoin(user, eq(user.id, project.ownerId))
+    .where(and(eq(project.slug, slug.toLowerCase()), isNull(project.takenDownAt), isNull(user.suspendedAt)))
+    .get();
+  return row?.p;
 }
 
 export interface LoadWallOptions {

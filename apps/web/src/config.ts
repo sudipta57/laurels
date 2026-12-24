@@ -131,5 +131,8 @@ export function isAdmin(config: Pick<Config, "adminEmails">, email: string | nul
 /** Said to anyone else while the waitlist is on. */
 export const WAITLIST_CLOSED = "Laurels isn't open yet. Join the waitlist on the home page.";
 
+/** Said to someone whose account an admin suspended. */
+export const ACCOUNT_SUSPENDED = "This account is suspended. If you think that's a mistake, reply to any email from Laurels.";
+
 /** Said to someone invited from the waitlist who hasn't confirmed their address yet. */
 export const CONFIRM_INVITED = "Confirm your email address to get started: use the link we sent you, or send a new one from the banner.";

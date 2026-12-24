@@ -20,6 +20,8 @@ import { webhookApiRoutes } from "./routes/webhooks.ts";
 import { waitlistRoutes } from "./routes/waitlist.ts";
 import { adminRoutes } from "./routes/admin.ts";
 import { createInstanceSettings } from "./instance.ts";
+import { recordError } from "./errors.ts";
+import { HTTPException } from "hono/http-exception";
 import { cleanOrphanUploads, planOwnerCleanup, type MediaDeps } from "./media.ts";
 import { createSecretBox } from "./secrets.ts";
 import { formatFrom } from "./email.ts";
@@ -71,6 +73,13 @@ export function createApp(
   /** Tells the project's webhooks, in the background. */
   const emit = (c: Context, type: WebhookEvent, t: Testimonial | Testimonial[]) => deps.waitUntil(c, hooks.emit(type, t));
   const app = new Hono();
+  // Unexpected errors: kept for the admin dashboard's Health tab, and a plain 500 for the caller.
+  app.onError((err, c) => {
+    if (err instanceof HTTPException) return err.getResponse();
+    console.error("[laurels]", c.req.method, c.req.path, err);
+    deps.waitUntil(c, recordError(db, `${c.req.method} ${c.req.routePath === "*" ? c.req.path : c.req.routePath}`, err));
+    return c.req.path.startsWith("/api/") ? c.json({ error: "Something went wrong on our side. Try again in a moment." }, 500) : c.text("Something went wrong on our side.", 500);
+  });
   // Settings saved in the admin dashboard (like opening sign-up) apply within seconds, without a redeploy.
   const settings = createInstanceSettings(db, config);
   app.use("*", async (_c, next) => {
@@ -119,17 +128,30 @@ export function createApp(
   app.route("/", waitlistRoutes(db, config, { clientIp: deps.clientIp, waitUntil: deps.waitUntil, sendEmail: sendAuthEmail }));
   app.route("/", publicRoutes(db, config, deps, emit, box));
   app.route("/", salesPublicRoutes(db, box));
-  const api = apiRoutes(db, auth, config, [salesApiRoutes(db, config, box, email), webhookApiRoutes(db, config, box, hooks), memberApiRoutes(db, config, Boolean(sendAuthEmail)), askRoutes(db, config, box, email, deps.waitUntil, Boolean(sendAuthEmail)), connectionRoutes(db, config, box, email, { storage: deps.storage, fetch: deps.storageFetch }), aiAppRoutes(db), appStoreImportRoutes(db, { fetch: deps.importFetch }), adminRoutes(db, config, settings, sendAuthEmail)], emit, { deps: media, later: deps.waitUntil });
+  const api = apiRoutes(db, auth, config, [salesApiRoutes(db, config, box, email), webhookApiRoutes(db, config, box, hooks), memberApiRoutes(db, config, Boolean(sendAuthEmail)), askRoutes(db, config, box, email, deps.waitUntil, Boolean(sendAuthEmail)), connectionRoutes(db, config, box, email, { storage: deps.storage, fetch: deps.storageFetch }), aiAppRoutes(db), appStoreImportRoutes(db, { fetch: deps.importFetch }), adminRoutes(db, config, settings, { sendEmail: sendAuthEmail, media, runJob: () => runEmailJob() })], emit, { deps: media, later: deps.waitUntil });
   app.route("/api", api);
   // Your own AI app (Claude, ChatGPT, Cursor…) reads and manages testimonials through the same API.
   app.route("/", mcpRoutes(api, db, config, auth));
 
   /** Sends due sale emails (and moves saved keys to ENCRYPTION_KEY). Node runs it on a timer; Workers from a cron trigger. */
   const runEmailJob = async (now?: Date) => {
+    const started = Date.now();
+    const failed = (what: string) => (err: unknown) => {
+      console.error(`[laurels] ${what} failed`, err);
+      return recordError(db, `job: ${what}`, err);
+    };
     await settings.sync().catch(() => {});
-    await rekeySecrets(db, box).catch((err: unknown) => console.error("[laurels] re-encrypting saved keys failed", err));
-    await cleanOrphanUploads(db, media, now).catch((err: unknown) => console.error("[laurels] cleaning unused uploads failed", err));
-    return processDueEmails(db, config, box, email, now);
+    await rekeySecrets(db, box).catch(failed("re-encrypting saved keys"));
+    await cleanOrphanUploads(db, media, now).catch(failed("cleaning unused uploads"));
+    try {
+      const result = await processDueEmails(db, config, box, email, now);
+      await settings.recordJob({ at: new Date(started).toISOString(), ms: Date.now() - started, ok: true, ...result }).catch(() => {});
+      return result;
+    } catch (err) {
+      await failed("sending emails")(err);
+      await settings.recordJob({ at: new Date(started).toISOString(), ms: Date.now() - started, ok: false, sent: 0, skipped: 0, failed: 0 }).catch(() => {});
+      throw err;
+    }
   };
 
   return { app, auth, runEmailJob };

@@ -20,7 +20,7 @@ import {
 import { sendAlerts } from "../alerts.ts";
 import { createKey, userFromBearer } from "../apikeys.ts";
 import type { Auth } from "../auth.ts";
-import { CONFIRM_INVITED, isAdmin, WAITLIST_CLOSED, type Config } from "../config.ts";
+import { ACCOUNT_SUSPENDED, CONFIRM_INVITED, isAdmin, WAITLIST_CLOSED, type Config } from "../config.ts";
 import { appAccess } from "../instance.ts";
 import { requireProject, requireTestimonial, type Role } from "../access.ts";
 import { loadWall, projectSettings, toInboxItem, toPublic } from "../data.ts";
@@ -77,6 +77,7 @@ export function apiRoutes(
   // While the waitlist is on, only admins and invited people get past here, whichever way they signed in.
   api.use("*", async (c, next) => {
     const access = await appAccess(db, config, c.get("user"));
+    if (access === "suspended") return c.json({ error: ACCOUNT_SUSPENDED, code: "suspended" }, 403);
     if (access === "waitlist") return c.json({ error: WAITLIST_CLOSED, code: "waitlist" }, 403);
     // They may still see who they are, to show the "confirm your email" banner.
     if (access === "verify-email" && c.req.path !== "/api/me") return c.json({ error: CONFIRM_INVITED, code: "verify-email" }, 403);
@@ -129,6 +130,8 @@ export function apiRoutes(
     role,
     settings: projectSettings(p),
     createdAt: p.createdAt.toISOString(),
+    /** Set when the server's admins took its public pages down, with their reason. */
+    takenDown: p.takenDownAt ? { at: p.takenDownAt.toISOString(), reason: p.takenDownReason } : null,
   });
 
   api.get("/me", (c) => {

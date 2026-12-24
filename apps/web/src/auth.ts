@@ -22,7 +22,7 @@ import {
   verification,
   type Database,
 } from "@laurels/db";
-import { WAITLIST_CLOSED, type Config } from "./config.ts";
+import { ACCOUNT_SUSPENDED, WAITLIST_CLOSED, type Config } from "./config.ts";
 import { mayEnter } from "./instance.ts";
 import { passwordResetEmail, verifyEmailEmail } from "./email.ts";
 
@@ -145,8 +145,8 @@ export function createAuth(
       session: {
         create: {
           before: async (s: { userId: string }) => {
-            if (!config.waitlist) return;
-            const u = await db.select({ email: user.email }).from(user).where(eq(user.id, s.userId)).get();
+            const u = await db.select({ email: user.email, suspendedAt: user.suspendedAt }).from(user).where(eq(user.id, s.userId)).get();
+            if (u?.suspendedAt) throw new APIError("FORBIDDEN", { message: ACCOUNT_SUSPENDED });
             if (!(await mayEnter(db, config, u?.email))) throw new APIError("FORBIDDEN", { message: WAITLIST_CLOSED });
           },
         },
