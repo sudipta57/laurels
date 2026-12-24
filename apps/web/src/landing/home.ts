@@ -1,8 +1,11 @@
 /**
- * The landing page's script (bundled to /assets/home.js): the WebGL wreath, the testimonial deck
- * that becomes a wall as you scroll, reveal-on-scroll, the typing terminal and the waitlist forms.
+ * The landing page's script (bundled to /assets/home.js): the hero's "collected from everywhere" picture, the embed
+ * demo, the testimonial deck that becomes a wall as you scroll, reveal-on-scroll, the typing terminal and the
+ * waitlist forms.
  * The page works without it: forms post normally and everything is visible.
  */
+
+import { startEmbedDemo, startFlow } from "./flow.ts";
 
 const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const $$ = <T extends Element>(sel: string, root: ParentNode = document) => [...root.querySelectorAll<T>(sel)];
@@ -10,15 +13,12 @@ const clamp = (v: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 document.documentElement.classList.add("js");
 
-/* ---------- The wreath ---------- */
+/* ---------- The hero's picture and the embed demo ---------- */
 
-// three.js is most of the download, so it loads on its own while the rest of the page already works.
-const canvas = document.querySelector<HTMLCanvasElement>("#wreath");
-if (canvas) {
-  void import("./wreath.ts").then(({ startWreath }) => {
-    if (startWreath(canvas, { still })) document.documentElement.classList.add("gl");
-  });
-}
+const flow = document.querySelector<HTMLElement>("[data-flow]");
+if (flow) startFlow(flow, still);
+const embed = document.querySelector<HTMLElement>("[data-embed]");
+if (embed) startEmbedDemo(embed, still);
 
 /* ---------- Waitlist forms ---------- */
 

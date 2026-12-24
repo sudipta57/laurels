@@ -58,12 +58,31 @@ body{background:var(--bg)}
   background:radial-gradient(60% 50% at 50% 62%,rgba(255,104,69,.16),transparent 70%),radial-gradient(80% 70% at 50% 0%,#16224A 0%,var(--night) 62%)}
 .hero::before{content:"";position:absolute;inset:0;z-index:-2;background-image:radial-gradient(rgba(255,255,255,.09) 1px,transparent 1px);background-size:22px 22px;
   -webkit-mask-image:radial-gradient(70% 60% at 50% 55%,#000 30%,transparent 75%);mask-image:radial-gradient(70% 60% at 50% 55%,#000 30%,transparent 75%)}
-#wreath{position:absolute;inset:0;width:100%;height:100%;z-index:-1;opacity:0;transition:opacity 1.2s ease}
-.gl #wreath{opacity:1}
-/* On phones the wreath crowns the headline instead of sitting behind the paragraph. */
-@media (max-width:600px){#wreath{height:44%;top:70px}.gl #wreath{opacity:.75}}
-.hero-fallback{position:absolute;z-index:-1;width:min(78vh,92vw);opacity:.22}
-.gl .hero-fallback{display:none}
+/* Kind words fly in from everywhere and land on one wall. The script draws the paths and the flying dots. */
+.flow{position:relative;width:min(760px,100%);margin-top:18px;display:grid;grid-template-columns:150px 1fr 250px;align-items:center;min-height:212px}
+.flow-src{display:flex;flex-direction:column;gap:12px;position:relative;z-index:1}
+.chip{display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:rgba(21,28,51,.9);border:1px solid #2A3350;color:#E4E8F2;font-size:.9rem;font-weight:500;white-space:nowrap;transition:border-color .3s,box-shadow .3s}
+.chip svg{color:#D8BE8A;flex:none}
+.chip.ping{border-color:#FF6845;box-shadow:0 0 0 4px rgba(255,104,69,.14)}
+.flow-wall{grid-column:3;position:relative;z-index:1;background:rgba(21,28,51,.92);border:1px solid #D8BE8A;border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.flow-wall-head{display:flex;justify-content:space-between;align-items:baseline;color:#D8BE8A;font-size:.85rem;font-weight:600}
+.flow-count{color:#C7CFE0;font-weight:500;font-variant-numeric:tabular-nums}
+.slots{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.slot{height:38px;border-radius:8px;background:#0A0F1E;display:flex;flex-direction:column;justify-content:center;gap:5px;padding:0 8px;transition:background-color .35s,transform .35s cubic-bezier(.2,.8,.2,1)}
+.slot i{display:block;height:4px;border-radius:2px;background:transparent;transition:background-color .35s}
+.slot i+i{width:60%}
+.slot.on{background:#1A2342;transform:scale(1.04)}
+.slot.on i{background:#D8BE8A}
+.slot.on.hot i{background:#FF6845}
+.flow svg.lines{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.flow .lines path{fill:none;stroke:#2A3350;stroke-width:1.2;stroke-dasharray:3 5}
+.flow .lines circle{fill:#FF6845}
+@media (max-width:640px){
+  .flow{grid-template-columns:1fr;gap:56px;min-height:0;margin-top:8px}
+  .flow-src{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .chip{justify-content:center;padding:7px 10px;font-size:.85rem}
+  .flow-wall{grid-column:1;width:min(300px,100%);justify-self:center}
+}
 .hero-in{position:relative;max-width:760px;padding:120px 24px 80px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:22px;
   transform:translateY(calc(var(--hero-out,0) * -60px));opacity:calc(1 - var(--hero-out,0) * 1.4)}
 .pill.glass{background:rgba(255,255,255,.07);color:#DCE3F2;border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(6px)}
@@ -150,6 +169,26 @@ th.us{color:var(--navy)}
 .arrow-link{display:inline-flex;align-items:center;gap:6px;align-self:flex-start}
 pre.term{flex:1 1 440px;margin:0;background:var(--night);color:#DFE5F0;border-radius:20px;padding:28px;font:15px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-x:auto;box-shadow:0 30px 60px rgba(10,15,30,.25)}
 pre.term .c{color:#7E8A9E}
+/* "Paste it once": the snippet types itself, then the page beside it fills with a wall. */
+.split > .embed-demo{flex:1 1 520px;display:grid;flex-direction:row;grid-template-columns:1fr 1fr;gap:18px;align-items:center}
+.embed-code{background:var(--night);color:#DFE5F0;border-radius:18px;padding:20px;font:13px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;min-height:170px;word-break:break-all;box-shadow:0 30px 60px rgba(10,15,30,.25)}
+.embed-code .c{color:#7E8A9E}
+.embed-code .caret{display:inline-block;width:8px;height:15px;background:#D8BE8A;vertical-align:-3px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.browser{background:#fff;border:1px solid #E2DBD2;border-radius:16px;overflow:hidden;box-shadow:0 20px 50px rgba(16,22,20,.1)}
+.browser-bar{height:26px;background:#EFE9E1;display:flex;gap:6px;align-items:center;padding:0 12px}
+.browser-bar i{width:9px;height:9px;border-radius:50%;background:#D9D0C4}
+.browser-bar i:first-child{background:#FF6845}
+.browser-body{padding:16px;display:flex;flex-direction:column;gap:8px}
+.browser-body .ln{height:10px;border-radius:4px;background:#E7E0D7}
+.browser-body .ln.short{width:55%;background:#D3CABE}
+.mini-wall{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:8px;min-height:96px;align-items:start}
+.mini-wall b{display:block;border-radius:7px;background:#1D2B4F;height:34px;transition:opacity .4s,transform .4s cubic-bezier(.2,.8,.2,1)}
+.mini-wall b:nth-child(3n+2){height:46px}
+.mini-wall b:nth-child(4n+2){background:#FF6845}
+.js .embed-demo[data-live] .mini-wall b{opacity:0;transform:translateY(8px) scale(.92)}
+.js .embed-demo[data-live] .mini-wall.on b{opacity:1;transform:none}
+@media (max-width:640px){.split > .embed-demo{grid-template-columns:1fr}}
 
 /* Final call */
 .final{position:relative;overflow:hidden;background:radial-gradient(50% 60% at 50% 100%,rgba(255,104,69,.22),transparent 70%),var(--night)}
@@ -161,8 +200,28 @@ pre.term .c{color:#7E8A9E}
 .footer-in{max-width:1160px;margin:0 auto;padding:28px 24px;display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;font-size:.9rem}
 .footer a{color:#AEB8CF}
 .footer nav{display:flex;gap:20px}
-@media (prefers-reduced-motion:reduce){.word,.wl-done{opacity:1;transform:none;filter:none}.note path{stroke-dashoffset:0}.js [data-reveal]{opacity:1;transform:none}}
+/* Wide screens: words on the left, the picture on the right, both above the fold. */
+@media (min-width:1080px){
+  .hero-in{max-width:1200px;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);column-gap:56px;row-gap:22px;text-align:left;justify-items:start;align-content:center}
+  .hero-in > *{grid-column:1}
+  .hero h1{font-size:clamp(4rem,6.4vw,6.2rem)}
+  .hero .lead{max-width:520px}
+  .hero-in > .flow{grid-column:2;grid-row:1 / span 6;align-self:center;margin-top:0;width:100%;grid-template-columns:165px 1fr 290px}
+  .flow .chip{padding:10px 16px;font-size:1rem}
+  .flow-src{gap:16px}
+  .flow-wall{padding:18px;border-radius:22px}
+  .slot{height:48px}
+}
+@media (prefers-reduced-motion:reduce){.word,.wl-done{opacity:1;transform:none;filter:none}.note path{stroke-dashoffset:0}.js [data-reveal]{opacity:1;transform:none}.embed-code .caret{animation:none}}
 `;
+
+/** Where kind words come from, in the hero's animation. */
+const FLOW_SOURCES: { label: string; icon: IconName }[] = [
+  { label: "Emails", icon: "mail" },
+  { label: "Social posts", icon: "link" },
+  { label: "Reviews", icon: "star" },
+  { label: "Videos", icon: "video" },
+];
 
 function ExampleCard(props: (typeof EXAMPLES)[number]) {
   return (
@@ -215,9 +274,9 @@ function Words(props: { text: string; start: number; class?: string }) {
   );
 }
 
-export function HomePage(props: { waitlist?: boolean; joined?: string | null } = {}) {
+export function HomePage(props: { waitlist?: boolean; joined?: string | null; publicUrl?: string } = {}) {
   const waitlist = props.waitlist ?? false;
-  const mark = `<svg class="hero-fallback" viewBox="0 0 64 64" aria-hidden="true"><path d="M27 49C17 44 13 33 20 17M37 49c10-5 14-16 7-32" stroke="#F3E6C8" stroke-width="1.6" fill="none" stroke-linecap="round"/><circle cx="32" cy="48" r="2.4" fill="#FF6845"/></svg>`;
+  const host = (props.publicUrl ?? "https://your-laurels.example").replace(/^https?:\/\//, "");
   return (
     <Layout
       title="Laurels: open-source testimonial wall"
@@ -237,8 +296,6 @@ export function HomePage(props: { waitlist?: boolean; joined?: string | null } =
 
       <main>
         <section class="hero dark" id="waitlist" aria-labelledby="hero-title">
-          <canvas id="wreath" aria-hidden="true"></canvas>
-          {raw(mark)}
           <div class="hero-in">
             <span class="pill glass">
               <span class="dot" aria-hidden="true"></span>
@@ -264,6 +321,21 @@ export function HomePage(props: { waitlist?: boolean; joined?: string | null } =
                 <a class="btn big coral" href="/app/?signup">Create your free wall</a>
               </div>
             )}
+            <div class="flow" data-flow="" role="img" aria-label="Kind words from emails, social posts, reviews and videos all landing on one wall">
+              <div class="flow-src">
+                {FLOW_SOURCES.map((f) => (
+                  <span class="chip">{raw(iconSvg(f.icon, { size: "16px" }))}{f.label}</span>
+                ))}
+              </div>
+              <div class="flow-wall">
+                <div class="flow-wall-head"><span>Your wall</span><span class="flow-count" aria-hidden="true"></span></div>
+                <div class="slots">
+                  {Array.from({ length: 9 }, () => (
+                    <span class="slot"><i></i><i></i></span>
+                  ))}
+                </div>
+              </div>
+            </div>
           </div>
           <span class="scroll-cue" aria-hidden="true">Scroll</span>
         </section>
@@ -280,6 +352,38 @@ export function HomePage(props: { waitlist?: boolean; joined?: string | null } =
                 {EXAMPLES.map((c) => (
                   <ExampleCard {...c} />
                 ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="split" id="embed">
+          <div data-reveal="">
+            <p class="eyebrow">One snippet</p>
+            <h2>Paste it once. It keeps itself up to date.</h2>
+            <p>Copy the snippet into Webflow, WordPress, Framer, Shopify or plain HTML. Every testimonial you approve shows up on your site, with no redeploy.</p>
+          </div>
+          <div class="embed-demo" data-embed="" data-reveal="">
+            <div class="embed-code" aria-label="The embed snippet">
+              <span class="c">&lt;!-- your site --&gt;</span>
+              <br />
+              <span class="typed" data-text={`<div data-laurels-wall="acme"></div>\n<script src="https://${host}/widget.js" async></script>`}>
+                {`<div data-laurels-wall="acme"></div>`}
+                <br />
+                {`<script src="https://${host}/widget.js" async></script>`}
+              </span>
+              <span class="caret" aria-hidden="true"></span>
+            </div>
+            <div class="browser" aria-hidden="true">
+              <div class="browser-bar"><i></i><i></i><i></i></div>
+              <div class="browser-body">
+                <span class="ln short"></span>
+                <span class="ln"></span>
+                <div class="mini-wall">
+                  {Array.from({ length: 6 }, () => (
+                    <b></b>
+                  ))}
+                </div>
               </div>
             </div>
           </div>

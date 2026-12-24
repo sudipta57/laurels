@@ -1,4 +1,4 @@
-// Bundles the landing page's script (three.js wreath, scroll effects, waitlist forms) into
+// Bundles the landing page's script (hero animation, scroll effects, waitlist forms) into
 // public/assets/landing/. Run by build.mjs and build-worker.mjs, and before `pnpm dev`.
 import { build } from "esbuild";
 import { rmSync } from "node:fs";
