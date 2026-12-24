@@ -523,3 +523,33 @@ export const waitlist = sqliteTable(
 );
 
 export type WaitlistEntry = typeof waitlist.$inferSelect;
+
+/**
+ * Settings the admin dashboard changes without a redeploy. Each overrides the env var of the same
+ * meaning; a missing row means "use the env var". Values are JSON.
+ */
+export const instanceSetting = sqliteTable("instance_setting", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+  updatedBy: text("updated_by"),
+  updatedAt: updatedAt(),
+});
+
+/** Everything an admin did from the admin dashboard. Never edited or deleted by the app. */
+export const adminAction = sqliteTable(
+  "admin_action",
+  {
+    id: text("id").primaryKey(),
+    adminEmail: text("admin_email").notNull(),
+    /** What was done, like `waitlist.invite` or `settings.update`. */
+    action: text("action").notNull(),
+    /** What it was done to, in words: an address, "12 people", a setting's name. */
+    target: text("target"),
+    /** Anything else worth keeping, as JSON. */
+    detail: text("detail"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("admin_action_created_idx").on(t.createdAt)],
+);
+
+export type AdminAction = typeof adminAction.$inferSelect;
