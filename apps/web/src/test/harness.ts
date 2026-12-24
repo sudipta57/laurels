@@ -1,3 +1,4 @@
+import { createAdminAccount } from "../admin-account.ts";
 import { createNodeDatabase } from "@laurels/db/node";
 import { user } from "@laurels/db";
 import { eq } from "drizzle-orm";
@@ -50,13 +51,21 @@ export function makeTestApp(env: Record<string, string> = {}, opts: { storage?: 
     return cookie;
   }
 
+  /** The server's admin account, made the only way it can be (as pnpm create-admin does), then signed in. */
+  async function signUpAdmin(email: string) {
+    await createAdminAccount(db, { email, password: "password-123456" });
+    const res = await req("/api/auth/sign-in/email", { json: { email, password: "password-123456" } });
+    if (!res.ok) throw new Error(`admin sign-in failed: ${res.status} ${await res.text()}`);
+    return res.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
+  }
+
   async function createProject(cookie: string, slug = `p-${Math.random().toString(36).slice(2, 8)}`) {
     const res = await req("/api/projects", { json: { name: "Acme", slug }, cookie });
     if (res.status !== 201) throw new Error(`create project failed: ${res.status}`);
     return (await res.json()) as { id: string; slug: string };
   }
 
-  return { app, db, config, req, signUp, createProject, flush, runEmailJob };
+  return { app, db, config, req, signUp, signUpAdmin, createProject, flush, runEmailJob };
 }
 
 /** In-memory stand-in for S3: "uploads" are recorded with put(). */

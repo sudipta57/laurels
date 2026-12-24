@@ -24,6 +24,11 @@ export function App() {
   const path = usePath();
   const phone = useIsPhone();
   const admin = useIsAdmin(session?.user.id);
+  const cleanPath = path.replace(/\/$/, "");
+  const adminOnlyRedirect = Boolean(admin) && !cleanPath.startsWith("/app/admin") && cleanPath !== "/app/settings" && cleanPath !== "/app/oauth/consent" && !(cleanPath === "/app" && isOAuthSignIn());
+  useEffect(() => {
+    if (adminOnlyRedirect) navigate("/app/admin");
+  }, [adminOnlyRedirect]);
 
   // Signed in from a "?signup" link: drop it, so signing out later shows the sign-in form.
   useEffect(() => {
@@ -53,6 +58,11 @@ export function App() {
       </LoadError>
     );
 
+  // Admin accounts run the server and nothing else: no projects of their own (use a separate
+  // account for those), so the admin panel is all they see.
+  if (admin === null) return <div className="center muted">Loading…</div>;
+  if (admin && adminOnlyRedirect) return <div className="center muted">Loading…</div>;
+
   const match = path.match(/^\/app\/p\/([^/]+)(?:\/(inbox|numbers|wall|share|sales|team|connections|settings))?\/?$/);
   const tab = ((match?.[2] as Tab | undefined) ?? "inbox") satisfies Tab;
   const onSettings = clean === "/app/settings";
@@ -69,7 +79,7 @@ export function App() {
       </a>
       {phone ? (
         <header className="topbar">
-          <Logo onClick={(e) => (e.preventDefault(), navigate("/app/"))} />
+          <Logo onClick={(e) => (e.preventDefault(), navigate(admin ? "/app/admin" : "/app/"))} />
           <div className="topbar-end">
             {guide}
             {!projectId && admin && (
@@ -98,14 +108,15 @@ export function App() {
         </header>
       ) : (
         <aside className="side">
-          <Logo onClick={(e) => (e.preventDefault(), navigate("/app/"))} />
+          <Logo onClick={(e) => (e.preventDefault(), navigate(admin ? "/app/admin" : "/app/"))} />
           <nav aria-label="Main">
-            <SideLink href="/app/" active={!match && !onSettings && !adminTab} icon={PROJECTS_ICON}>
-              Projects
-            </SideLink>
-            {admin && (
+            {admin ? (
               <SideLink href="/app/admin" active={Boolean(adminTab)} icon={ADMIN_ICON}>
                 Admin
+              </SideLink>
+            ) : (
+              <SideLink href="/app/" active={!match && !onSettings} icon={PROJECTS_ICON}>
+                Projects
               </SideLink>
             )}
             {match && (
@@ -136,7 +147,7 @@ export function App() {
         <LoadError key={match ? `project:${match[1]}` : path}>
         <Suspense fallback={<p className="muted">Loading…</p>}>
         <div className="page-in">
-        {config.emailVerification && !session.user.emailVerified && !inviteToken && (
+        {config.emailVerification && !session.user.emailVerified && !inviteToken && !admin && (
           <ConfirmEmail email={session.user.email} callbackURL={path}>
             Confirm your email address to join teams you're invited to and to send Ask by email.
           </ConfirmEmail>

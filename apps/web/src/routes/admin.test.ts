@@ -13,7 +13,7 @@ async function setup() {
   const sent: EmailMessage[] = [];
   const sender: EmailSender = { send: async (m) => (sent.push(m), { ok: true }) };
   const t = makeTestApp({ WAITLIST: "on", ADMIN_EMAILS: ADMIN, EMAIL_PROVIDER: "log", EMAIL_FROM: "Laurels <hello@laurels.test>" }, { email: { instance: sender, byo: () => sender } });
-  const admin = await t.signUp(ADMIN);
+  const admin = await t.signUpAdmin(ADMIN);
   for (const [i, email] of ["ana@example.test", "ben@example.test", "cy@example.test"].entries()) {
     await t.db.insert(waitlist).values({ id: `w${i}`, email, name: i === 0 ? "Ana Lima" : null, source: i === 2 ? "producthunt" : null, createdAt: new Date(Date.UTC(2026, 11, 1 + i)) }).run();
   }

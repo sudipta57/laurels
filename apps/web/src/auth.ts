@@ -22,7 +22,7 @@ import {
   verification,
   type Database,
 } from "@laurels/db";
-import { ACCOUNT_SUSPENDED, WAITLIST_CLOSED, type Config } from "./config.ts";
+import { ACCOUNT_SUSPENDED, ADMIN_SIGNUP_REFUSED, isAdmin, WAITLIST_CLOSED, type Config } from "./config.ts";
 import { mayEnter } from "./instance.ts";
 import { passwordResetEmail, verifyEmailEmail } from "./email.ts";
 
@@ -138,7 +138,20 @@ export function createAuth(
       user: {
         create: {
           before: async (u: { email: string }) => {
+            // The admin account is made beforehand (pnpm create-admin), never by signing up: otherwise
+            // whoever signed up first with that address would run the server.
+            if (isAdmin(config, u.email)) throw new APIError("FORBIDDEN", { message: config.waitlist ? WAITLIST_CLOSED : ADMIN_SIGNUP_REFUSED });
             if (!(await mayEnter(db, config, u.email))) throw new APIError("FORBIDDEN", { message: WAITLIST_CLOSED });
+          },
+        },
+      },
+      account: {
+        create: {
+          // Nor can a GitHub or Google sign-in be linked to it: the admin signs in with the password only.
+          before: async (a: { userId: string; providerId: string }) => {
+            if (a.providerId === "credential") return;
+            const u = await db.select({ email: user.email }).from(user).where(eq(user.id, a.userId)).get();
+            if (u && isAdmin(config, u.email)) throw new APIError("FORBIDDEN", { message: ADMIN_SIGNUP_REFUSED });
           },
         },
       },

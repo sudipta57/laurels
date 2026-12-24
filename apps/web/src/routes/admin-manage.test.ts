@@ -12,7 +12,7 @@ const signIn = (t: ReturnType<typeof makeTestApp>, email: string) => t.req("/api
 /** An open server with its admin and one ordinary account that owns a project. */
 async function setup() {
   const t = makeTestApp({ ADMIN_EMAILS: ADMIN });
-  const admin = await t.signUp(ADMIN);
+  const admin = await t.signUpAdmin(ADMIN);
   const cookie = await t.signUp("ana@example.test");
   const p = await t.createProject(cookie, "ana-shop");
   const ana = (await t.db.select().from(user).where(eq(user.email, "ana@example.test")).get())!;

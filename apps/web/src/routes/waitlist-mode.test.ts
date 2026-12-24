@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { makeTestApp } from "../test/harness.ts";
+import { adminAccountSql, createAdminAccount } from "../admin-account.ts";
 
 const ADMIN = "owner@example.test";
 
 /** Accounts made while the server was open, then the waitlist switched on. */
 async function setup() {
   const t = makeTestApp({ ADMIN_EMAILS: ` ${ADMIN.toUpperCase()} , other-admin@example.test` });
-  const adminCookie = await t.signUp(ADMIN);
+  const adminCookie = await t.signUpAdmin(ADMIN);
   const userCookie = await t.signUp("someone@example.test");
   const key = ((await (await t.req("/api/keys", { json: { name: "CLI" }, cookie: userCookie })).json()) as { token: string }).token;
   t.config.waitlist = true;
@@ -28,8 +29,27 @@ describe("waitlist mode", () => {
     const res = await t.req("/api/auth/sign-up/email", { json: { name: "X", email: "new@example.test", password: "password-123456" } });
     expect(res.status).toBe(403);
     expect(((await res.json()) as { message: string }).message).toMatch(/isn't open yet/);
-    // A fresh server's admin can still make theirs.
-    expect((await t.req("/api/auth/sign-up/email", { json: { name: "X", email: ADMIN, password: "password-123456" } })).status).toBe(200);
+    // Not even with the admin's address: that account is made beforehand, with pnpm create-admin.
+    expect((await t.req("/api/auth/sign-up/email", { json: { name: "X", email: ADMIN, password: "password-123456" } })).status).toBe(403);
+  });
+
+  it("never lets anyone sign up with an admin's address, even when open", async () => {
+    const t = makeTestApp({ ADMIN_EMAILS: ADMIN });
+    const res = await t.req("/api/auth/sign-up/email", { json: { name: "X", email: ADMIN.toUpperCase(), password: "password-123456" } });
+    expect(res.status).toBe(403);
+    expect(((await res.json()) as { message: string }).message).toMatch(/can't be used to sign up/);
+  });
+
+  it("makes the admin account beforehand, and resets its password the same way", async () => {
+    const t = makeTestApp({ WAITLIST: "on", ADMIN_EMAILS: ADMIN });
+    const cookie = await t.signUpAdmin(ADMIN);
+    expect(await (await t.req("/api/me", { cookie })).json()).toMatchObject({ admin: true });
+    await createAdminAccount(t.db, { email: ADMIN, password: "a-new-password-99" });
+    // The old password stops working and the old session is signed out.
+    expect((await t.req("/api/me", { cookie })).status).toBe(401);
+    expect((await signIn(t, ADMIN)).status).toBe(401);
+    expect((await t.req("/api/auth/sign-in/email", { json: { email: ADMIN, password: "a-new-password-99" } })).status).toBe(200);
+    await expect(adminAccountSql({ email: ADMIN, password: "short" })).rejects.toThrow(/at least 12/);
   });
 
   it("signs in admins only", async () => {

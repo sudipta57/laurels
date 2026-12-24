@@ -191,20 +191,22 @@ export function slugify(name: string): string {
     .replace(/-+$/g, "");
 }
 
-/** Whether the signed-in person runs this server (is in ADMIN_EMAILS). False until known. */
-export function useIsAdmin(userId: string | undefined): boolean {
-  const [admin, setAdmin] = useState(false);
+/**
+ * Whether the signed-in person runs this server (is in ADMIN_EMAILS). Null until known, so the
+ * dashboard doesn't flash the customer pages before switching to the admin panel.
+ */
+export function useIsAdmin(userId: string | undefined): boolean | null {
+  const [admin, setAdmin] = useState<{ id: string; admin: boolean } | null>(null);
   useEffect(() => {
-    setAdmin(false);
     if (!userId) return;
     let live = true;
     api<{ admin?: boolean }>("/me").then(
-      (me) => live && setAdmin(Boolean(me.admin)),
-      () => {},
+      (me) => live && setAdmin({ id: userId, admin: Boolean(me.admin) }),
+      () => live && setAdmin({ id: userId, admin: false }),
     );
     return () => {
       live = false;
     };
   }, [userId]);
-  return admin;
+  return admin && admin.id === userId ? admin.admin : null;
 }
