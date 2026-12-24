@@ -106,7 +106,7 @@ export function publicRoutes(
     deps.waitUntil(c, bump(db, projectId, kind, target).catch((err: unknown) => console.error("[laurels] count failed", err)));
   };
 
-  app.get("/", (c) => c.html(<HomePage waitlist={config.waitlist} joined={c.req.query("joined") ?? null} publicUrl={config.publicUrl} />));
+  app.get("/", (c) => c.html(<HomePage waitlist={config.waitlist} joined={c.req.query("joined") ?? null} publicUrl={config.publicUrl} videoUploadCap={config.videoUploadCap} />));
 
   /* ---------- Collection link ---------- */
 

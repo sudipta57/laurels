@@ -153,16 +153,6 @@ body{background:var(--bg)}
 .js [data-reveal]{opacity:0;transform:translateY(28px);transition:opacity .8s cubic-bezier(.2,.7,.2,1),transform .8s cubic-bezier(.2,.7,.2,1);transition-delay:calc(var(--i,0) * 70ms)}
 .js [data-reveal].in{opacity:1;transform:none}
 
-.band{background:var(--paper);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.band-in{max-width:960px;margin:0 auto;padding:100px 24px}
-.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:20px;background:#fff}
-table{width:100%;border-collapse:collapse;min-width:560px}
-th,td{padding:16px 20px;text-align:left}
-thead tr{background:var(--bg)}
-tbody tr{border-top:1px solid #EDE7DF}
-td.us{font-weight:600}
-td.them{color:var(--muted)}
-th.us{color:var(--navy)}
 .split{max-width:1160px;margin:0 auto;padding:110px 24px;display:flex;flex-wrap:wrap;gap:48px;align-items:center}
 .split > div{flex:1 1 380px;display:flex;flex-direction:column;gap:16px}
 .split p{margin:0;color:var(--body);font-size:1.05rem}
@@ -200,6 +190,40 @@ pre.term .c{color:#7E8A9E}
 .footer-in{max-width:1160px;margin:0 auto;padding:28px 24px;display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;font-size:.9rem}
 .footer a{color:#AEB8CF}
 .footer nav{display:flex;gap:20px}
+/* Laurels vs Senja */
+.vs{background:var(--paper);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.vs-in{max-width:1160px;margin:0 auto;padding:110px 24px}
+.vs-prices{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:28px}
+.vs-price{display:flex;flex-direction:column;gap:4px;padding:24px;border-radius:22px;background:#fff;border:1px solid var(--line)}
+.vs-price.us{background:var(--night);border-color:var(--night);color:#F3EEE8}
+.vs-plan{font-weight:600;font-size:.95rem;color:var(--muted)}
+.vs-price.us .vs-plan{color:#D8BE8A}
+.vs-amount{font-family:var(--display);font-size:3rem;font-weight:700;letter-spacing:-.04em;line-height:1.1}
+.vs-amount small{font-size:1rem;font-weight:500;letter-spacing:0;color:var(--muted);margin-left:4px}
+.vs-per{font-size:.9rem;color:var(--muted)}
+.vs-price.us .vs-per{color:#C7CFE0}
+.vs-table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:22px;background:#fff;-webkit-overflow-scrolling:touch}
+.vs-table{width:100%;border-collapse:separate;border-spacing:0;min-width:860px;font-size:.95rem}
+.vs-table th,.vs-table td{padding:14px 16px;text-align:left;vertical-align:top;border-bottom:1px solid #EFE9E1}
+.vs-table thead th{font-weight:700;font-size:1rem;color:var(--text);padding-top:20px;padding-bottom:16px;vertical-align:bottom}
+.vs-table thead th small{display:block;font-weight:500;font-size:.8rem;color:var(--muted);margin-top:2px}
+.vs-table thead th.us{color:var(--navy)}
+.vs-table tbody th[scope=row]{font-weight:600;color:var(--text);width:24%}
+.vs-table tbody th small{display:block;font-weight:400;font-size:.8rem;color:var(--muted);margin-top:3px;line-height:1.4}
+.vs-table td{color:var(--body);width:19%}
+.vs-table td svg{vertical-align:-3px;margin-right:6px;flex:none}
+.vs-table td.yes svg{color:#1F7A45}
+.vs-table td.no{color:var(--muted)}
+.vs-table td.no svg{color:#B9AFA2}
+.vs-table td.us{background:rgba(29,43,79,.045);font-weight:600;color:var(--text)}
+.vs-table td.us.yes svg{color:var(--coral)}
+.vs-group th{background:var(--bg);font-size:.75rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--star);padding:10px 16px}
+.vs-table tbody:last-child tr:last-child > *{border-bottom:0}
+.vs-table th[scope=row],.vs-table thead th:first-child{position:sticky;left:0;background:#fff;z-index:1}
+.vs-group th{position:static}
+.vs-note{margin:16px 4px 0;font-size:.85rem;color:var(--muted)}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (max-width:760px){.vs-prices{grid-template-columns:1fr}.vs-in{padding:80px 16px}.vs-table th[scope=row]{min-width:170px}}
 /* Wide screens: words on the left, the picture on the right, both above the fold. */
 @media (min-width:1080px){
   .hero-in{max-width:1200px;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);column-gap:56px;row-gap:22px;text-align:left;justify-items:start;align-content:center}
@@ -214,6 +238,59 @@ pre.term .c{color:#7E8A9E}
 }
 @media (prefers-reduced-motion:reduce){.word,.wl-done{opacity:1;transform:none;filter:none}.note path{stroke-dashoffset:0}.js [data-reveal]{opacity:1;transform:none}.embed-code .caret{animation:none}}
 `;
+
+type Cell = { t: string; y?: boolean };
+const yes = (t = ""): Cell => ({ t, y: true });
+const no = (t = ""): Cell => ({ t, y: false });
+
+/**
+ * Laurels next to Senja's three plans. Senja's side comes from senja.io/pricing (checked 24 December 2026);
+ * Laurels' video allowance comes from this server's own settings, so the page never overstates it.
+ */
+function compareGroups(videoCap: number): { title: string; rows: { label: string; hint?: string; cells: Cell[] }[] }[] {
+  const video = videoCap > 0 ? `${videoCap} on us, then connect your own storage and keep going free, no limit` : "Free, no limit";
+  return [
+    {
+      title: "Collecting",
+      rows: [
+        { label: "Testimonials", cells: [yes("Unlimited"), no("15 in total, then new ones are hidden"), yes("Unlimited"), yes("Unlimited")] },
+        { label: "Collection forms", cells: [yes("Unlimited"), { t: "1" }, { t: "3" }, yes("Unlimited")] },
+        {
+          label: "Video testimonials",
+          hint: "Your own storage: Cloudflare R2, Amazon S3, Backblaze B2 or any S3-compatible bucket",
+          cells: [yes(video), { t: "Count toward the 15; SD downloads" }, yes("HD downloads"), yes("HD downloads")],
+        },
+        { label: "Import from other sites", cells: [{ t: "X and app store links read for you; others pasted in" }, yes("18+ sites"), yes("18+ sites, kept in sync"), yes("18+ sites, kept in sync")] },
+      ],
+    },
+    {
+      title: "Showing",
+      rows: [
+        { label: "Walls and widgets", cells: [yes("Unlimited"), yes("Unlimited, with Senja's branding"), yes("Unlimited"), yes("Unlimited")] },
+        { label: "Remove the \u201cmade with\u201d badge", cells: [yes("Free"), no(), yes(), yes()] },
+        { label: "Star ratings in Google results", hint: "Rich snippets", cells: [yes("Free"), no(), no(), yes()] },
+        { label: "Translation", cells: [no(), no(), no(), yes("20 languages")] },
+      ],
+    },
+    {
+      title: "Team and tools",
+      rows: [
+        { label: "Projects", cells: [yes("Unlimited"), { t: "1" }, { t: "1" }, { t: "5, then $10/month each" }] },
+        { label: "Team members", cells: [yes("Unlimited"), { t: "1" }, { t: "2" }, { t: "5, then $5/month each" }] },
+        { label: "Webhooks and API", cells: [yes("Free"), { t: "API only" }, yes("Plus Zapier"), yes("Plus Zapier")] },
+        { label: "AI case studies and reels", cells: [no(), yes(), yes(), yes()] },
+      ],
+    },
+    {
+      title: "Your data",
+      rows: [
+        { label: "Source code", cells: [yes("Open (AGPL-3.0)"), no("Closed"), no("Closed"), no("Closed")] },
+        { label: "Run it on your own server", cells: [yes("Docker or Cloudflare's free tier"), no(), no(), no()] },
+        { label: "If you stop paying", cells: [yes("Nothing to stop paying"), { t: "—" }, no("Anything over 15 is hidden"), no("Anything over 15 is hidden")] },
+      ],
+    },
+  ];
+}
 
 /** Where kind words come from, in the hero's animation. */
 const FLOW_SOURCES: { label: string; icon: IconName }[] = [
@@ -274,7 +351,7 @@ function Words(props: { text: string; start: number; class?: string }) {
   );
 }
 
-export function HomePage(props: { waitlist?: boolean; joined?: string | null; publicUrl?: string } = {}) {
+export function HomePage(props: { waitlist?: boolean; joined?: string | null; publicUrl?: string; videoUploadCap?: number } = {}) {
   const waitlist = props.waitlist ?? false;
   const host = (props.publicUrl ?? "https://your-laurels.example").replace(/^https?:\/\//, "");
   return (
@@ -405,24 +482,63 @@ export function HomePage(props: { waitlist?: boolean; joined?: string | null; pu
           </div>
         </section>
 
-        <section class="band" id="compare">
-          <div class="band-in" data-reveal="">
-            <p class="eyebrow">No paywall on praise</p>
-            <h2>The honest comparison</h2>
-            <p class="lead">Typical prices from paid testimonial tools' public pricing pages, December 2026.</p>
-            <div class="table-wrap">
-              <table>
+        <section class="vs" id="compare" aria-labelledby="compare-title">
+          <div class="vs-in">
+            <div class="section-head" data-reveal="">
+              <p class="eyebrow">Laurels vs Senja</p>
+              <h2 id="compare-title">Everything Senja charges for, free.</h2>
+              <p class="lead">Senja is a good product with a paywall in front of most of it. Here's the honest side by side, including where Senja is ahead.</p>
+            </div>
+            <div class="vs-prices" data-reveal="">
+              <div class="vs-price us">
+                <span class="vs-plan">Laurels</span>
+                <span class="vs-amount">$0</span>
+                <span class="vs-per">forever, every feature</span>
+              </div>
+              <div class="vs-price">
+                <span class="vs-plan">Senja Starter</span>
+                <span class="vs-amount">$29<small>/month</small></span>
+                <span class="vs-per">$348 a year · 3 forms, 1 project</span>
+              </div>
+              <div class="vs-price">
+                <span class="vs-plan">Senja Pro</span>
+                <span class="vs-amount">$59<small>/month</small></span>
+                <span class="vs-per">$708 a year · 5 projects, 5 seats</span>
+              </div>
+            </div>
+            <div class="vs-table-wrap" data-reveal="">
+              <table class="vs-table">
+                <caption class="sr-only">Laurels compared with Senja's Free, Starter and Pro plans</caption>
                 <thead>
-                  <tr><th scope="col">What you get</th><th scope="col" class="us">Laurels</th><th scope="col">Typical paid tool</th></tr>
+                  <tr>
+                    <th scope="col"><span class="sr-only">Feature</span></th>
+                    <th scope="col" class="us">Laurels<small>Free</small></th>
+                    <th scope="col">Senja Free<small>$0</small></th>
+                    <th scope="col">Senja Starter<small>$29/month</small></th>
+                    <th scope="col">Senja Pro<small>$59/month</small></th>
+                  </tr>
                 </thead>
-                <tbody>
-                  <tr><td>Testimonials on the free plan</td><td class="us">Unlimited</td><td class="them">Capped, often at 10–15</td></tr>
-                  <tr><td>Remove the “made with” badge</td><td class="us">Free</td><td class="them">From $29 a month</td></tr>
-                  <tr><td>Export or self-host your data</td><td class="us">Yes, one command</td><td class="them">No</td></tr>
-                  <tr><td>Source code</td><td class="us">Open (AGPL-3.0)</td><td class="them">Closed</td></tr>
-                </tbody>
+                {compareGroups(props.videoUploadCap ?? 0).map((g) => (
+                  <tbody>
+                    <tr class="vs-group"><th scope="rowgroup" colspan={5}>{g.title}</th></tr>
+                    {g.rows.map((r) => (
+                      <tr>
+                        <th scope="row">{r.label}{r.hint && <small>{r.hint}</small>}</th>
+                        {r.cells.map((c, i) => (
+                          <td class={`${i === 0 ? "us " : ""}${c.y === true ? "yes" : c.y === false ? "no" : ""}`}>
+                            {c.y === true ? raw(iconSvg("check", { size: "16px" })) : c.y === false ? raw(iconSvg("close", { size: "14px" })) : null}
+                            <span>{c.t}</span>
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                ))}
               </table>
             </div>
+            <p class="vs-note">
+              Senja's plans and limits from <a href="https://senja.io/pricing" rel="noopener nofollow">senja.io/pricing</a> and its help pages, checked 24 December 2026. Prices in US dollars. Senja is a trademark of its owner; Laurels isn't affiliated with it.
+            </p>
           </div>
         </section>
 

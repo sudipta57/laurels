@@ -23,7 +23,7 @@ describe("landing page", () => {
     const html = String(HomePage());
     expect(html).toContain("laurels.</span>");
     expect(html).toContain("Example wall");
-    expect(html).toContain("The honest comparison");
+    expect(html).toContain("Everything Senja charges for, free.");
     expect(html).toContain("/assets/fonts/inter.woff2");
     expect(html).toContain('href="/app/?signup"');
     expect(html).not.toContain("data-waitlist");
