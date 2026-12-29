@@ -53,4 +53,4 @@ node scripts/setup-minio.mjs   # creates a public-read bucket and prints the S3_
 ## Good to know
 
 - An upload link that isn't used, or a video recorded but never sent, leaves an unused file. Laurels deletes these itself after a day (the same scheduled job that sends emails, so on Cloudflare it needs the cron trigger). Each form allows 100 upload links a day.
-- Costs on R2 at 1,000 active users are about $1 a month (see plan.md, section 9).
+- Costs on R2 at 1,000 active users are about $1 a month.

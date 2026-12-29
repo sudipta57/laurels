@@ -10,7 +10,7 @@ Laurels is an open-source testimonial wall: people collect testimonials through 
 - It runs on Node with SQLite (self-hosted, Docker) or on Cloudflare Workers with D1 (the hosted version, `(assumed)` multi-tenant: many unrelated teams share one deployment).
 - Uploaded photos and videos go straight from the browser to an S3-compatible bucket by presigned link. Email goes out through the server's sender or a project's own Resend or SES key.
 - Also shipped: an embed script (`packages/widget`), a Chrome extension (`apps/extension`), a WordPress plugin (`plugins/wordpress`) and shared code (`packages/shared`, `packages/db`).
-- Does not ship: tests (`*.test.ts`, `apps/web/tests`), the demo (`apps/web/src/demo.ts`), `scripts/`, `docs/`, `plan.md`, `HANDOFF.md`, `research/`.
+- Does not ship: tests (`*.test.ts`, `apps/web/tests`), the demo (`apps/web/src/demo.ts`), `scripts/`, `docs/`.
 
 ## Principals
 - P1 Anonymous visitor: anyone on the internet. Controls: every field of the public collection form, upload requests, query strings on public pages and the widget API, unsubscribe and webhook requests. Trusted for: reading what a project chooses to publish; submitting one testimonial. Nothing else.

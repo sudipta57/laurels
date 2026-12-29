@@ -4,7 +4,7 @@
 
 Collect testimonials with one link, approve the best ones, and show them on your site with one snippet, as a public page, or as a static HTML file that search engines can read.
 
-> Status: V1 and most of phase 2 are done (new design, eleven widget templates, team roles, AI apps, your own storage and email). Not launched yet. See [plan.md](plan.md) for the roadmap.
+> Status: V1 and most of phase 2 are done (new design, eleven widget templates, team roles, AI apps, your own storage and email). Not launched yet. See the [roadmap](ROADMAP.md).
 
 ## What works today
 
