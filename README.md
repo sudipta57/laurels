@@ -128,8 +128,11 @@ See [.env.example](.env.example). Key settings:
 
 ## License
 
-- The app (`apps/web`, `apps/dashboard`) is **AGPL-3.0**.
-- The widget and shared packages (`packages/*`) are **MIT**, so they're safe to embed anywhere.
+- The app (`apps/web`, `apps/dashboard`), and anything not listed below, is **AGPL-3.0**: see [LICENSE](LICENSE).
+- The widget and shared packages (`packages/*`) and the browser extension (`apps/extension`) are **MIT**, so they're safe to embed anywhere.
+- The WordPress plugin (`plugins/wordpress`) is **GPL-2.0-or-later**.
+
+Each of those folders has its own `LICENSE` file.
 
 "Laurels" and the laurel logo are trademarks of the project. Forks are welcome under the license, but please use a different name.
 
