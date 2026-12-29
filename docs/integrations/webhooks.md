@@ -34,7 +34,7 @@ A `POST` with a JSON body:
   "id": "evt_6f1c…",
   "type": "testimonial.created",
   "createdAt": "2026-12-21T18:04:11.000Z",
-  "project": { "id": "…", "name": "Acme Notes", "slug": "acme-notes", "wallUrl": "https://laurels.dev/w/acme-notes" },
+  "project": { "id": "…", "name": "Acme Notes", "slug": "acme-notes", "wallUrl": "https://laurels.codewithsudipta.com/w/acme-notes" },
   "testimonial": {
     "id": "…",
     "kind": "testimonial",

@@ -4,7 +4,7 @@ Paste this where you want the wall to appear. Replace `your-slug` with your proj
 
 ```html
 <div data-laurels-wall="your-slug"></div>
-<script src="https://laurels.dev/widget.js" async></script>
+<script src="https://laurels.codewithsudipta.com/widget.js" async></script>
 ```
 
 - The wall loads inside Shadow DOM, so your site's CSS can't break it and its CSS can't leak into your site.
@@ -19,7 +19,7 @@ Each project can have up to 20 widgets besides its wall, for example a rating ba
 
 ```html
 <div data-laurels-wall="your-slug" data-laurels-widget="abc123"></div>
-<script src="https://laurels.dev/widget.js" async></script>
+<script src="https://laurels.codewithsudipta.com/widget.js" async></script>
 ```
 
 - The **toast popup** floats in the bottom-left corner of the page wherever you put its `div`, shows one testimonial at a time, and stays closed for the rest of the visit once someone closes it.
@@ -32,7 +32,7 @@ Every approved testimonial also has its own page, `/w/your-slug/t/<id>`, to link
 
 ```html
 <div data-laurels-wall="your-slug" data-laurels-testimonial="9a085a98-…"></div>
-<script src="https://laurels.dev/widget.js" async></script>
+<script src="https://laurels.codewithsudipta.com/widget.js" async></script>
 ```
 
 For Notion and other iframes, use `/w/your-slug/t/<id>/embed`. It shows in your wall's colours and theme. If the testimonial is hidden or deleted later, the page and the embed go away too.
@@ -48,7 +48,7 @@ Search engines don't always run widget scripts. For the best of both:
 <div data-laurels-wall="your-slug">
   <!-- static export goes here: readable without JavaScript -->
 </div>
-<script src="https://laurels.dev/widget.js" async></script>
+<script src="https://laurels.codewithsudipta.com/widget.js" async></script>
 ```
 
 Visitors with JavaScript see the live wall; search engines read the static copy.

@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name:       Laurels Testimonial Wall
- * Plugin URI:        https://laurels.dev
+ * Plugin URI:        https://laurels.codewithsudipta.com
  * Description:       Show your Laurels testimonial wall or widgets anywhere with the [laurels wall="your-slug"] shortcode.
  * Version:           0.1.0
  * Requires at least: 6.3
@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 const LAURELS_OPTION      = 'laurels_base_url';
-const LAURELS_DEFAULT_URL = 'https://laurels.dev';
+const LAURELS_DEFAULT_URL = 'https://laurels.codewithsudipta.com';
 
 /**
  * The Laurels address to load walls from, without a trailing slash.
@@ -163,7 +163,7 @@ function laurels_render_settings_page() {
 					<th scope="row"><label for="laurels_base_url"><?php esc_html_e( 'Laurels address', 'laurels' ); ?></label></th>
 					<td>
 						<input type="url" id="laurels_base_url" name="<?php echo esc_attr( LAURELS_OPTION ); ?>" class="regular-text" value="<?php echo esc_attr( laurels_base_url() ); ?>" />
-						<p class="description"><?php esc_html_e( 'Use https://laurels.dev, or the address of your own Laurels server.', 'laurels' ); ?></p>
+						<p class="description"><?php esc_html_e( 'Use https://laurels.codewithsudipta.com, or the address of your own Laurels server.', 'laurels' ); ?></p>
 					</td>
 				</tr>
 			</table>

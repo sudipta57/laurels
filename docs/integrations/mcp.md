@@ -11,7 +11,7 @@ It runs on your AI app's own plan, so it costs Laurels nothing and has no usage 
 
 ## Connect
 
-The server address is your Laurels address plus `/mcp`, for example `https://laurels.dev/mcp`.
+The server address is your Laurels address plus `/mcp`, for example `https://laurels.codewithsudipta.com/mcp`.
 
 **Claude and ChatGPT apps** (and any app that signs in with OAuth): add a custom connector with that address. The app sends you to Laurels to sign in, shows what it will be able to do, and asks you to allow it. No key needed. Apps connected this way are listed under **Account → Use with your AI app → Connected apps**, where **Disconnect** cuts them off at once.
 
@@ -20,7 +20,7 @@ The server address is your Laurels address plus `/mcp`, for example `https://lau
 **Claude Code**
 
 ```bash
-claude mcp add --transport http laurels https://laurels.dev/mcp --header "Authorization: Bearer YOUR_API_KEY"
+claude mcp add --transport http laurels https://laurels.codewithsudipta.com/mcp --header "Authorization: Bearer YOUR_API_KEY"
 ```
 
 **Cursor, Windsurf and most other apps** (their MCP settings file):
@@ -29,7 +29,7 @@ claude mcp add --transport http laurels https://laurels.dev/mcp --header "Author
 {
   "mcpServers": {
     "laurels": {
-      "url": "https://laurels.dev/mcp",
+      "url": "https://laurels.codewithsudipta.com/mcp",
       "headers": { "Authorization": "Bearer YOUR_API_KEY" }
     }
   }
@@ -43,7 +43,7 @@ claude mcp add --transport http laurels https://laurels.dev/mcp --header "Author
   "servers": {
     "laurels": {
       "type": "http",
-      "url": "https://laurels.dev/mcp",
+      "url": "https://laurels.codewithsudipta.com/mcp",
       "headers": { "Authorization": "Bearer YOUR_API_KEY" }
     }
   }

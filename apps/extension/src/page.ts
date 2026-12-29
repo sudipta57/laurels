@@ -1,6 +1,6 @@
 /** Pure helpers (no chrome APIs), so they can be unit tested. */
 
-/** "https://laurels.dev/" → "https://laurels.dev". Null if it isn't an http(s) address. */
+/** "https://laurels.codewithsudipta.com/" → "https://laurels.codewithsudipta.com". Null if it isn't an http(s) address. */
 export function normaliseBaseUrl(raw: string): string | null {
   try {
     const u = new URL(raw.trim());

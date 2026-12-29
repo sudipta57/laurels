@@ -4,7 +4,7 @@
  *   <div data-laurels-wall="your-slug"></div>
  *   <div data-laurels-wall="your-slug" data-laurels-widget="widget-id"></div>
  *   <div data-laurels-wall="your-slug" data-laurels-testimonial="testimonial-id"></div>
- *   <script src="https://laurels.dev/widget.js" async></script>
+ *   <script src="https://laurels.codewithsudipta.com/widget.js" async></script>
  *
  * The wall arrives already rendered (and escaped) by the server, then goes
  * inside Shadow DOM so the host site's CSS can't break it. Anything inside the

@@ -5,7 +5,8 @@ import { SOURCE_ICONS, sourceFor } from "./source-icons.ts";
 import { isSafeMediaUrl, isVideoFileUrl } from "./uploads.ts";
 import { parseVideoUrl, videoEmbedUrl } from "./video.ts";
 
-export const LAURELS_HOME = "https://laurels.dev";
+/** Where "Made with Laurels" links go: the hosted version's address. */
+export const LAURELS_HOME = "https://laurels.codewithsudipta.com";
 
 /** The Lucide star, drawn in the star colour through a CSS mask. */
 const STAR_MASK = iconCssUrl("star", { filled: true, strokeWidth: 1.5 });

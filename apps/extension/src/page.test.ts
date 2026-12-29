@@ -3,13 +3,13 @@ import { guessAuthor, isPostUrl, normaliseBaseUrl } from "./page.ts";
 
 describe("normaliseBaseUrl", () => {
   it("keeps only the origin", () => {
-    expect(normaliseBaseUrl("https://laurels.dev/app/ ")).toBe("https://laurels.dev");
+    expect(normaliseBaseUrl("https://laurels.codewithsudipta.com/app/ ")).toBe("https://laurels.codewithsudipta.com");
     expect(normaliseBaseUrl("http://localhost:3000/")).toBe("http://localhost:3000");
   });
   it("refuses plain http on the internet and non-web links", () => {
-    expect(normaliseBaseUrl("http://laurels.dev")).toBeNull();
+    expect(normaliseBaseUrl("http://laurels.codewithsudipta.com")).toBeNull();
     expect(normaliseBaseUrl("javascript:alert(1)")).toBeNull();
-    expect(normaliseBaseUrl("laurels.dev")).toBeNull();
+    expect(normaliseBaseUrl("laurels.codewithsudipta.com")).toBeNull();
   });
 });
 

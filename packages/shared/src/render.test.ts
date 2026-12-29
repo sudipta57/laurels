@@ -155,8 +155,8 @@ describe("templates", () => {
 
   it("rating badge: exact average, stars filled to match, count, and a link to the wall", () => {
     const items = [{ ...base, rating: 5 }, { ...base, id: "2", rating: 4 }, { ...base, id: "3", rating: 5 }];
-    const html = renderWall(items, wallSettingsSchema.parse({ layout: "badge" }), { badge: false, wallUrl: "https://laurels.dev/w/acme" }).html;
-    expect(html).toContain('<a class="lw-rating" href="https://laurels.dev/w/acme"');
+    const html = renderWall(items, wallSettingsSchema.parse({ layout: "badge" }), { badge: false, wallUrl: "https://laurels.codewithsudipta.com/w/acme" }).html;
+    expect(html).toContain('<a class="lw-rating" href="https://laurels.codewithsudipta.com/w/acme"');
     expect(html).toContain('<b class="lw-rating-num">4.7</b>');
     expect(html).toContain('aria-label="4.7 out of 5 stars"');
     expect(html).toContain('style="width:94%"');

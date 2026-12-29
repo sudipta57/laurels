@@ -26,7 +26,7 @@ const input = {
   authorCompany: null,
   text: "Great @everyone <https://evil.example|click>",
   rating: 4,
-  inboxUrl: "https://laurels.dev/app/p/1/inbox",
+  inboxUrl: "https://laurels.codewithsudipta.com/app/p/1/inbox",
 };
 
 describe("payloads", () => {

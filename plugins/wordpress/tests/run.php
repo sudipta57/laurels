@@ -32,8 +32,8 @@ function check( $name, $cond ) {
 
 $out = laurels_shortcode( array( 'wall' => 'acme-notes' ) );
 check( 'renders the wall div', str_contains( $out, 'data-laurels-wall="acme-notes"' ) );
-check( 'has a no-JS fallback link', str_contains( $out, 'href="https://laurels.dev/w/acme-notes"' ) );
-check( 'enqueues the default widget async in footer', ( $GLOBALS['scripts'] ? reset( $GLOBALS['scripts'] ) : null ) === array( 'https://laurels.dev/widget.js', array( 'in_footer' => true, 'strategy' => 'async' ) ) );
+check( 'has a no-JS fallback link', str_contains( $out, 'href="https://laurels.codewithsudipta.com/w/acme-notes"' ) );
+check( 'enqueues the default widget async in footer', ( $GLOBALS['scripts'] ? reset( $GLOBALS['scripts'] ) : null ) === array( 'https://laurels.codewithsudipta.com/widget.js', array( 'in_footer' => true, 'strategy' => 'async' ) ) );
 
 $GLOBALS['scripts'] = array();
 laurels_shortcode( array( 'wall' => 'a-b-c' ) );
@@ -51,11 +51,11 @@ $out = laurels_shortcode( array( 'wall' => 'acme-notes' ) );
 check( 'uses the configured server', str_contains( $out, 'https://reviews.example.com/w/acme-notes' ) && reset( $GLOBALS['scripts'] )[0] === 'https://reviews.example.com/widget.js' );
 
 $GLOBALS['options']['laurels_base_url'] = 'javascript:alert(1)';
-check( 'ignores an unsafe configured server', laurels_base_url() === 'https://laurels.dev' );
+check( 'ignores an unsafe configured server', laurels_base_url() === 'https://laurels.codewithsudipta.com' );
 
 $GLOBALS['scripts'] = array();
 laurels_shortcode( array( 'wall' => 'acme-notes', 'url' => 'javascript:alert(1)' ) );
-check( 'ignores an unsafe per-wall url', reset( $GLOBALS['scripts'] )[0] === 'https://laurels.dev/widget.js' );
+check( 'ignores an unsafe per-wall url', reset( $GLOBALS['scripts'] )[0] === 'https://laurels.codewithsudipta.com/widget.js' );
 
 $out = laurels_shortcode( array( 'wall' => 'acme-notes', 'widget' => 'hero1' ) );
 check( 'renders a widget', str_contains( $out, 'data-laurels-wall="acme-notes" data-laurels-widget="hero1"' ) );

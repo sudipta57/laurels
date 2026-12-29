@@ -1,6 +1,9 @@
 import { normaliseBaseUrl } from "./page.ts";
 import { api, clearSettings, finishConnecting, getSettings, saveSettings, setConnecting, takeConnectError, type ConnectResult } from "./storage.ts";
 
+/** The hosted version, until someone enters their own server's address. */
+const DEFAULT_URL = "https://laurels.codewithsudipta.com";
+
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
 interface Project {
@@ -30,7 +33,7 @@ async function loadProjects(baseUrl: string, apiKey: string, selected?: string) 
 
 async function init() {
   const s = await getSettings();
-  $<HTMLInputElement>("baseUrl").value = s.baseUrl ?? "https://laurels.dev";
+  $<HTMLInputElement>("baseUrl").value = s.baseUrl ?? DEFAULT_URL;
   if (s.baseUrl && s.apiKey) {
     show("connected");
     $("who").textContent = `${s.email ?? "Connected"} · ${new URL(s.baseUrl).host}`;
@@ -43,7 +46,7 @@ async function init() {
   } else {
     show("connect");
   }
-  $<HTMLAnchorElement>("keysLink").href = `${normaliseBaseUrl($<HTMLInputElement>("baseUrl").value) ?? "https://laurels.dev"}/app/settings`;
+  $<HTMLAnchorElement>("keysLink").href = `${normaliseBaseUrl($<HTMLInputElement>("baseUrl").value) ?? DEFAULT_URL}/app/settings`;
 }
 
 $("connectForm").addEventListener("submit", async (e) => {

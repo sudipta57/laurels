@@ -1,4 +1,4 @@
-import { MAX_VIDEO_SECONDS, iconCssUrl, iconSvg, logoSvg, type FormSettings } from "@laurels/shared";
+import { LAURELS_HOME, MAX_VIDEO_SECONDS, iconCssUrl, iconSvg, logoSvg, type FormSettings } from "@laurels/shared";
 import { raw } from "hono/html";
 import { Layout } from "./layout.tsx";
 
@@ -71,7 +71,7 @@ function ProjectMark(props: { name: string }) {
 function PoweredBy() {
   return (
     <p class="c-foot">
-      <a href="https://laurels.dev" rel="noopener">
+      <a href={LAURELS_HOME} rel="noopener">
         {raw(logoSvg({ size: 16 }))} Collect testimonials with Laurels
       </a>
     </p>

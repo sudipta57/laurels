@@ -14,7 +14,7 @@ Show your Laurels testimonial wall on any page with one shortcode.
 
 Laurels is an open-source testimonial wall: collect testimonials with one link, approve the best ones, and show them anywhere. Free forever, no caps, your data.
 
-This plugin adds a `[laurels]` shortcode that shows your wall. It works with laurels.dev or your own self-hosted Laurels server.
+This plugin adds a `[laurels]` shortcode that shows your wall. It works with laurels.codewithsudipta.com or your own self-hosted Laurels server.
 
 * Grid, carousel or single-card layouts (set in your Laurels dashboard)
 * The wall is isolated from your theme's CSS, so it always looks right
@@ -24,7 +24,7 @@ This plugin adds a `[laurels]` shortcode that shows your wall. It works with lau
 
 1. Upload the `laurels` folder to `/wp-content/plugins/`, or install it from the Plugins screen.
 2. Activate the plugin.
-3. Go to Settings → Laurels and check the Laurels address (https://laurels.dev by default).
+3. Go to Settings → Laurels and check the Laurels address (https://laurels.codewithsudipta.com by default).
 4. Add `[laurels wall="your-slug"]` to any post or page. For a widget (a rating badge, marquee, toast popup and so on), copy its shortcode from "Wall & widgets", for example `[laurels wall="your-slug" widget="abc123"]`.
 
 == Frequently Asked Questions ==
@@ -39,7 +39,7 @@ Yes. Set its address in Settings → Laurels, or per wall: `[laurels wall="your-
 
 == External services ==
 
-This plugin loads the wall from your Laurels server (https://laurels.dev by default). When a page with the shortcode is viewed, the visitor's browser downloads `widget.js`, the wall's testimonials and, for some templates, two fonts from that server. If the wall's owner turns on Gravatar photos, the browser also loads those photos from gravatar.com (https://automattic.com/privacy/). No data about your site or visitors is sent by the plugin itself. Laurels terms: https://laurels.dev/terms, privacy: https://laurels.dev/privacy.
+This plugin loads the wall from your Laurels server (https://laurels.codewithsudipta.com by default). When a page with the shortcode is viewed, the visitor's browser downloads `widget.js`, the wall's testimonials and, for some templates, two fonts from that server. If the wall's owner turns on Gravatar photos, the browser also loads those photos from gravatar.com (https://automattic.com/privacy/). No data about your site or visitors is sent by the plugin itself. Laurels terms: https://laurels.codewithsudipta.com/terms, privacy: https://laurels.codewithsudipta.com/privacy.
 
 == Changelog ==
 
