@@ -16,7 +16,7 @@ body{margin:0;font-family:var(--sans);background:var(--bg);color:var(--text);lin
 a{color:var(--accent)}
 a:hover{color:var(--navy-dark)}
 img,svg,video{max-width:100%}
-:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+:focus-visible{outline:2px solid var(--focus,var(--accent));outline-offset:2px}
 .page{max-width:1160px;margin:0 auto;padding:40px 20px 64px}
 .narrow{max-width:560px}
 h1,h2,h3{font-family:var(--display);letter-spacing:-.02em;line-height:1.08;margin:0 0 10px}

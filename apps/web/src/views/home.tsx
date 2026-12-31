@@ -36,6 +36,8 @@ const HOME_CSS = `
 html{scroll-behavior:smooth}
 body{background:var(--bg)}
 .dark{background:var(--night);color:#EEF1F7}
+/* The usual navy focus ring can't be seen on the dark parts. */
+.nav,.dark,.final,.footer{--focus:#F3EEE8}
 .dark .muted,.dark .small{color:#9AA6BF}
 
 /* Floating navigation pill */
