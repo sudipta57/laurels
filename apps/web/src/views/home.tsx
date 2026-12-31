@@ -132,11 +132,13 @@ body{background:var(--bg)}
 .ex figcaption{display:flex;align-items:center;gap:10px;font-size:.85rem}
 .ex .av{width:32px;height:32px;border-radius:50%;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:.75rem;flex:none}
 .ex b{display:block}
+/* The cards are light, inside a dark section. */
+.ex .muted{color:var(--muted)}
 @media (max-width:599px){.deck{height:auto}.deck-sticky{position:static;height:auto;padding:80px 20px}.deck-grid{grid-template-columns:1fr}.deck-line{position:static}.deck-line + .deck-line{display:none}.deck-head{height:auto}}
 
 /* Sections on ivory */
 .section{max-width:1160px;margin:0 auto;padding:110px 24px}
-.eyebrow{font-size:.8rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--star);margin:0 0 12px}
+.eyebrow{font-size:.8rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--coral-text);margin:0 0 12px}
 .section-head{max-width:720px;margin-bottom:48px}
 .section-head h2{font-size:clamp(2.2rem,4.6vw,3.6rem);letter-spacing:-.035em}
 .bento{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
@@ -219,7 +221,7 @@ pre.term .c{color:#7E8A9E}
 .vs-table td.no svg{color:#B9AFA2}
 .vs-table td.us{background:rgba(29,43,79,.045);font-weight:600;color:var(--text)}
 .vs-table td.us.yes svg{color:var(--coral)}
-.vs-group th{background:var(--bg);font-size:.75rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--star);padding:10px 16px}
+.vs-group th{background:var(--bg);font-size:.75rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--coral-text);padding:10px 16px}
 .vs-table tbody:last-child tr:last-child > *{border-bottom:0}
 .vs-table th[scope=row],.vs-table thead th:first-child{position:sticky;left:0;background:#fff;z-index:1}
 .vs-group th{position:static}

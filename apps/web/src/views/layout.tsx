@@ -6,7 +6,7 @@ const B = BRAND;
 
 export const BASE_CSS = `${fontFaceCss()}
 :root{--accent:${B.navy};--accent-ink:#fff;--bg:${B.ivory};--paper:${B.paper};--card:${B.paper};--line:${B.line};--line-strong:${B.lineStrong};
---text:${B.ink};--body:${B.body};--muted:${B.muted};--coral:${B.coral};--star:${B.star};--coral-soft:${B.coralSoft};--coral-ink:${B.coralInk};
+--text:${B.ink};--body:${B.body};--muted:${B.muted};--coral:${B.coral};--star:${B.star};--coral-text:${B.coralText};--coral-soft:${B.coralSoft};--coral-ink:${B.coralInk};
 --navy:${B.navy};--navy-dark:${B.navyDark};--navy-soft:${B.navySoft};--danger:${B.danger};
 --sans:${FONT_STACKS.sans};--display:${FONT_STACKS.display};--quote:${FONT_STACKS.quote};
 --shadow:0 1px 2px rgba(16,22,20,.04),0 8px 24px rgba(16,22,20,.06)}

@@ -15,6 +15,8 @@ export const BRAND = {
   coral: "#FF6845",
   /** Coral deep enough to read as a graphic on ivory and white (stars). */
   star: "#F05A36",
+  /** Coral for small words on ivory, paper and white (at least 4.5:1). */
+  coralText: "#B8432A",
   coralSoft: "#FFE3DA",
   coralInk: "#8A2A12",
   ink: "#101614",
