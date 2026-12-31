@@ -214,7 +214,7 @@ pre.term .c{color:#7E8A9E}
 .vs-table thead th.us{color:var(--navy)}
 .vs-table tbody th[scope=row]{font-weight:600;color:var(--text);width:24%}
 .vs-table tbody th small{display:block;font-weight:400;font-size:.8rem;color:var(--muted);margin-top:3px;line-height:1.4}
-.vs-table td{color:var(--body);width:19%}
+.vs-table td{position:relative;color:var(--body);width:19%}
 .vs-table td svg{vertical-align:-3px;margin-right:6px;flex:none}
 .vs-table td.yes svg{color:#1F7A45}
 .vs-table td.no{color:var(--muted)}
@@ -531,7 +531,8 @@ export function HomePage(props: { waitlist?: boolean; joined?: string | null; pu
                         {r.cells.map((c, i) => (
                           <td class={`${i === 0 ? "us " : ""}${c.y === true ? "yes" : c.y === false ? "no" : ""}`}>
                             {c.y === true ? raw(iconSvg("check", { size: "16px" })) : c.y === false ? raw(iconSvg("close", { size: "14px" })) : null}
-                            <span>{c.t}</span>
+                            {c.y !== undefined && <span class="sr-only">{c.y ? "Yes" : "No"}{c.t && ": "}</span>}
+                            {c.t === "—" ? <><span aria-hidden="true">—</span><span class="sr-only">Doesn't apply</span></> : <span>{c.t}</span>}
                           </td>
                         ))}
                       </tr>

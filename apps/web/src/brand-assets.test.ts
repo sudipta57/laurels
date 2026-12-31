@@ -29,6 +29,13 @@ describe("landing page", () => {
     expect(html).not.toContain("data-waitlist");
   });
 
+  it("says yes or no in words for every tick and cross", async () => {
+    const { HomePage } = await import("./views/home.tsx");
+    const cells = String(HomePage()).match(/<td class="[^"]*\b(?:yes|no)">.*?<\/td>/gs) ?? [];
+    expect(cells.length).toBeGreaterThan(40);
+    for (const cell of cells) expect(cell).toMatch(/<span class="sr-only">(Yes|No)/);
+  });
+
   it("swaps sign-up for the waitlist before launch", async () => {
     const { HomePage } = await import("./views/home.tsx");
     const html = String(HomePage({ waitlist: true }));
