@@ -7,7 +7,7 @@
 import { existsSync, mkdirSync, rmSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { dailyCount, testimonial } from "@laurels/db";
+import { dailyCount, testimonial, user } from "@laurels/db";
 import { createNodeDatabase } from "@laurels/db/node";
 import { createApp } from "./app.ts";
 import { loadConfig } from "./config.ts";
@@ -65,6 +65,8 @@ async function signUp(who: { name: string; email: string }): Promise<string> {
 
 const owner = await signUp(DEMO.owner);
 const teammate = await signUp(DEMO.teammate);
+// Their addresses are made up, so there's no confirmation link to click: joining a team needs a confirmed one.
+await db.update(user).set({ emailVerified: true }).run();
 
 // ---------- The main project ----------
 
