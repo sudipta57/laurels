@@ -144,6 +144,14 @@ export function usePath(): string {
 
 /* ---------- Small hooks ---------- */
 
+/** Names the page in the browser's tab, history and screen readers: "Inbox · Paperplane · Laurels". */
+export function useTitle(...parts: (string | null | undefined)[]) {
+  const title = [...parts.filter(Boolean), "Laurels"].join(" · ");
+  useEffect(() => {
+    document.title = title;
+  }, [title]);
+}
+
 export function useConfig(): AppConfig | null {
   const [config, setConfig] = useState<AppConfig | null>(null);
   useEffect(() => {

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { authClient, type AppConfig } from "./lib.ts";
+import { authClient, useTitle, type AppConfig } from "./lib.ts";
 import { LogoMark } from "./Logo.tsx";
 import { useSmooth } from "./motion.tsx";
 
@@ -63,6 +63,7 @@ export function AuthPage({ config, invited = false, aiApp = false }: { config: A
     authClient.signIn.social({ provider, callbackURL: window.location.href });
 
   const title = aiApp ? "Connect your AI app" : invited ? "You're invited" : { signin: "Welcome back", signup: "Create your account", forgot: "Reset your password" }[mode];
+  useTitle(mode === "signin" && !aiApp && !invited ? "Sign in" : title);
 
   return (
     <div className="auth">
@@ -177,6 +178,8 @@ export function ResetPasswordPage() {
   const [again, setAgain] = useState("");
   const [error, setError] = useState<string | null>(usable ? null : EXPIRED);
   const [done, setDone] = useState(false);
+  const title = done ? "Password changed" : usable ? "Choose a new password" : "Link expired";
+  useTitle(title);
   const [busy, setBusy] = useState(false);
 
   async function submit(e: FormEvent) {
@@ -194,7 +197,7 @@ export function ResetPasswordPage() {
     <div className="auth">
       <div className="auth-card card">
         <a className="auth-logo" href="/" aria-label="Laurels home"><LogoMark size={48} /></a>
-        <h1>{done ? "Password changed" : usable ? "Choose a new password" : "Link expired"}</h1>
+        <h1>{title}</h1>
         {done ? (
           <>
             <p className="muted">You're signed out everywhere, your API keys are deleted and AI apps are disconnected. Sign in with your new password, then make new keys or reconnect apps if you need them.</p>

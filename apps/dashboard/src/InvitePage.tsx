@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { api, authClient, navigate } from "./lib.ts";
+import { api, authClient, navigate, useTitle } from "./lib.ts";
 import { ROLE_HELP } from "./TeamTab.tsx";
 import { useSmooth } from "./motion.tsx";
 import { ConfirmEmail } from "./ConfirmEmail.tsx";
@@ -18,6 +18,7 @@ interface Invite {
 export function InvitePage({ token, myEmail }: { token: string; myEmail: string }) {
   const [smooth] = useSmooth();
   const [invite, setInvite] = useState<Invite | null>(null);
+  useTitle(invite ? `Join ${invite.projectName}` : "Invitation");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 

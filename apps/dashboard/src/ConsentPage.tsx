@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTitle } from "./lib.ts";
 import { LogoMark } from "./Logo.tsx";
 import { query } from "./oauthSignIn.ts";
 
@@ -31,6 +32,7 @@ async function authFetch<T>(path: string, init?: { method?: string; body?: unkno
  * plain text and never as a link or image.
  */
 export function ConsentPage({ myEmail }: { myEmail: string }) {
+  useTitle("Connect an AI app");
   const params = query();
   const [client, setClient] = useState<{ client_name?: string } | null>(null);
   const [error, setError] = useState<string | null>(null);

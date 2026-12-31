@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { api, formatDate, formatDateTime, navigate } from "./lib.ts";
+import { api, formatDate, formatDateTime, navigate, useTitle } from "./lib.ts";
 import { LineChart } from "./LineChart.tsx";
 import { useSmooth } from "./motion.tsx";
 import { AccountsTab, EmailsTab, HealthTab, ProjectsTab } from "./AdminManage.tsx";
@@ -55,6 +55,7 @@ interface Action {
 const num = (n: number) => n.toLocaleString();
 
 export function AdminPage({ tab }: { tab: AdminTab }) {
+  useTitle(ADMIN_TABS.find((t) => t.key === tab)!.label, "Admin");
   return (
     <div className="stack admin">
       <div className="page-head">

@@ -1,8 +1,9 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { api, navigate, slugify, type Project } from "./lib.ts";
+import { api, navigate, slugify, useTitle, type Project } from "./lib.ts";
 import { useLive, useSmooth } from "./motion.tsx";
 
 export function ProjectsPage({ publicUrl }: { publicUrl: string }) {
+  useTitle("Your projects");
   const [smooth] = useSmooth();
   const [projects, setProjects] = useState<Project[] | null>(null);
   const [error, setError] = useState<string | null>(null);

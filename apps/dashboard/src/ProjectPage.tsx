@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useState } from "react";
 import { formSettingsSchema, type Widget } from "@laurels/shared";
-import { api, can, leaveOk, type AppConfig, type InboxItem, type Project } from "./lib.ts";
+import { api, can, leaveOk, useTitle, type AppConfig, type InboxItem, type Project } from "./lib.ts";
 import { AlertsCard } from "./AlertsCard.tsx";
 import { WebhooksCard } from "./WebhooksCard.tsx";
 import { CopyField } from "./CopyField.tsx";
@@ -22,10 +22,12 @@ const TeamTab = lazyPage(() => import("./TeamTab.tsx").then((m) => m.TeamTab));
 const ProjectSettingsTab = lazyPage(() => import("./ProjectSettingsTab.tsx").then((m) => m.ProjectSettingsTab));
 
 type Tab = "inbox" | "numbers" | "wall" | "share" | "sales" | "team" | "connections" | "settings";
+const TAB_NAMES: Record<Tab, string> = { inbox: "Inbox", numbers: "Numbers", wall: "Wall & widgets", share: "Collect & share", sales: "Sale emails", team: "Team", connections: "Connections", settings: "Settings" };
 
 export function ProjectPage({ id, tab, config }: { id: string; tab: Tab; config: AppConfig }) {
   const [project, setProject] = useState<Project | null>(null);
   const [error, setError] = useState<string | null>(null);
+  useTitle(TAB_NAMES[tab], project?.name);
 
   useEffect(() => {
     api<Project>(`/projects/${id}`).then(setProject).catch((e: Error) => setError(e.message));
@@ -38,7 +40,7 @@ export function ProjectPage({ id, tab, config }: { id: string; tab: Tab; config:
     <>
       <div className="page-head">
         <div>
-          <p className="muted small">{{ inbox: "Inbox", numbers: "Numbers", wall: "Wall & widgets", share: "Collect & share", sales: "Sale emails", team: "Team", connections: "Connections", settings: "Settings" }[tab]}</p>
+          <p className="muted small">{TAB_NAMES[tab]}</p>
           <h1>
             {project.name} {project.role !== "owner" && <span className="role-pill">{project.role[0]!.toUpperCase() + project.role.slice(1)}</span>}
           </h1>

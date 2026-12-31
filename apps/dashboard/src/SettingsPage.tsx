@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { CopyField } from "./CopyField.tsx";
 import { DeleteAccountCard, ProfileCard } from "./AccountCards.tsx";
-import { api, authClient, copy, formatDate, formatDateTime, navigate, useIsPhone, type AppConfig } from "./lib.ts";
+import { api, authClient, copy, formatDate, formatDateTime, navigate, useIsPhone, useTitle, type AppConfig } from "./lib.ts";
 import { ArrowLeft } from "lucide-react";
 import { useSmooth } from "./motion.tsx";
 
@@ -14,6 +14,7 @@ interface KeyRow {
 }
 
 export function SettingsPage({ config }: { config: AppConfig }) {
+  useTitle("Account");
   const [smoothKeys] = useSmooth();
   const [smooth] = useSmooth();
   // Phones have no side menu, so signing out lives here.
