@@ -129,7 +129,8 @@ export function TeamTab({ project }: { project: Project }) {
         )}
       </section>
 
-      <aside className="card settings">
+      {/* On phones this is below the list: shown together with it, so it doesn't jump down when the list arrives. */}
+      {(team || error) && <aside className="card settings" aria-label={admin ? "Invite someone" : "Your role"}>
         {admin ? (
           <form className="stack" onSubmit={invite} ref={smoothForm}>
             <h2>Invite someone</h2>
@@ -167,7 +168,7 @@ export function TeamTab({ project }: { project: Project }) {
             <p className="muted small">{project.role === "owner" ? "" : ROLE_HELP[project.role as Role]}. Ask an admin to change it.</p>
           </div>
         )}
-      </aside>
+      </aside>}
     </div>
   );
 }
