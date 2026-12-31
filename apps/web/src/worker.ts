@@ -40,14 +40,32 @@ function app(env: Env): Built {
   return built;
 }
 
+/**
+ * The app, once sign-in has started up. Workers drops whatever a request started when that request ends,
+ * so without this wait a quick first page (like the home page) left sign-in broken on that server until it was recycled.
+ */
+async function readyApp(env: Env, ctx: ExecutionContext): Promise<Built> {
+  const current = app(env);
+  // Goes on even if the visitor leaves early.
+  ctx.waitUntil(current.auth.$context.catch(() => {}));
+  try {
+    await current.auth.$context;
+  } catch (err) {
+    // Start over with the next request instead of failing for good.
+    if (built === current) built = null;
+    throw err;
+  }
+  return current;
+}
+
 export default {
-  fetch(request: Request, env: Env, ctx: ExecutionContext) {
-    return app(env).app.fetch(request, env, ctx);
+  async fetch(request: Request, env: Env, ctx: ExecutionContext) {
+    return (await readyApp(env, ctx)).app.fetch(request, env, ctx);
   },
   async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext) {
     ctx.waitUntil(
-      app(env)
-        .runEmailJob()
+      readyApp(env, ctx)
+        .then((a) => a.runEmailJob())
         .then((r) => console.log(`sale emails: ${r.sent} sent, ${r.skipped} skipped, ${r.failed} failed`)),
     );
   },
