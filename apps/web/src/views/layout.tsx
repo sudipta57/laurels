@@ -65,7 +65,7 @@ textarea{min-height:150px;resize:vertical}
 .brand{display:inline-flex;align-items:center;gap:10px;color:var(--text);text-decoration:none;font-family:var(--display);font-weight:800;font-size:1.4rem;letter-spacing:-.02em}
 .brand:hover{color:var(--text)}
 .quote{font-family:var(--quote);font-style:italic;font-weight:400;letter-spacing:0}
-@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 `;
 
 /** The Laurels wordmark with its laurel tile. */

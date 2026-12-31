@@ -1,5 +1,5 @@
 import { readFileSync, statSync } from "node:fs";
-import { BRAND } from "@laurels/shared";
+import { BRAND, NIGHT, contrastRatio } from "@laurels/shared";
 import { describe, expect, it } from "vitest";
 
 describe("brand assets", () => {
@@ -12,8 +12,23 @@ describe("brand assets", () => {
 
 describe("dashboard styles", () => {
   it("use the same brand colours as the shared tokens", () => {
-    const css = readFileSync(new URL("../../dashboard/src/styles.css", import.meta.url), "utf8").toUpperCase();
-    for (const c of [BRAND.ivory, BRAND.navy, BRAND.navyDark, BRAND.coral, BRAND.star, BRAND.ink, BRAND.muted]) expect(css).toContain(c.toUpperCase());
+    const css = readFileSync(new URL("../../dashboard/src/styles.css", import.meta.url), "utf8");
+    const vars = new Map([...css.slice(0, css.indexOf("}", css.indexOf(":root"))).matchAll(/--([a-z-]+): (#[0-9A-Fa-f]{6});/g)].map((m) => [m[1]!, m[2]!.toUpperCase()]));
+    const shared = Object.entries(BRAND).map(([k, v]) => [k.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`), v.toUpperCase()] as const);
+    for (const [name, value] of shared) if (vars.has(name)) expect(`${name} ${vars.get(name)}`).toBe(`${name} ${value}`);
+    for (const name of ["ivory", "paper", "line", "line-control", "navy", "coral", "star", "ink", "muted", "ok"]) expect(vars.has(name), name).toBe(true);
+  });
+});
+
+describe("colours", () => {
+  it("are readable where they're used", () => {
+    for (const on of [BRAND.ivory, BRAND.paper, "#ffffff"]) {
+      for (const text of [BRAND.ink, BRAND.body, BRAND.muted, BRAND.coralText]) expect(contrastRatio(text, on), `${text} on ${on}`).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(BRAND.lineControl, on)).toBeGreaterThanOrEqual(3);
+    }
+    for (const text of [NIGHT.text, NIGHT.body, NIGHT.soft, NIGHT.muted, NIGHT.faint, NIGHT.peach, NIGHT.gold]) expect(contrastRatio(text, NIGHT.ground), text).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(BRAND.starIdle, BRAND.coralSoft)).toBeGreaterThanOrEqual(3);
+    expect(contrastRatio("#ffffff", BRAND.starTile)).toBeGreaterThanOrEqual(3);
   });
 });
 

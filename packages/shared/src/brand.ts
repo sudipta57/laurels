@@ -28,6 +28,23 @@ export const BRAND = {
   body: "#2B3230",
   muted: "#545B58",
   danger: "#B42318",
+  ok: "#1F6B3A",
+} as const;
+
+/** The landing page's dark parts: grounds from darkest to lightest, then what's written on them, brightest first. */
+export const NIGHT = {
+  ground: "#0A0F1E",
+  raised: "#0E1630",
+  card: "#1A2342",
+  glow: "#16224A",
+  line: "#2A3350",
+  text: "#EEF1F7",
+  body: "#C7CFE0",
+  soft: "#AEB8CF",
+  muted: "#9AA6BF",
+  faint: "#7F8BA6",
+  peach: "#FFB59F",
+  gold: "#D8BE8A",
 } as const;
 
 /** Default accent for new walls and forms. */
