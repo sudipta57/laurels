@@ -25,7 +25,7 @@ const COLLECT_CSS = `
 .step .lead{margin:0 0 22px}
 .step-nav{display:flex;gap:10px;margin-top:12px;align-items:center}
 .step-nav .grow{flex:1}
-.back{width:52px;height:52px;flex:none;display:inline-flex;align-items:center;justify-content:center;padding:0;border-radius:50%;border:1.5px solid var(--line-strong);background:transparent;color:var(--text);cursor:pointer}
+.back{width:52px;height:52px;flex:none;display:inline-flex;align-items:center;justify-content:center;padding:0;border-radius:50%;border:1.5px solid var(--line-control);background:transparent;color:var(--text);cursor:pointer}
 .back:hover{background:rgba(16,22,20,.05)}
 .modes{display:flex;background:var(--line);border-radius:999px;padding:4px;margin:0 0 18px}
 .modes button{flex:1;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:999px;background:transparent;color:var(--text);font:inherit;font-weight:600;cursor:pointer}

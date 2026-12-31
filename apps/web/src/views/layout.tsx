@@ -5,7 +5,7 @@ import type { Child } from "hono/jsx";
 const B = BRAND;
 
 export const BASE_CSS = `${fontFaceCss()}
-:root{--accent:${B.navy};--accent-ink:#fff;--bg:${B.ivory};--paper:${B.paper};--card:${B.paper};--line:${B.line};--line-strong:${B.lineStrong};
+:root{--accent:${B.navy};--accent-ink:#fff;--bg:${B.ivory};--paper:${B.paper};--card:${B.paper};--line:${B.line};--line-strong:${B.lineStrong};--line-control:${B.lineControl};
 --text:${B.ink};--body:${B.body};--muted:${B.muted};--coral:${B.coral};--star:${B.star};--coral-text:${B.coralText};--coral-soft:${B.coralSoft};--coral-ink:${B.coralInk};
 --navy:${B.navy};--navy-dark:${B.navyDark};--navy-soft:${B.navySoft};--danger:${B.danger};
 --sans:${FONT_STACKS.sans};--display:${FONT_STACKS.display};--quote:${FONT_STACKS.quote};
@@ -30,7 +30,7 @@ h3{font-size:1.4rem;font-weight:700}
 label{display:block;font-weight:600;margin:0 0 6px}
 .hint{font-weight:400;color:var(--muted);font-size:.875rem}
 .field{margin:0 0 18px}
-input[type=text],input[type=email],input[type=url],textarea{width:100%;font:inherit;padding:12px 14px;border:1.5px solid var(--line-strong);border-radius:14px;background:#fff;color:var(--text);transition:border-color .15s}
+input[type=text],input[type=email],input[type=url],textarea{width:100%;font:inherit;padding:12px 14px;border:1.5px solid var(--line-control);border-radius:14px;background:#fff;color:var(--text);transition:border-color .15s}
 input:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)}
 textarea{min-height:150px;resize:vertical}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -49,8 +49,8 @@ textarea{min-height:150px;resize:vertical}
 .alert{background:#fef3f2;border:1px solid #fecdca;color:var(--danger);padding:12px 16px;border-radius:14px;margin:0 0 18px}
 .stars{display:inline-flex;flex-direction:row-reverse;gap:8px}
 .stars input{position:absolute;opacity:0;pointer-events:none}
-.stars label{width:56px;height:56px;display:inline-flex;align-items:center;justify-content:center;border-radius:16px;background:var(--coral-soft);font-size:28px;color:#F4B3A2;cursor:pointer;margin:0;font-weight:400;transition:background .15s,color .15s,transform .15s}
-.stars input:checked~label,.stars label:hover,.stars label:hover~label{background:var(--coral);color:#fff}
+.stars label{width:56px;height:56px;display:inline-flex;align-items:center;justify-content:center;border-radius:16px;background:var(--coral-soft);font-size:28px;color:${B.starIdle};cursor:pointer;margin:0;font-weight:400;transition:background .15s,color .15s,transform .15s}
+.stars input:checked~label,.stars label:hover,.stars label:hover~label{background:${B.starTile};color:#fff}
 .stars label:hover{transform:translateY(-2px)}
 .stars input:focus-visible+label{outline:2px solid var(--accent);outline-offset:2px}
 @media (max-width:400px){.stars{gap:5px}.stars label{width:48px;height:48px;font-size:24px}}

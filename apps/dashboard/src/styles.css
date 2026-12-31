@@ -9,6 +9,7 @@
   --sand: #E9E2D8;
   --line: #E2DBD2;
   --line-strong: #D9D0C4;
+  --line-control: #8A8072;
   --navy: #1D2B4F;
   --navy-dark: #121C36;
   --navy-soft: #DFE5F0;
@@ -50,12 +51,13 @@ h2 { font-size: 1.15rem; font-weight: 700; margin: 8px 0 0; }
 a { color: var(--accent); }
 a:hover { color: var(--navy-dark); }
 input, select, textarea {
-  font: inherit; width: 100%; padding: 10px 13px; border: 1.5px solid var(--line-strong);
+  font: inherit; width: 100%; padding: 10px 13px; border: 1.5px solid var(--line-control);
   border-radius: 12px; background: #fff; color: var(--text); transition: border-color 0.15s;
 }
 input[type="color"] { padding: 3px; height: 44px; cursor: pointer; }
 input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; flex: none; padding: 0; margin: 0; accent-color: var(--accent); }
 input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(29, 43, 79, 0.15); }
+::placeholder { color: #676D6A; opacity: 1; }
 button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .muted { color: var(--muted); }
@@ -76,7 +78,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
 }
 .btn:hover:not(:disabled) { filter: brightness(1.12); color: #fff; }
 .btn:disabled { opacity: 0.5; cursor: default; }
-.btn.secondary { background: transparent; color: var(--text); border-color: var(--line-strong); }
+.btn.secondary { background: transparent; color: var(--text); border-color: var(--line-control); }
 .btn.secondary:hover:not(:disabled) { background: rgba(16, 22, 20, 0.05); filter: none; color: var(--text); }
 .btn.ghost { background: transparent; color: var(--text); }
 .btn.ghost:hover:not(:disabled) { background: rgba(16, 22, 20, 0.06); filter: none; color: var(--text); }
@@ -257,7 +259,7 @@ p.guide-hide .link { color: var(--accent); }
 /* Inbox */
 .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
 .chip {
-  font: inherit; font-size: 0.875rem; font-weight: 600; border: 1px solid var(--line-strong); background: var(--paper); border-radius: 999px;
+  font: inherit; font-size: 0.875rem; font-weight: 600; border: 1px solid var(--line-control); background: var(--paper); border-radius: 999px;
   min-height: 36px; padding: 0 14px; cursor: pointer; color: var(--text);
   display: inline-flex; align-items: center; gap: 4px;
 }

@@ -9,6 +9,8 @@ export const BRAND = {
   sand: "#E9E2D8",
   line: "#E2DBD2",
   lineStrong: "#D9D0C4",
+  /** Outlines of fields and buttons (at least 3:1 on ivory, paper and white). */
+  lineControl: "#8A8072",
   navy: "#1D2B4F",
   navyDark: "#121C36",
   navySoft: "#DFE5F0",
@@ -17,6 +19,9 @@ export const BRAND = {
   star: "#F05A36",
   /** Coral for small words on ivory, paper and white (at least 4.5:1). */
   coralText: "#B8432A",
+  /** The rating step's stars: the tile once picked, and a star not picked yet on its soft tile. */
+  starTile: "#E04A28",
+  starIdle: "#BE5C43",
   coralSoft: "#FFE3DA",
   coralInk: "#8A2A12",
   ink: "#101614",
