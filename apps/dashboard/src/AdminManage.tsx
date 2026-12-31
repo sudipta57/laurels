@@ -664,12 +664,14 @@ export function EmailsTab() {
                   <tr key={r.id} className={picked.has(r.id) ? "picked" : ""}>
                     <td>
                       {r.status !== "sent" && (
-                        <input
-                          type="checkbox"
-                          checked={picked.has(r.id)}
-                          onChange={() => setPicked((s) => { const n = new Set(s); if (n.has(r.id)) n.delete(r.id); else n.add(r.id); return n; })}
-                          aria-label={`Pick the email to ${r.toEmail}`}
-                        />
+                        <label className="tap">
+                          <input
+                            type="checkbox"
+                            checked={picked.has(r.id)}
+                            onChange={() => setPicked((s) => { const n = new Set(s); if (n.has(r.id)) n.delete(r.id); else n.add(r.id); return n; })}
+                            aria-label={`Pick the email to ${r.toEmail}`}
+                          />
+                        </label>
                       )}
                     </td>
                     <td>{r.toEmail}</td>

@@ -323,7 +323,7 @@ p.guide-hide .link { color: var(--accent); }
 }
 .inbox-notice { margin: 0 0 12px; }
 .select-all { margin: 0 0 10px 4px; color: var(--muted); width: fit-content; cursor: pointer; }
-.inbox-select { margin-top: 2px; cursor: pointer; }
+.inbox-select { margin-top: 2px; }
 .inbox-card.selected { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft), var(--shadow); }
 .bulk-bar {
   position: sticky; bottom: 16px; z-index: 5; margin-top: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
@@ -660,3 +660,15 @@ fieldset.readonly:disabled { opacity: 0.85; }
 .admin-note { white-space: normal; max-width: 260px; }
 .admin-stack { white-space: pre-wrap; word-break: break-word; font-size: 0.75rem; background: var(--sand); padding: 10px; border-radius: 10px; margin: 6px 0 0; max-height: 260px; overflow: auto; }
 .admin > .tabs { flex-wrap: wrap; overflow: visible; }
+
+/* Fingers need more room than a mouse: at least 44px for what you tap. */
+.tap { display: inline-flex; cursor: pointer; }
+@media (max-width: 860px), (pointer: coarse) {
+  .btn, .btn.small, .chip, .check, .side-link, .guide-step, .tabs button, .segmented button, .menu-list button, .fe-section summary, .filter-search,
+  .filter-selects select, .admin-filters select, .team-actions select, .inbox-actions .tags, .bulk-tag input, .inline-number { min-height: 44px; }
+  .icon-btn { width: 44px; height: 44px; }
+  /* Bare checkboxes and small round buttons keep their size; the space around them counts too. */
+  .tap { align-items: center; justify-content: center; width: 44px; height: 44px; margin: -13px; }
+  .hl-chip button { position: relative; }
+  .hl-chip button::after { content: ""; position: absolute; inset: -11px; }
+}

@@ -329,7 +329,7 @@ function WaitlistTab() {
             <table className="table admin-table">
               <thead>
                 <tr>
-                  <th><input type="checkbox" checked={allPicked} onChange={() => setPicked(allPicked ? new Set() : new Set(rows.map((r) => r.id)))} aria-label="Pick everyone shown" /></th>
+                  <th><label className="tap"><input type="checkbox" checked={allPicked} onChange={() => setPicked(allPicked ? new Set() : new Set(rows.map((r) => r.id)))} aria-label="Pick everyone shown" /></label></th>
                   <th>#</th>
                   <th>Email</th>
                   <th>Name</th>
@@ -342,7 +342,7 @@ function WaitlistTab() {
               <tbody>
                 {rows.map((p) => (
                   <tr key={p.id} className={picked.has(p.id) ? "picked" : ""}>
-                    <td><input type="checkbox" checked={picked.has(p.id)} onChange={() => toggle(p.id)} aria-label={`Pick ${p.email}`} /></td>
+                    <td><label className="tap"><input type="checkbox" checked={picked.has(p.id)} onChange={() => toggle(p.id)} aria-label={`Pick ${p.email}`} /></label></td>
                     <td className="muted">{p.position}</td>
                     <td>
                       {p.email}

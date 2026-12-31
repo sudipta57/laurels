@@ -645,7 +645,7 @@ function InboxCard({
     <article className={`card inbox-card status-${item.status}${selected ? " selected" : ""}${arrived ? " arrived" : ""}`}>
       <header className="inbox-head">
         {onSelect && (
-          <input type="checkbox" className="inbox-select" checked={selected} onChange={onSelect} aria-label={`Select the testimonial from ${item.authorName}`} />
+          <label className="tap inbox-select"><input type="checkbox" checked={selected} onChange={onSelect} aria-label={`Select the testimonial from ${item.authorName}`} /></label>
         )}
         {isSafeMediaUrl(item.authorAvatarUrl) && <img className="inbox-avatar" src={item.authorAvatarUrl!} alt="" width={40} height={40} />}
         <div className="inbox-who">
