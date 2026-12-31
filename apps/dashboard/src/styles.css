@@ -665,7 +665,8 @@ fieldset.readonly:disabled { opacity: 0.85; }
 .tap { display: inline-flex; cursor: pointer; }
 @media (max-width: 860px), (pointer: coarse) {
   .btn, .btn.small, .chip, .check, .side-link, .guide-step, .tabs button, .segmented button, .menu-list button, .fe-section summary, .filter-search,
-  .filter-selects select, .admin-filters select, .team-actions select, .inbox-actions .tags, .bulk-tag input, .inline-number { min-height: 44px; }
+  .filter-selects select, .admin-filters select, .team-actions select, .inbox-actions .tags, .bulk-tag input, .inline-number, .copy-row input { min-height: 44px; }
+  .chart-table summary { padding: 11px 0; }
   .icon-btn { width: 44px; height: 44px; }
   /* Bare checkboxes and small round buttons keep their size; the space around them counts too. */
   .tap { align-items: center; justify-content: center; width: 44px; height: 44px; margin: -13px; }

@@ -75,14 +75,15 @@ export function TeamTab({ project }: { project: Project }) {
     }
   }
 
+  // All at once: on phones the form is below the list, and would jump down as the list opens.
+  if (!team && !error) return <p className="muted">Loading…</p>;
+
   return (
     <div className="split">
       <section className="card stack" ref={smoothCard}>
         <h2>Team</h2>
         {error && <div className="alert">{error}</div>}
-        {!team ? (
-          <p className="muted">Loading…</p>
-        ) : (
+        {team && (
           <ul className="team-list" ref={smoothList}>
             <li>
               <div>
@@ -129,8 +130,7 @@ export function TeamTab({ project }: { project: Project }) {
         )}
       </section>
 
-      {/* On phones this is below the list: shown together with it, so it doesn't jump down when the list arrives. */}
-      {(team || error) && <aside className="card settings" aria-label={admin ? "Invite someone" : "Your role"}>
+      <aside className="card settings" aria-label={admin ? "Invite someone" : "Your role"}>
         {admin ? (
           <form className="stack" onSubmit={invite} ref={smoothForm}>
             <h2>Invite someone</h2>
@@ -168,7 +168,7 @@ export function TeamTab({ project }: { project: Project }) {
             <p className="muted small">{project.role === "owner" ? "" : ROLE_HELP[project.role as Role]}. Ask an admin to change it.</p>
           </div>
         )}
-      </aside>}
+      </aside>
     </div>
   );
 }

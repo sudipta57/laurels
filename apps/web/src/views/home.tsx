@@ -54,7 +54,7 @@ body{background:var(--bg)}
 .btn.light:hover{color:var(--text)}
 .btn.ghost-light{background:transparent;color:var(--night-text);border-color:rgba(255,255,255,.22)}
 .btn.ghost-light:hover{background:rgba(255,255,255,.06);color:#fff}
-@media (max-width:820px){.nav nav a.plain{display:none}}
+@media (max-width:820px){.nav nav a.plain{display:none}.nav .btn{min-height:44px}}
 .nav .btn{white-space:nowrap}
 @media (max-width:520px){.nav .btn.ghost-light{display:none}.nav{padding-left:14px}}
 
