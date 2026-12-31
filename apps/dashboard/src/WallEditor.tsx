@@ -115,7 +115,7 @@ export function WallEditor({
 
   return (
     <div className="split settings-left page-in">
-      <aside ref={smooth} className="card settings wall-editor">
+      <aside ref={smooth} className="card settings wall-editor" aria-label={widget ? "Widget settings" : "Wall settings"}>
         <div className="card-title">
           <h2>{widget ? "Widget" : "Wall page"}</h2>
         </div>

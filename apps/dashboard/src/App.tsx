@@ -107,7 +107,7 @@ export function App() {
           </div>
         </header>
       ) : (
-        <aside className="side">
+        <aside className="side" aria-label="Menu">
           <Logo onClick={(e) => (e.preventDefault(), navigate(admin ? "/app/admin" : "/app/"))} />
           <nav aria-label="Main">
             {admin ? (

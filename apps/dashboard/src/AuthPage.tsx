@@ -66,7 +66,7 @@ export function AuthPage({ config, invited = false, aiApp = false }: { config: A
   useTitle(mode === "signin" && !aiApp && !invited ? "Sign in" : title);
 
   return (
-    <div className="auth">
+    <main className="auth">
       <div ref={smooth} className="auth-card card">
         <a className="auth-logo" href="/" aria-label="Laurels home"><LogoMark size={48} /></a>
         <h1>{title}</h1>
@@ -165,7 +165,7 @@ export function AuthPage({ config, invited = false, aiApp = false }: { config: A
           )}
         </p>
       </div>
-    </div>
+    </main>
   );
 }
 
@@ -194,7 +194,7 @@ export function ResetPasswordPage() {
   }
 
   return (
-    <div className="auth">
+    <main className="auth">
       <div className="auth-card card">
         <a className="auth-logo" href="/" aria-label="Laurels home"><LogoMark size={48} /></a>
         <h1>{title}</h1>
@@ -224,6 +224,6 @@ export function ResetPasswordPage() {
           </>
         )}
       </div>
-    </div>
+    </main>
   );
 }

@@ -70,7 +70,7 @@ export function ConsentPage({ myEmail }: { myEmail: string }) {
 
   const name = client?.client_name?.trim() || "An AI app";
   return (
-    <div className="auth">
+    <main className="auth">
       <div className="auth-card card">
         <div className="auth-logo"><LogoMark size={48} /></div>
         <h1>Connect {name}?</h1>
@@ -97,6 +97,6 @@ export function ConsentPage({ myEmail }: { myEmail: string }) {
           <button className="btn secondary wide" disabled={busy} onClick={() => answer(false)}>Cancel</button>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

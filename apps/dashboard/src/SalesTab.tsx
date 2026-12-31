@@ -201,7 +201,7 @@ function SenderCard({ project, info }: { project: Project; info: SalesInfo }) {
   const own = info.sender?.own;
   const full = !own && info.sender && info.monthlyCap > 0 && info.sentThisMonth >= info.monthlyCap;
   return (
-    <aside ref={smooth} className="card settings stack sender-card">
+    <aside ref={smooth} className="card settings stack sender-card" aria-label="Sender">
       <h2>Sender</h2>
       {own ? (
         <p className="small">Sending with <strong>your own email sender</strong> from {info.sender!.address}. No monthly limit.</p>

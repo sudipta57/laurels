@@ -49,7 +49,7 @@ export function AlertsCard({ project, onSaved }: { project: Project; onSaved: (p
   const hasAny = Boolean(project.settings.alerts.slackWebhookUrl || project.settings.alerts.discordWebhookUrl);
 
   return (
-    <aside ref={smooth} className="card settings">
+    <aside ref={smooth} className="card settings" aria-label="Alerts">
       <h2>Alerts</h2>
       <p className="muted small">Get a message when a new testimonial arrives.</p>
       <label className="field">

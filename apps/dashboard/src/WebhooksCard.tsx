@@ -78,7 +78,7 @@ export function WebhooksCard({ project }: { project: Project }) {
   }
 
   return (
-    <aside ref={smooth} className="card settings webhooks">
+    <aside ref={smooth} className="card settings webhooks" aria-label="Webhooks">
       <h2>Webhooks</h2>
       <p className="muted small">
         Send new testimonials to Zapier, Make or your own code. Each one arrives as signed JSON with everything in your inbox, email included.{" "}

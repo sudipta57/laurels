@@ -95,7 +95,7 @@ export function FormEditor({
   }
 
   return (
-    <aside ref={smooth} className="card settings form-editor page-in">
+    <aside ref={smooth} className="card settings form-editor page-in" aria-label="Form settings">
       <div className="card-title">
         <h2>{extra ? "Form settings" : "Main form"}</h2>
         {form.paused && <span className="status hidden">Paused</span>}
