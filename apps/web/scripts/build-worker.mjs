@@ -18,5 +18,9 @@ for (const [from, to] of [
   cpSync(src, resolve(out, to), { recursive: true });
 }
 // Embedded widgets load the Laurels fonts from other sites, which browsers allow only with CORS.
-writeFileSync(resolve(out, "_headers"), "/assets/fonts/*\n  Access-Control-Allow-Origin: *\n");
+// The dashboard's files have names that change with their content, so browsers can keep them for good.
+writeFileSync(
+  resolve(out, "_headers"),
+  "/assets/fonts/*\n  Access-Control-Allow-Origin: *\n/app/assets/*\n  Cache-Control: public, max-age=31536000, immutable\n",
+);
 console.log("Built apps/web/dist-worker/public");

@@ -5,6 +5,8 @@ import { serve } from "@hono/node-server";
 import { getConnInfo } from "@hono/node-server/conninfo";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { createNodeDatabase } from "@laurels/db/node";
+import { Hono } from "hono";
+import { compress } from "hono/compress";
 import { createApp } from "./app.ts";
 import { loadConfig } from "./config.ts";
 import { createS3Storage } from "./storage.ts";
@@ -58,6 +60,11 @@ if (assetsDir) {
 
 if (dashboardDir) {
   const indexHtml = resolve(dashboardDir, "index.html");
+  // Their names change with their content, so browsers can keep them. A missing one gets the page below, which mustn't be kept.
+  app.use("/app/assets/*", async (c, next) => {
+    await next();
+    if (c.res.ok && !c.res.headers.get("Content-Type")?.startsWith("text/html")) c.header("Cache-Control", "public, max-age=31536000, immutable");
+  });
   app.use("/app/*", serveStatic({ root: dashboardDir, rewriteRequestPath: (p) => p.replace(/^\/app/, "") }));
   app.get("/app", (c) => c.redirect("/app/"));
   // Single-page app: unknown /app paths load the dashboard.
@@ -76,6 +83,8 @@ setTimeout(emailJob, Math.min(10_000, emailEvery));
 setInterval(emailJob, emailEvery);
 
 const port = Number(process.env.PORT ?? 3000);
-serve({ fetch: app.fetch, port }, () => {
+// Cloudflare compresses by itself; here it's up to us. Around the whole app, so every page and file gets it.
+const server = new Hono().use(compress()).all("*", (c) => app.fetch(c.req.raw, c.env));
+serve({ fetch: server.fetch, port }, () => {
   console.log(`[laurels] ready on ${config.publicUrl} (port ${port})`);
 });
