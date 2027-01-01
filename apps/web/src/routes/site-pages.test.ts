@@ -52,7 +52,7 @@ describe("search engines and shared links", () => {
 
   it("show a picture when the home page is shared", async () => {
     const home = await (await makeTestApp().req("/")).text();
-    expect(home).toContain('property="og:image" content="http://localhost:3000/assets/landing/share.png"');
+    expect(home).toContain('property="og:image" content="http://localhost:3000/assets/share.png"');
     expect(home).toContain('name="twitter:card" content="summary_large_image"');
     expect(home).toContain('rel="canonical" href="http://localhost:3000/"');
   });

@@ -8,6 +8,11 @@ describe("brand assets", () => {
       expect(statSync(new URL(`../public/assets/fonts/${f}`, import.meta.url)).size).toBeGreaterThan(1000);
     }
   });
+
+  it("ships the 1200×630 picture for shared links", () => {
+    const png = readFileSync(new URL("../public/assets/share.png", import.meta.url));
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
+  });
 });
 
 describe("dashboard styles", () => {

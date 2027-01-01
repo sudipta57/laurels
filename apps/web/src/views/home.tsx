@@ -251,7 +251,7 @@ const yes = (t = ""): Cell => ({ t, y: true });
 const no = (t = ""): Cell => ({ t, y: false });
 
 /**
- * Laurels next to Senja's three plans. Senja's side comes from senja.io/pricing (checked 24 December 2026);
+ * Laurels next to Senja's three plans. Senja's side comes from senja.io/pricing (checked 1 January 2027);
  * Laurels' video allowance comes from this server's own settings, so the page never overstates it.
  */
 function compareGroups(videoCap: number): { title: string; rows: { label: string; hint?: string; cells: Cell[] }[] }[] {
@@ -367,7 +367,7 @@ export function HomePage(props: { waitlist?: boolean; joined?: string | null; pu
       description="Collect testimonials with one link and show them on your site with one line of code. Open source, free forever, no caps, your data."
       extraCss={HOME_CSS}
       url={props.publicUrl && `${props.publicUrl}/`}
-      image={props.publicUrl && `${props.publicUrl}/assets/landing/share.png`}
+      image={props.publicUrl && `${props.publicUrl}/assets/share.png`}
       imageAlt="Laurels: show off your laurels. An open-source testimonial wall."
     >
       <header class="nav">
@@ -548,7 +548,7 @@ export function HomePage(props: { waitlist?: boolean; joined?: string | null; pu
               </table>
             </div>
             <p class="vs-note">
-              Senja's plans and limits from <a href="https://senja.io/pricing" rel="noopener nofollow">senja.io/pricing</a> and its help pages, checked 24 December 2026. Prices in US dollars. Senja is a trademark of its owner; Laurels isn't affiliated with it.
+              Senja's plans and limits from <a href="https://senja.io/pricing" rel="noopener nofollow">senja.io/pricing</a> and its help pages, checked 1 January 2027. Prices in US dollars. Senja is a trademark of its owner; Laurels isn't affiliated with it.
             </p>
           </div>
         </section>
