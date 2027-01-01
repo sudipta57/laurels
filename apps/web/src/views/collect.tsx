@@ -482,6 +482,7 @@ export function NotFoundPage() {
         <div>{raw(logoSvg({ size: 64 }))}</div>
         <h1>Nothing here</h1>
         <p class="lead">This link doesn't exist, or it was removed.</p>
+        <p><a href="/">Go to the home page</a></p>
       </main>
     </Layout>
   );

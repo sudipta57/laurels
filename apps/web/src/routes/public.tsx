@@ -2,7 +2,7 @@ import { Hono, type Context } from "hono";
 import { cors } from "hono/cors";
 import { project, scheduledEmail, testimonial, upload, type Database, type Project, type Testimonial } from "@laurels/db";
 import { and, count as countRows, eq, gte, isNull } from "drizzle-orm";
-import { type WebhookEvent, jsonForScript, parseVideoUrl, ratingSummary, richResultsData, usesBrandFonts, widgetFontCss, type FormSettings, type ProjectSettings, renderReadmeSvg, submissionSchema, UPLOAD_LIMITS, uploadKeyPattern, type UploadKind } from "@laurels/shared";
+import { type WebhookEvent, escapeHtml, jsonForScript, parseVideoUrl, ratingSummary, richResultsData, usesBrandFonts, widgetFontCss, type FormSettings, type ProjectSettings, renderReadmeSvg, submissionSchema, UPLOAD_LIMITS, uploadKeyPattern, type UploadKind } from "@laurels/shared";
 import { z } from "zod";
 import { sendAlerts } from "../alerts.ts";
 import type { Config } from "../config.ts";
@@ -14,6 +14,7 @@ import type { SecretBox } from "../secrets.ts";
 import type { Storage } from "../storage.ts";
 import { CollectPage, NotFoundPage, PausedPage, ThanksPage, type FormErrors, type FormValues } from "../views/collect.tsx";
 import { HomePage } from "../views/home.tsx";
+import { PrivacyPage, TermsPage } from "../views/legal.tsx";
 import { EmbedPage, TestimonialPage, WallPage } from "../views/wall.tsx";
 
 export interface PublicDeps {
@@ -62,6 +63,9 @@ const uploadRequestSchema = z.object({
 /** Upload links one project's forms may hand out per day: plenty for real answers, not a free file host. */
 export const UPLOADS_PER_DAY = 100;
 
+/** What people see at an address that doesn't exist. */
+export const notFoundPage = (c: Context) => c.html(<NotFoundPage />, 404);
+
 export function publicRoutes(
   db: Database,
   config: Config,
@@ -106,7 +110,20 @@ export function publicRoutes(
     deps.waitUntil(c, bump(db, projectId, kind, target).catch((err: unknown) => console.error("[laurels] count failed", err)));
   };
 
-  app.get("/", (c) => c.html(<HomePage waitlist={config.waitlist} joined={c.req.query("joined") ?? null} publicUrl={config.publicUrl} videoUploadCap={config.videoUploadCap} />));
+  app.get("/", (c) => c.html(<HomePage waitlist={config.waitlist} joined={c.req.query("joined") ?? null} publicUrl={config.publicUrl} videoUploadCap={config.videoUploadCap} legal={Boolean(config.operator)} />));
+
+  const operator = config.operator;
+  if (operator) {
+    app.get("/privacy", (c) => c.html(<PrivacyPage operator={operator} publicUrl={config.publicUrl} config={config} />));
+    app.get("/terms", (c) => c.html(<TermsPage operator={operator} publicUrl={config.publicUrl} config={config} />));
+  }
+
+  // Search engines may read public pages. People's walls aren't listed here: whether to promote one is up to its owner.
+  app.get("/robots.txt", (c) => c.text(`User-agent: *\nDisallow: /app/\nDisallow: /api/\n\nSitemap: ${config.publicUrl}/sitemap.xml\n`));
+  app.get("/sitemap.xml", (c) => {
+    const urls = ["/", ...(operator ? ["/privacy", "/terms"] : [])].map((p) => `  <url><loc>${escapeHtml(config.publicUrl + p)}</loc></url>`);
+    return c.body(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>\n`, 200, { "Content-Type": "application/xml; charset=utf-8" });
+  });
 
   /* ---------- Collection link ---------- */
 

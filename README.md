@@ -4,7 +4,7 @@
 
 Collect testimonials with one link, approve the best ones, and show them on your site with one snippet, as a public page, or as a static HTML file that search engines can read.
 
-> Status: V1 and most of phase 2 are done (new design, eleven widget templates, team roles, AI apps, your own storage and email). Not launched yet. See the [roadmap](ROADMAP.md).
+**[Use it free](https://laurels.codewithsudipta.com)**, or run your own copy. See the [roadmap](ROADMAP.md) for what's next.
 
 ## What works today
 
@@ -121,6 +121,7 @@ See [.env.example](.env.example). Key settings:
 | `S3_*` | Optional photo and video uploads: see [storage docs](docs/self-hosting/storage.md) |
 | `VIDEO_UPLOAD_CAP` | Uploaded videos per account in the server's storage (default 0: no limit) |
 | `WAITLIST`, `ADMIN_EMAILS` | `WAITLIST=on` before launch: the home page takes waitlist sign-ups, and only admins and people you invite can make an account. `ADMIN_EMAILS` (comma-separated) run the server from `/app/admin`. Nobody can sign up with an admin address: make the admin account with `pnpm --filter @laurels/web create-admin --email you@example.com` (add `--d1 laurels --config wrangler.toml` on Cloudflare). Run it again to reset the password. Admin accounts see only the admin panel; use another account for your own projects |
+| `OPERATOR_NAME`, `CONTACT_EMAIL`, `HOSTING_COMPANY` | Who runs the server. Setting the first two turns on the `/privacy` and `/terms` pages; read them first, they must be true for your server |
 | `EMAIL_*`, `EMAIL_MONTHLY_CAP` | Optional server email sender, and emails per account per month through it (default 50; at most 10 in an account's first week) |
 | `EMAIL_JOB_INTERVAL` | Seconds between runs of the email job on Node (default 300, at least 10) |
 | `TRUSTED_ORIGINS` | Other addresses allowed to sign in and make changes, comma-separated (for example `http://localhost:3100` when `PUBLIC_URL` is a tunnel) |

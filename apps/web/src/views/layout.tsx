@@ -87,6 +87,9 @@ export function Layout(props: {
   bodyStyle?: string;
   bodyClass?: string;
   noindex?: boolean;
+  /** Full address of a 1200×630 picture shown when the page is shared. */
+  image?: string;
+  imageAlt?: string;
   /** Structured data for search engines, already escaped with jsonForScript(). */
   jsonLd?: string;
   children: Child;
@@ -105,6 +108,16 @@ export function Layout(props: {
         {props.noindex && <meta name="robots" content="noindex" />}
         <meta property="og:title" content={props.title} />
         {props.description && <meta property="og:description" content={props.description} />}
+        <meta property="og:type" content="website" />
+        {props.image && (
+          <>
+            <meta property="og:image" content={props.image} />
+            <meta property="og:image:width" content="1200" />
+            <meta property="og:image:height" content="630" />
+            {props.imageAlt && <meta property="og:image:alt" content={props.imageAlt} />}
+            <meta name="twitter:card" content="summary_large_image" />
+          </>
+        )}
         {props.url && <meta property="og:url" content={props.url} />}
         {props.url && <link rel="canonical" href={props.url} />}
         <style>{raw(BASE_CSS + (accent ? `:root{--accent:${accent};--accent-ink:${readableOn(accent)}}` : "") + (props.extraCss ?? ""))}</style>

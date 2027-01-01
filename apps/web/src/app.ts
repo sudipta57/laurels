@@ -6,7 +6,7 @@ import type { Database } from "@laurels/db";
 import { createAuth } from "./auth.ts";
 import type { Config } from "./config.ts";
 import { apiRoutes } from "./routes/api.ts";
-import { publicRoutes, type PublicDeps } from "./routes/public.tsx";
+import { notFoundPage, publicRoutes, type PublicDeps } from "./routes/public.tsx";
 import { salesApiRoutes, salesPublicRoutes } from "./routes/sales.tsx";
 import { emailDepsFromConfig, processDueEmails, type EmailDeps } from "./sales.ts";
 import { askRoutes } from "./routes/ask.ts";
@@ -123,6 +123,8 @@ export function createApp(
       emailVerification: Boolean(sendAuthEmail),
       // Before launch: no sign-up, and the sign-in page points to the waitlist.
       waitlist: config.waitlist,
+      // Whether this server has /privacy and /terms pages to link to.
+      legal: Boolean(config.operator),
     }),
   );
   app.route("/", waitlistRoutes(db, config, { clientIp: deps.clientIp, waitUntil: deps.waitUntil, sendEmail: sendAuthEmail }));
@@ -132,6 +134,9 @@ export function createApp(
   app.route("/api", api);
   // Your own AI app (Claude, ChatGPT, Cursor…) reads and manages testimonials through the same API.
   app.route("/", mcpRoutes(api, db, config, auth));
+
+  // Anything else: a page for people, JSON for programs.
+  app.notFound((c) => (c.req.path.startsWith("/api/") || !c.req.header("accept")?.includes("text/html") ? c.json({ error: "Not found" }, 404) : notFoundPage(c)));
 
   /** Sends due sale emails (and moves saved keys to ENCRYPTION_KEY). Node runs it on a timer; Workers from a cron trigger. */
   const runEmailJob = async (now?: Date) => {

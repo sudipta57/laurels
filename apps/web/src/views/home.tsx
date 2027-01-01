@@ -358,7 +358,7 @@ function Words(props: { text: string; start: number; class?: string }) {
   );
 }
 
-export function HomePage(props: { waitlist?: boolean; joined?: string | null; publicUrl?: string; videoUploadCap?: number } = {}) {
+export function HomePage(props: { waitlist?: boolean; joined?: string | null; publicUrl?: string; videoUploadCap?: number; legal?: boolean } = {}) {
   const waitlist = props.waitlist ?? false;
   const host = (props.publicUrl ?? "https://your-laurels.example").replace(/^https?:\/\//, "");
   return (
@@ -366,6 +366,9 @@ export function HomePage(props: { waitlist?: boolean; joined?: string | null; pu
       title="Laurels: open-source testimonial wall"
       description="Collect testimonials with one link and show them on your site with one line of code. Open source, free forever, no caps, your data."
       extraCss={HOME_CSS}
+      url={props.publicUrl && `${props.publicUrl}/`}
+      image={props.publicUrl && `${props.publicUrl}/assets/landing/share.png`}
+      imageAlt="Laurels: show off your laurels. An open-source testimonial wall."
     >
       <header class="nav">
         <Brand />
@@ -580,6 +583,8 @@ cd laurels &amp;&amp; docker compose up -d`)}</pre>
           <nav aria-label="Footer">
             <a href={REPO_URL} rel="noopener">GitHub</a>
             {!waitlist && <a href="/app/">Dashboard</a>}
+            {props.legal && <a href="/privacy">Privacy</a>}
+            {props.legal && <a href="/terms">Terms</a>}
           </nav>
         </div>
       </footer>

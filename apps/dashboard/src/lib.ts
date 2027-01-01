@@ -42,6 +42,8 @@ export interface AppConfig {
   emailVerification?: boolean;
   /** Before launch: no sign-up, only the server's admins can sign in. */
   waitlist?: boolean;
+  /** Whether the server has /privacy and /terms pages. */
+  legal?: boolean;
 }
 
 export type ProjectRole = "owner" | "admin" | "editor" | "viewer";

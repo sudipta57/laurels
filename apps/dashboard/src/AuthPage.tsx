@@ -145,6 +145,11 @@ export function AuthPage({ config, invited = false, aiApp = false }: { config: A
             <button className="btn wide" disabled={busy}>
               {busy ? "Please wait…" : { signin: "Sign in", signup: "Create account", forgot: "Send the link" }[mode]}
             </button>
+            {mode === "signup" && config.legal && (
+              <p className="muted small center-text">
+                By creating an account you agree to the <a href="/terms" target="_blank" rel="noopener">terms</a> and <a href="/privacy" target="_blank" rel="noopener">privacy page</a>.
+              </p>
+            )}
           </form>
         )}
 

@@ -27,6 +27,8 @@ export interface Config {
    * `adminEmails` can sign in or use the app, its API and the AI connector.
    */
   waitlist: boolean;
+  /** Who answers for this server. Set both settings to turn on the /privacy and /terms pages. */
+  operator?: { name: string; email: string; host?: string };
   /** Who runs this server (lowercased): always allowed in, and the admins of the admin dashboard. */
   adminEmails: string[];
 }
@@ -88,6 +90,7 @@ export function loadConfig(env: Env): Config {
     badge: (env.LAURELS_BADGE ?? "on") !== "off",
     webhooksAllowPrivate: env.WEBHOOKS_ALLOW_PRIVATE === "1",
     waitlist: env.WAITLIST === "on",
+    operator: env.OPERATOR_NAME?.trim() && env.CONTACT_EMAIL?.trim() ? { name: env.OPERATOR_NAME.trim(), email: env.CONTACT_EMAIL.trim(), host: env.HOSTING_COMPANY?.trim() || undefined } : undefined,
     adminEmails: (env.ADMIN_EMAILS ?? "")
       .split(",")
       .map((s) => s.trim().toLowerCase())
