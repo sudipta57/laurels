@@ -235,18 +235,21 @@ export const richResultsSchema = z.object({
 });
 export type RichResultsSettings = z.infer<typeof richResultsSchema>;
 
+/** Limits per project. The home page quotes them, so it can't promise more than people get. */
+export const PROJECT_LIMITS = { extraForms: 10, widgets: 20, members: 25 } as const;
+
 export const projectSettingsSchema = z.object({
   wall: wallSettingsSchema.default(wallSettingsSchema.parse({})),
   form: formSettingsSchema.default(formSettingsSchema.parse({})),
   forms: z
     .array(extraFormSchema)
-    .max(10)
+    .max(PROJECT_LIMITS.extraForms)
     .default([])
     .refine((fs) => new Set(fs.map((f) => f.slug)).size === fs.length, "Two forms can't share a link")
     .refine((fs) => new Set(fs.map((f) => f.id)).size === fs.length, "Duplicate form id"),
   widgets: z
     .array(widgetSchema)
-    .max(20)
+    .max(PROJECT_LIMITS.widgets)
     .default([])
     .refine((ws) => new Set(ws.map((w) => w.id)).size === ws.length, "Duplicate widget id"),
   alerts: alertSettingsSchema.default(alertSettingsSchema.parse({})),

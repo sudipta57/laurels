@@ -38,6 +38,12 @@ describe("colours", () => {
 });
 
 describe("landing page", () => {
+  it("promises only what every project really gets", async () => {
+    const { HomePage } = await import("./views/home.tsx");
+    const html = String(HomePage());
+    for (const claim of ["11 per project", "A wall and 20 widgets per project", "25 per project", "Free on your own server"]) expect(html).toContain(claim);
+  });
+
   it("renders the hero, the labelled example wall and the comparison", async () => {
     const { HomePage } = await import("./views/home.tsx");
     const html = String(HomePage());

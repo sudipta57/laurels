@@ -1,4 +1,4 @@
-import { BRAND, NIGHT, iconSvg, type IconName } from "@laurels/shared";
+import { PROJECT_LIMITS, BRAND, NIGHT, iconSvg, type IconName } from "@laurels/shared";
 import { raw } from "hono/html";
 import { Brand, Layout } from "./layout.tsx";
 
@@ -261,7 +261,7 @@ function compareGroups(videoCap: number): { title: string; rows: { label: string
       title: "Collecting",
       rows: [
         { label: "Testimonials", cells: [yes("Unlimited"), no("15 in total, then new ones are hidden"), yes("Unlimited"), yes("Unlimited")] },
-        { label: "Collection forms", cells: [yes("Unlimited"), { t: "1" }, { t: "3" }, yes("Unlimited")] },
+        { label: "Collection forms", cells: [yes(`${PROJECT_LIMITS.extraForms + 1} per project`), { t: "1" }, { t: "3" }, yes("Unlimited")] },
         {
           label: "Video testimonials",
           hint: "Your own storage: Cloudflare R2, Amazon S3, Backblaze B2 or any S3-compatible bucket",
@@ -273,8 +273,8 @@ function compareGroups(videoCap: number): { title: string; rows: { label: string
     {
       title: "Showing",
       rows: [
-        { label: "Walls and widgets", cells: [yes("Unlimited"), yes("Unlimited, with Senja's branding"), yes("Unlimited"), yes("Unlimited")] },
-        { label: "Remove the \u201cmade with\u201d badge", cells: [yes("Free"), no(), yes(), yes()] },
+        { label: "Walls and widgets", cells: [yes(`A wall and ${PROJECT_LIMITS.widgets} widgets per project`), yes("Unlimited, with Senja's branding"), yes("Unlimited"), yes("Unlimited")] },
+        { label: "Remove the \u201cmade with\u201d badge", cells: [yes("Free on your own server"), no(), yes(), yes()] },
         { label: "Star ratings in Google results", hint: "Rich snippets", cells: [yes("Free"), no(), no(), yes()] },
         { label: "Translation", cells: [no(), no(), no(), yes("20 languages")] },
       ],
@@ -283,7 +283,7 @@ function compareGroups(videoCap: number): { title: string; rows: { label: string
       title: "Team and tools",
       rows: [
         { label: "Projects", cells: [yes("Unlimited"), { t: "1" }, { t: "1" }, { t: "5, then $10/month each" }] },
-        { label: "Team members", cells: [yes("Unlimited"), { t: "1" }, { t: "2" }, { t: "5, then $5/month each" }] },
+        { label: "Team members", cells: [yes(`${PROJECT_LIMITS.members} per project`), { t: "1" }, { t: "2" }, { t: "5, then $5/month each" }] },
         { label: "Webhooks and API", cells: [yes("Free"), { t: "API only" }, yes("Plus Zapier"), yes("Plus Zapier")] },
         { label: "AI case studies and reels", cells: [no(), yes(), yes(), yes()] },
       ],

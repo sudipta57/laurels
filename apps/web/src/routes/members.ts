@@ -1,3 +1,4 @@
+import { PROJECT_LIMITS } from "@laurels/shared";
 import { Hono } from "hono";
 import { and, eq } from "drizzle-orm";
 import { project, projectMember, scheduledEmail, user, type Database } from "@laurels/db";
@@ -12,7 +13,7 @@ const inviteSchema = z.object({
   role: z.enum(ROLES).default("editor"),
 });
 const roleSchema = z.object({ role: z.enum(ROLES) });
-const MAX_MEMBERS = 25;
+const MAX_MEMBERS = PROJECT_LIMITS.members;
 /** Invitations stop working after two weeks; an admin can send a new one. */
 export const INVITE_TTL_MS = 14 * 24 * 60 * 60 * 1000;
 
