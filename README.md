@@ -1,6 +1,6 @@
 # 🌿 Laurels
 
-**Open-source testimonial wall. Free forever, no caps, your data.**
+**Open-source testimonial wall. Free forever, unlimited testimonials, your data.**
 
 Collect testimonials with one link, approve the best ones, and show them on your site with one snippet, as a public page, or as a static HTML file that search engines can read.
 

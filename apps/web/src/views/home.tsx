@@ -364,7 +364,7 @@ export function HomePage(props: { waitlist?: boolean; joined?: string | null; pu
   return (
     <Layout
       title="Laurels: open-source testimonial wall"
-      description="Collect testimonials with one link and show them on your site with one line of code. Open source, free forever, no caps, your data."
+      description="Collect testimonials with one link and show them on your site with one line of code. Open source, free forever, unlimited testimonials, your data."
       extraCss={HOME_CSS}
       url={props.publicUrl && `${props.publicUrl}/`}
       image={props.publicUrl && `${props.publicUrl}/assets/share.png`}
@@ -386,7 +386,7 @@ export function HomePage(props: { waitlist?: boolean; joined?: string | null; pu
           <div class="hero-in">
             <span class="pill glass">
               <span class="dot" aria-hidden="true"></span>
-              {waitlist ? "Opening soon · open source · free forever" : "Open source · free forever · no caps"}
+              {waitlist ? "Opening soon · open source · free forever" : "Open source · free forever · unlimited testimonials"}
             </span>
             <h1 id="hero-title">
               <Words text="Show off" start={0.2} />

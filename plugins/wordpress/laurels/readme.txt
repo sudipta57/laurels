@@ -12,7 +12,7 @@ Show your Laurels testimonial wall on any page with one shortcode.
 
 == Description ==
 
-Laurels is an open-source testimonial wall: collect testimonials with one link, approve the best ones, and show them anywhere. Free forever, no caps, your data.
+Laurels is an open-source testimonial wall: collect testimonials with one link, approve the best ones, and show them anywhere. Free forever, unlimited testimonials, your data.
 
 This plugin adds a `[laurels]` shortcode that shows your wall. It works with laurels.codewithsudipta.com or your own self-hosted Laurels server.
 
